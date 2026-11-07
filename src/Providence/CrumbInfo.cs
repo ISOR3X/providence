@@ -14,7 +14,7 @@ public static class CrumbInfo
         Map m => m.info.parent.LabelShortCap,
         World w => w.info.name,
         Faction f => f.Name,
-        Pawn p => p.LabelShort,
+        Pawn p => p.LabelShortCap,
         Thing t => t.LabelShortCap,
         _ => o.ToString() ?? o.GetType().Name,
     };

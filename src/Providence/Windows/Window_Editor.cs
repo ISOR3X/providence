@@ -89,7 +89,11 @@ class Window_Editor : DevWindow, IEditorContext
 
         b.Div(b2 =>
         {
-            b2.Icon(icon ?? Widgets.PlaceholderIconTex, color, size: ComponentSize.Large);
+            if (t is Thing thing)
+                b2.Div(draw: r => Widgets.ThingIcon(r, thing),
+                    style: Box().Size(GenUI.SmallIconSize, GenUI.SmallIconSize).SelfCenter().Shrink(0f));
+            else
+                b2.Icon(icon ?? Widgets.PlaceholderIconTex, color, size: ComponentSize.Large);
             b2.Text(CrumbInfo.Label(t), Box().Font(GameFont.Medium));
         }, style: Row(GenUI.GapTiny));
     }
