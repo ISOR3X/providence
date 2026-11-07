@@ -1,7 +1,6 @@
 using Providence;
 using Providence.Components;
 using RimWorld;
-using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
@@ -34,11 +33,11 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
 
             if (t.story is { } story)
             {
-                b2.LabeledWidget("Title", b3 => b3.Input(story.title ?? story.TitleDefault, txt => story.Title = txt, 16),
+                b2.LabeledWidget("Title", b3 => b3.Input(story.title ?? "", txt => story.Title = txt, 16),
                     onHover: r => TooltipHandler.TipRegion(r, $"Overrides the title from the pawn's backstory ({story.TitleDefault}).\n\nLeave empty to use the backstory title."));
             }
 
-            b2.Button("Name generator", icon: TexButton.Rename, variant: ComponentVariant.Soft, onClick: r =>
+            b2.Button("Name generator", icon: TexButton.Rename, variant: ComponentVariant.Soft, size: ComponentSize.Small, onClick: r =>
             {
                 Messages.Message("Not implemented yet", MessageTypeDefOf.RejectInput);
             }, style: new Style { alignSelf = TaffyAlignItems.FlexStart, margin = new TaffyEdges(GenUI.GapSmall, 0f, 0f, 0f) });

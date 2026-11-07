@@ -51,7 +51,16 @@ class Window_Editor : Window, IEditorContext
         {
             DrawHeader(b, target);
             DrawBreadCrumbs(b, target);
-            DrawSections(b, target);
+            b.Div(b2 =>
+            {
+                DrawSidebar(b, target);
+                DrawSections(b, target);
+            }, style: new Style
+            {
+                display = TaffyDisplay.Flex,
+                flexDirection = TaffyFlexDirection.Row,
+                gap = new TaffyAxes(GenUI.GapSmall)
+            });
         }, style: new Style
         {
             display = TaffyDisplay.Flex,
@@ -79,8 +88,28 @@ class Window_Editor : Window, IEditorContext
             flexDirection = TaffyFlexDirection.Column,
             flexGrow = 1f,
             flexShrink = 1f,
-            flexBasis = Dimension.Px(0f),
-            minHeight = Dimension.Px(0f)
+            flexBasis = 0f,
+            minHeight = 0f
+        });
+    }
+
+    private void DrawSidebar(UIBranch b, object t)
+    {
+        b.Div(b2 =>
+        {
+            foreach (var g in SectionWorker.ForCategorised(t))
+            {
+                b2.Text(g.Key.Label);
+                foreach (var sw in g) b2.Text(sw.Label, style: new Style { margin = new TaffyEdges(0f, 0f, 0f, GenUI.GapSmall) });
+            }
+        }, style: new Style
+        {
+            overflowY = TaffyOverflow.Scroll,
+            display = TaffyDisplay.Flex,
+            width = 128f,
+            flexDirection = TaffyFlexDirection.Column,
+            flexShrink = 0f,
+            minHeight = 0f
         });
     }
 

@@ -23,7 +23,7 @@ public static partial class Components
     {
         return size switch
         {
-            ComponentSize.Small => 8f,
+            ComponentSize.Small => 18f,
             ComponentSize.Default => 18f,
             ComponentSize.Large => GenUI.SmallIconSize,
             _ => throw new ArgumentOutOfRangeException(nameof(size), size, null)
