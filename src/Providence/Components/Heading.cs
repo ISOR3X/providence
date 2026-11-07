@@ -18,6 +18,6 @@ public static class ComponentHeading
         {
             using (new GUIColor(Widgets.SeparatorLineColor))
                 Widgets.DrawLineHorizontal(0.0f, r.yMax, r.width);
-        }, style: Box().TextColor(Widgets.SeparatorLabelColor).MarginTop(first ? 0f : GenUI.GapLabel).MarginBottom(GenUI.GapTiny));
+        }, style: Box().TextColor(Widgets.SeparatorLabelColor).MarginTop(first ? 0f : GenUI.GapSmall).MarginBottom(GenUI.GapTiny));
     }
 }

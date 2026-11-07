@@ -63,7 +63,7 @@ class Window_Editor : DevWindow, IEditorContext
     {
         b.Div(b2 =>
         {
-            foreach (var (i, worker) in SectionWorker.For(t).Index())
+            foreach (var (i, worker) in SectionWorker.ForCategorised(t).SelectMany(g => g).Index())
             {
                 b2.Heading(worker.Label, first: i == 0);
                 worker.DrawSectionContents(b2, t, this);
@@ -80,7 +80,7 @@ class Window_Editor : DevWindow, IEditorContext
                 b2.Text(g.Key.Label);
                 foreach (var sw in g) b2.Text(sw.Label, style: Box().MarginLeft(GenUI.GapSmall));
             }
-        }, style: Column().OverflowYScroll().Width(128f).FlexNone().MinHeight(0f));
+        }, style: Column().OverflowYScroll().Width(162f).FlexNone().MinHeight(0f));
     }
 
     private void DrawHeader(UIBranch b, object t)

@@ -51,7 +51,7 @@ public class Window_Table<T> : OwnedWindow
     /// <param name="onAdd">Called with the selected row when Add is clicked, which needs a selection.</param>
     /// <param name="selectedItemSlot">Shown in the bottom bar, next to Add. Gets the selected row, if there is one.</param>
     /// <param name="onRowHover">Called every frame the mouse is over a row, for tooltips.</param>
-    public Window_Table(IReadOnlyList<T> rows, IReadOnlyList<TableColumn<T>> columns, Window? owner = null,
+    public Window_Table(IReadOnlyList<T> rows, IReadOnlyList<TableColumn<T>> columns, Window owner,
         IReadOnlyList<RowFilter<T>>? filters = null, Func<T, string>? searchText = null, Action<T>? onAdd = null,
         Action<UIBranch, T?>? selectedItemSlot = null, Action<Rect, T>? onRowHover = null) : base(owner)
     {
@@ -63,11 +63,6 @@ public class Window_Table<T> : OwnedWindow
         _onAdd = onAdd;
         _selectedItemSlot = selectedItemSlot;
         _onRowHover = onRowHover;
-
-        closeOnClickedOutside = true;
-        absorbInputAroundWindow = true;
-        resizeable = true;
-        doCloseX = true;
     }
 
     public override Vector2 InitialSize => Page.StandardSize - new Vector2(128f, 128f);

@@ -22,6 +22,7 @@ public abstract class DevWindow : Window
     {
         doWindowBackground = false;
         draggable = true;
+        resizeable = true;
     }
 
     public sealed override void DoWindowContents(Rect inRect)

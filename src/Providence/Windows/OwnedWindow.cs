@@ -3,8 +3,18 @@ using Void;
 
 namespace Providence;
 
-public abstract class OwnedWindow(Window? owner) : DevWindow
+public abstract class OwnedWindow : DevWindow
 {
+    private readonly Window _owner;
+
+    public OwnedWindow(Window owner)
+    {
+        _owner = owner;
+        closeOnClickedOutside = true;
+        absorbInputAroundWindow = true;
+    }
+
+
     /// <summary>
     ///     window.absorbInputAroundWindow only works for click outside, while OwnedWindow also closes children when the parent
     ///     closes.
@@ -12,7 +22,7 @@ public abstract class OwnedWindow(Window? owner) : DevWindow
     public override void ExtraOnGUI()
     {
         base.ExtraOnGUI();
-        if (owner != null && !Find.WindowStack.IsOpen(owner))
+        if (_owner != null && !Find.WindowStack.IsOpen(_owner))
             Close(false);
     }
 }

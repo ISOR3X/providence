@@ -13,8 +13,8 @@ public class PawnSection_ShapeBody() : SectionWorker<Pawn>("Body", SectionCatego
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var currentBody = t.story.bodyType;
-        var bodies = DefDatabase<BodyTypeDef>.AllDefsListForReading;
-        // .Where(d => AppearanceUtility.CanUseBodyType(d, t)).ToList();
+        var bodies = DefDatabase<BodyTypeDef>.AllDefsListForReading
+        .Where(d => AppearanceUtility.CanUseBodyType(d, t)).ToList();
 
         b.Carousel(bodies,
             (cell, def) => cell.Div(draw: r =>
