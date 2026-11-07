@@ -28,11 +28,9 @@ public static partial class Components
     // A list scrolls by default. A table whose rows all fit does not, so it has no empty scrollbar gutter.
     private static readonly Style TableListFitsStyle = Box().OverflowYHidden();
 
-    // A table that fills its parent: its list takes what the header leaves, instead of the height of its rows.
-    // Both start from a zero basis and may shrink. With an automatic basis they would be as tall as their content, all
-    // of the rows, and `TableRootStyle` must not keep its `flexShrink = 0`, or the table would not fit its parent.
-    private static readonly Style TableRootFillStyle = Box().Flex1().MinHeight(0f).Merge(TableRootStyle);
-
+    // A table sized by its caller (a height, or a flex grow): its list takes what the header leaves, instead of the
+    // height of its rows. It starts from a zero basis and may shrink: with an automatic basis it would be as tall as
+    // its content, all of the rows.
     private static readonly Style TableListFillStyle = Box().Height(Dimension.Auto()).Flex1().MinHeight(0f);
 
     // Fills the header cell; the arrow is drawn over it, so it does not move the label.
@@ -283,11 +281,11 @@ public static partial class Components
         ///     <paramref name="onRowClick" /> fires on mouse-down without consuming the event, so a button
         ///     inside a cell will fire as well.
         ///     <paramref name="onRowHover" /> is called every frame the mouse is over a row, for tooltips.
-        ///     With <paramref name="fill" />, the table takes the space its parent gives it instead of the height of its
-        ///     rows, and <paramref name="maxRowsVisibleAtOnce" /> is only a first guess of how many rows that is.
-        ///     A table whose <paramref name="style" /> has a height keeps that height whatever the number of rows, so it
-        ///     does not change size while rows are filtered: the header takes what it needs and the list scrolls in the
-        ///     rest. <paramref name="maxRowsVisibleAtOnce" /> is then only a first guess too.
+        ///     By default the table is as tall as its rows, up to <paramref name="maxRowsVisibleAtOnce" />.
+        ///     Give <paramref name="style" /> a height, or a flex grow (<c>Flex1().MinHeight(0f)</c> to take the space a
+        ///     parent has left), and the caller sizes the table instead: the header takes what it needs and the list
+        ///     scrolls in the rest, whatever the number of rows, so it does not change size while rows are filtered.
+        ///     <paramref name="maxRowsVisibleAtOnce" /> is then only a first guess of how many rows that is.
         /// </summary>
         public void Table<TRow>(
             IReadOnlyList<TRow> rows,
@@ -301,7 +299,6 @@ public static partial class Components
             int overscan = 2,
             TableSorting? sorting = null,
             Action<TableSorting?>? onSortingChange = null,
-            bool fill = false,
             bool sortable = false,
             Func<TRow, string?>? searchText = null,
             string? filter = null,
@@ -312,11 +309,9 @@ public static partial class Components
         {
             var key = UIBranch.ResolveKey(id, file, line);
 
-            // A table given a height of its own keeps it: the header takes what it needs and the list the rest, as with
-            // `fill`, except that the table does not also try to grow into its parent.
-            var sized = style?.height != null;
-            var fillsList = fill || sized;
-            var rootStyle = fill && !sized ? TableRootFillStyle : TableRootStyle;
+            // A table the caller gives a size (a height, or a flex grow) keeps it: the header takes what it needs and
+            // the list the rest.
+            var sizedByCaller = style is { height: not null } or { flexGrow: > 0f };
 
             branch.Div(table =>
             {
@@ -335,7 +330,7 @@ public static partial class Components
                 var count = view.Count;
                 var visibleRows = Mathf.Clamp(count, 1, maxRowsVisibleAtOnce ?? Math.Max(count, 1));
                 // A table that fills a space does not know how many rows fit, so it always has room for the scrollbar.
-                var scrolls = fillsList || count > visibleRows;
+                var scrolls = sizedByCaller || count > visibleRows;
 
                 table.Div(header =>
                     {
@@ -360,8 +355,8 @@ public static partial class Components
                         }
                     }, rowHeight, visibleRows, rowKey, overscan,
                     (item, index) => r => DrawTableRow(r, index, item, highlightRow, onRowClick, onRowHover),
-                    fillsList ? TableListFillStyle : scrolls ? null : TableListFitsStyle);
-            }, style: style == null ? rootStyle : style.Merge(rootStyle), id: key);
+                    sizedByCaller ? TableListFillStyle : scrolls ? null : TableListFitsStyle);
+            }, style: style == null ? TableRootStyle : style.Merge(TableRootStyle), id: key);
         }
     }
 

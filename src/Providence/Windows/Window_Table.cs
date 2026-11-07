@@ -99,7 +99,7 @@ public class Window_Table<T> : OwnedWindow
             {
                 area.Table(_view, _columns, RowHeight, highlightRow: IsSelected, onRowClick: Select,
                     onRowHover: OnRowHover, sortable: true, searchText: _searchText,
-                    filter: _query, fill: true);
+                    filter: _query, style: Box().Flex1().MinHeight(0f));
 
                 if (_searchText != null)
                     area.Input(_query, v => _query = v, placeholder: "Search",
