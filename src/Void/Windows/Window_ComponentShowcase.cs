@@ -172,7 +172,7 @@ class Window_ComponentShowcase : Window
                 {
                     var t = tab;
                     bar.Button(t.ToString(), size: ComponentSize.Small,
-                        variant: t == _tab ? ButtonVariant.Solid : ButtonVariant.Ghost,
+                        variant: t == _tab ? ComponentVariant.Solid : ComponentVariant.Ghost,
                         onClick: _ => _tab = t, id: $"tab{t}");
                 }
             }, style: TabBarStyle);
@@ -234,7 +234,19 @@ class Window_ComponentShowcase : Window
         Section(page, "Variants", "Solid has a background, Ghost only highlights on hover.", r =>
         {
             r.Button("Solid", onClick: _ => Click("Solid"));
-            r.Button("Ghost", variant: ButtonVariant.Ghost, onClick: _ => Click("Ghost"));
+            r.Button("Ghost", variant: ComponentVariant.Ghost, onClick: _ => Click("Ghost"));
+            r.Button("Soft", variant: ComponentVariant.Soft, onClick: _ => Click("Soft"));
+        });
+        Section(page, "Colors", "Solid tints the background; both color the label.", r =>
+        {
+            foreach (var c in Enum.GetValues(typeof(ComponentColor)).Cast<ComponentColor>())
+            {
+                r.Button(c.ToString(), color: c, onClick: _ => Click($"Solid {c}"), id: $"solid{c}");
+                r.Button(c.ToString(), color: c, variant: ComponentVariant.Ghost, onClick: _ => Click($"Ghost {c}"),
+                    id: $"ghost{c}");
+                r.Button(c.ToString(), color: c, variant: ComponentVariant.Soft, onClick: _ => Click($"Soft {c}"),
+                    id: $"soft{c}");
+            }
         });
         Section(page, "Sizes", "Small, Default and Large have fixed heights and fonts.", r =>
         {
@@ -246,13 +258,13 @@ class Window_ComponentShowcase : Window
         {
             r.Button("With icon", icon, onClick: _ => Click("With icon"));
             r.Button(icon: icon, onClick: _ => Click("Icon only"));
-            r.Button(icon: icon, variant: ButtonVariant.Ghost, onClick: _ => Click("Ghost icon only"));
+            r.Button(icon: icon, variant: ComponentVariant.Ghost, onClick: _ => Click("Ghost icon only"));
             r.Button("Tinted", icon, new Color(0.5f, 0.85f, 0.5f), onClick: _ => Click("Tinted"));
         });
         Section(page, "Disabled", "No hover state, and the click is ignored.", r =>
         {
             r.Button("Disabled", disabled: true, onClick: _ => Click("Disabled"));
-            r.Button("Disabled ghost", variant: ButtonVariant.Ghost, disabled: true, onClick: _ => Click("Disabled"));
+            r.Button("Disabled ghost", variant: ComponentVariant.Ghost, disabled: true, onClick: _ => Click("Disabled"));
         });
         Section(page, "Block", "Fills the width of its parent.", r => r.Button("Block", block: true, onClick: _ => Click("Block")));
         page.Text($"Last click: {_event}   total clicks: {_clicks}", HintStyle);
@@ -279,7 +291,7 @@ class Window_ComponentShowcase : Window
         Section(page, "Variants", "The value passed in is the source of truth; onChange gets the typed text.", r =>
         {
             r.Input(_plain, v => _plain = v, id: "plain");
-            r.Input(_ghost, v => _ghost = v, variant: InputVariant.Ghost, id: "ghost");
+            r.Input(_ghost, v => _ghost = v, variant: ComponentVariant.Ghost, id: "ghost");
         });
         Section(page, "Sizes", "", r =>
         {

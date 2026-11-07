@@ -31,28 +31,30 @@ public static partial class Components
         return s;
     });
 
-    private static readonly StyleCache<ComponentSize> ButtonLabelStyles = new(size => new Style
+    private static readonly StyleCache<(ComponentSize size, Color? color)> ButtonLabelStyles = new(k => new Style
     {
         flexShrink = 1f,
         minWidth = Dimension.Px(0),
         wordWrap = false,
-        fontSize = ButtonMetrics.For(size).Font
+        fontSize = ButtonMetrics.For(k.size).Font,
+        color = k.color
     });
 
     /// <summary>
-    ///     Copy of <see cref="Verse.Widgets.DrawButtonGraphic" />, but with a disabled flag to disable interaction states.
+    ///     Like <see cref="Verse.Widgets.DrawButtonGraphic" />, but the hover state is passed in so that a disabled
+    ///     button has none. The atlas is drawn in the current <c>GUI.color</c>, which is how a button gets tinted.
     /// </summary>
-    private static void DrawButtonGraphic(Rect rect, bool disabled)
+    private static void DrawSolidButton(Rect rect, bool hovered)
     {
-        var atlas = Verse.Widgets.ButtonBGAtlas;
+        var atlas = Widgets.ButtonBGAtlas;
 
-        if (Mouse.IsOver(rect) && !disabled)
+        if (hovered)
         {
-            atlas = Verse.Widgets.ButtonBGAtlasMouseover;
+            atlas = Widgets.ButtonBGAtlasMouseover;
             if (UnityEngine.Input.GetMouseButton(0)) atlas = Verse.Widgets.ButtonBGAtlasClick;
         }
 
-        Verse.Widgets.DrawAtlas(rect, atlas);
+        Widgets.DrawAtlas(rect, atlas);
     }
 
     /// <summary>
@@ -85,6 +87,7 @@ public static partial class Components
             Color? iconColor = null, Action<Rect>? onClick = null, Action<Rect>? onHover = null,
             bool block = false, bool disabled = false, ComponentSize size = ComponentSize.Default,
             ComponentVariant variant = ComponentVariant.Solid,
+            ComponentColor color = ComponentColor.Primary,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {
@@ -94,25 +97,24 @@ public static partial class Components
             var baseStyle = ButtonStyles.Get((size, block, iconOnly));
             var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
 
+            var textColor = variant.TextColor(color, disabled);
+
             return branch.Div(draw: r =>
             {
-                var clicked = Verse.Widgets.ButtonInvisible(r);
+                var clicked = Widgets.ButtonInvisible(r);
 
-                if (variant == ComponentVariant.Solid) DrawButtonGraphic(r, disabled);
-                else if (!disabled) Verse.Widgets.DrawHighlightIfMouseover(r);
+                variant.Draw(r, color, disabled, DrawSolidButton);
 
                 if (onHover != null && Mouse.IsOver(r))
                     onHover(r);
 
                 if (clicked && !disabled) onClick?.Invoke(r);
-
-                if (disabled && variant == ComponentVariant.Solid) Verse.Widgets.DrawBoxSolid(r, Color.black with { a = 0.25f });
             }, builder: b =>
             {
                 if (icon != null)
-                    b.Icon(icon, iconColor, size);
+                    b.Icon(icon, iconColor ?? textColor, size);
                 if (label != null)
-                    b.Text(label, ButtonLabelStyles.Get(size));
+                    b.Text(label, ButtonLabelStyles.Get((size, textColor)));
             }, style: mergedStyle, id: key);
         }
     }
