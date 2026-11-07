@@ -38,7 +38,7 @@
         <DefineConstants>TRACE</DefineConstants>
     </PropertyGroup>
     <!--
-        Void is deliberately not hot reloaded (no EditCompileReload here, only in PawnEditor): reloading it crashed
+        Void is deliberately not hot reloaded (no EditCompileReload here, only in Providence): reloading it crashed
         RimWorld, probably because it holds state that native code points into. Edits to Void need a restart.
     -->
     <ItemGroup>
@@ -46,7 +46,7 @@
     </ItemGroup>
     <!--
         Builds void_native with cargo and places it next to the other native libraries in lib/, from where
-        PawnEditor deploys everything to Mods/PawnEditor/Native. Only the Windows build is produced locally.
+        Providence deploys everything to Mods/Providence/Native. Only the Windows build is produced locally.
         Set SkipVoidNative=true to build without Rust (the existing lib/win-x64/void_native.dll is then used).
     -->
     <Target Name="BuildVoidNative" BeforeTargets="BeforeBuild"
