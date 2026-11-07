@@ -113,7 +113,7 @@ public static partial class Components
         public UINode InputNumber(int value, Action<int> onChange, int min = 0, int max = 9999,
             Action<Rect>? onHover = null, Action<Rect>? draw = null,
             bool disabled = false, ComponentSize size = ComponentSize.Default,
-            InputVariant variant = InputVariant.Solid,
+            ComponentVariant variant = ComponentVariant.Solid,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {

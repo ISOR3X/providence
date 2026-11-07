@@ -6,11 +6,6 @@ namespace Void.Native;
 
 public static partial class Components
 {
-    public enum ButtonVariant
-    {
-        Solid = 0,
-        Ghost = 1
-    }
 
     // Cache base styles to that they are not created newly on every button call.
     // Note that these return mutable values and should therefore not be modified.
@@ -89,7 +84,7 @@ public static partial class Components
         public UINode Button(string? label = null, Texture2D? icon = null,
             Color? iconColor = null, Action<Rect>? onClick = null, Action<Rect>? onHover = null,
             bool block = false, bool disabled = false, ComponentSize size = ComponentSize.Default,
-            ButtonVariant variant = ButtonVariant.Solid,
+            ComponentVariant variant = ComponentVariant.Solid,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {
@@ -103,7 +98,7 @@ public static partial class Components
             {
                 var clicked = Verse.Widgets.ButtonInvisible(r);
 
-                if (variant == ButtonVariant.Solid) DrawButtonGraphic(r, disabled);
+                if (variant == ComponentVariant.Solid) DrawButtonGraphic(r, disabled);
                 else if (!disabled) Verse.Widgets.DrawHighlightIfMouseover(r);
 
                 if (onHover != null && Mouse.IsOver(r))
@@ -111,7 +106,7 @@ public static partial class Components
 
                 if (clicked && !disabled) onClick?.Invoke(r);
 
-                if (disabled && variant == ButtonVariant.Solid) Verse.Widgets.DrawBoxSolid(r, Color.black with { a = 0.25f });
+                if (disabled && variant == ComponentVariant.Solid) Verse.Widgets.DrawBoxSolid(r, Color.black with { a = 0.25f });
             }, builder: b =>
             {
                 if (icon != null)

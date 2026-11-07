@@ -1,0 +1,8 @@
+namespace Void.Native;
+
+public enum ComponentSize
+{
+    Small = -1,
+    Default = 0,
+    Large = 1
+}

@@ -7,12 +7,6 @@ namespace Void.Native;
 
 public static partial class Components
 {
-    public enum InputVariant
-    {
-        Solid = 0,
-        Ghost = 1
-    }
-
     private const float DefaultInputWidth = 128f;
 
     /// <summary>
@@ -68,11 +62,11 @@ public static partial class Components
         return (isFocused, isFocused && !clickedOutside);
     }
 
-    private static GUIStyle ResolveTextFieldStyle(InputVariant variant, bool focused)
+    private static GUIStyle ResolveTextFieldStyle(ComponentVariant variant, bool focused)
     {
         var font = Verse.Text.Font;
 
-        if (variant == InputVariant.Ghost)
+        if (variant == ComponentVariant.Ghost)
         {
             if (GhostTextFields.TryGetValue(font, out var ghost)) return ghost;
             ghost = new GUIStyle(Verse.Text.CurTextFieldStyle);
@@ -124,7 +118,7 @@ public static partial class Components
         public UINode Input(string value, Action<string> onChange, int? maxLength = null,
             Regex? pattern = null, Action<Rect>? onHover = null, Action<Rect>? draw = null,
             bool disabled = false, ComponentSize size = ComponentSize.Default,
-            InputVariant variant = InputVariant.Solid,
+            ComponentVariant variant = ComponentVariant.Solid,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {

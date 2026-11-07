@@ -264,7 +264,7 @@ public static partial class Components
             string icon = null!;
             if (header.Sorted != TableSortDirection.None)
                 icon = header.Sorted == TableSortDirection.Descending ? " ▼" : " ▲";
-            cell.Button(label: header.Label + icon, onClick: _ => header.ToggleSorting(), variant: ButtonVariant.Ghost, disabled: !header.Sortable, style: SortableHeaderStyle);
+            cell.Button(label: header.Label + icon, onClick: _ => header.ToggleSorting(), variant: ComponentVariant.Ghost, disabled: !header.Sortable, style: SortableHeaderStyle);
         }
     }
 

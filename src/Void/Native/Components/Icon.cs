@@ -6,13 +6,6 @@ namespace Void.Native;
 
 public static partial class Components
 {
-    public enum ComponentSize
-    {
-        Small = -1,
-        Default = 0,
-        Large = 1
-    }
-
     private static readonly StyleCache<ComponentSize> IconStyles = new(size =>
     {
         var iconSize = IconMetrics(size);
