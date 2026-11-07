@@ -390,3 +390,5 @@ fn a_filling_table_stays_between_its_header_and_the_bottom_bar() {
     assert!(out[3].y + out[3].height <= out[7].y);
     assert_eq!(out[8].y, 20.0 + 600.0 - 40.0);
 }
+
+mod bench;
