@@ -77,7 +77,7 @@ public unsafe class UITree : IDisposable
         Frame.Clear();
         Keys.BeginFrame();
 
-        var root = Frame.Open(NodeKeys.Root, null, Handles.Style(NodeKeys.Root, style), 0);
+        var root = Frame.Open(NodeKeys.Root, null, Handles.Style(NodeKeys.Root, style), null, 0);
         try
         {
             builder(new UIBranch(this, NodeKeys.Root));
@@ -140,8 +140,17 @@ public unsafe class UITree : IDisposable
         fixed (NodeRecord* records = Frame.Records)
         fixed (NodeOut* layouts = Frame.Layouts)
         {
-            Check(void_frame(_native, records, (uint)Frame.Count, rect.width, availableHeight, rect.x, rect.y,
-                layouts, &result), nameof(void_frame));
+            // The native side asks for the content of records while laying out: it is found through the frame.
+            Measurer.Frame = Frame;
+            try
+            {
+                Check(void_frame(_native, records, (uint)Frame.Count, rect.width, availableHeight, rect.x, rect.y,
+                    layouts, &result), nameof(void_frame));
+            }
+            finally
+            {
+                Measurer.Frame = null;
+            }
         }
 
         _laidOutFor = (rect, availableHeight, _buildCount);

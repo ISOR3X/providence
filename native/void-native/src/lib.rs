@@ -1,7 +1,7 @@
 //! Native core of the Void UI library: reconciliation, layout (Taffy) and measurement caching.
 //!
-//! The C API is deliberately small. C# registers styles and measurable content once, then hands over the
-//! whole UI once per frame with [`void_frame`]. Every function returns a status code (`STATUS_*`);
+//! The C API is deliberately small. C# registers styles once, then hands over the whole UI once per frame with
+//! [`void_frame`]. Measurable content is not registered: nodes carry a hash of it. Every function returns a status code (`STATUS_*`);
 //! details of the last failure are available through [`void_last_error`]. Panics never cross the boundary.
 
 pub mod measure;
@@ -12,12 +12,12 @@ use std::cell::RefCell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Mutex, MutexGuard};
 
-use measure::{MeasureCallback, MeasureRegistry, MeasureSize};
+use measure::{MeasureCache, MeasureCallback, MeasureSize};
 use style::{StyleDesc, StyleRegistry, TaffyDimension, TaffyGridPlacement, TaffyTrackSizingFunction};
 use tree::{FrameResult, NodeOut, NodeRecord, VoidTree};
 
 /// Bumped whenever a shared struct or function signature changes.
-pub const ABI_VERSION: u32 = 3;
+pub const ABI_VERSION: u32 = 4;
 
 pub const STATUS_OK: i32 = 0;
 pub const STATUS_PANIC: i32 = 1;
@@ -27,7 +27,7 @@ pub const STATUS_INVALID: i32 = 3;
 #[derive(Default)]
 pub struct Registries {
     pub styles: StyleRegistry,
-    pub measures: MeasureRegistry,
+    pub measures: MeasureCache,
 }
 
 // SAFETY: Taffy styles are not `Send` only because a `calc()` length can carry a raw pointer. Styles here are
@@ -156,30 +156,10 @@ pub unsafe extern "C" fn void_style_register(desc: *const StyleDesc, out_handle:
     })
 }
 
-/// Registers a piece of measurable content and returns its handle. C# keeps track of what the handle stands for;
-/// this side only caches the sizes the measure callback returns for it.
-///
-/// # Safety
-/// `out_handle` must be valid for writes.
+/// Number of contents whose measurements are currently cached, for profiling.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn void_measure_register(out_handle: *mut u32) -> i32 {
-    guarded(|| {
-        let out_handle = unsafe { out_handle.as_mut() }.ok_or_else(|| null("out_handle"))?;
-        *out_handle = registries().as_mut().unwrap().measures.register();
-        Ok(())
-    })
-}
-
-/// Frees a measure handle so it can be reused. Nodes must no longer refer to it.
-#[unsafe(no_mangle)]
-pub extern "C" fn void_measure_release(handle: u32) -> i32 {
-    guarded(|| {
-        if registries().as_mut().unwrap().measures.release(handle) {
-            Ok(())
-        } else {
-            Err(invalid(format!("measure handle {handle} is not registered")))
-        }
-    })
+pub extern "C" fn void_measure_cache_len() -> u64 {
+    registries().as_ref().unwrap().measures.len() as u64
 }
 
 /// Number of times the measure callback has been invoked, for profiling.

@@ -28,9 +28,22 @@ compare them over several runs and trust callbacks and handles first.
 
 Rows x columns: 181 nodes is 30 x 5, 2701 nodes is 300 x 8.
 
+## After step 1 (content-hash measuring, ABI 4)
+
+Measure handles no longer exist: nodes carry a hash of their content, and the cache is bounded (content unused for
+1024 layout passes is dropped, checked every 256). The benchmark now reports cache entries instead of handles.
+
+- Callbacks per frame are unchanged in every scenario (0 / 3 / 15 / 24 and 450 / 7200 on the cold frame).
+- Timings are within the run-to-run noise, except scrolling the 2701-node scene, which measured 3200-3600 us before
+  and about 4200 us after. Worth another look after the next steps; the cause is probably the hash lookup on every
+  measure request that used to be a vector index.
+- Nothing is registered or released any more, so the 300 handles per 300 keystrokes (and 1500 / 2400 while
+  scrolling) are gone. The cache itself still grows by 300 entries over 300 frames of typing here, because 300 frames
+  is far below the eviction horizon; `unused_content_is_dropped_from_the_cache` covers that it stays bounded.
+- The C# side now hashes the text (FNV-1a) when a node's content changes. This is not covered by this benchmark.
+
 What to watch for:
 
-- **Handles registered** grows with every distinct text and is never released (one per keystroke while typing).
-  Content-hash measuring should bring this to 0.
+- **Handles registered** (baseline only) grew with every distinct text and was never released.
 - **Callbacks** while typing are 3 per frame, one per measure mode for the changed cell. They should not go up.
 - **Steady** frames pay for reconciling every record even though layout is skipped.

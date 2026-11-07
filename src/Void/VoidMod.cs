@@ -63,7 +63,7 @@ public class VoidMod : Mod
                 return;
             }
 
-            MeasureRegistry.Install();
+            Measurer.Install();
         }
         catch (Exception e)
         {

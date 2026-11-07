@@ -1,7 +1,10 @@
-//! Measurement caching. C# registers each distinct piece of content (text, font, wrapping) once and gets a
-//! handle; leaves refer to that handle. Sizes are measured by a C# callback and cached per handle, so every node
-//! showing the same content shares the answers, including nodes created later (e.g. rows scrolling into view).
+//! Measurement caching. Every measured leaf carries a hash of its content (text, font, wrapping) computed by C#.
+//! Sizes are measured by a C# callback and cached per hash, so every node showing the same content shares the
+//! answers, including nodes created later (e.g. rows scrolling into view). Nothing here has to be registered or
+//! released: content that has not been asked for in a while is dropped from the cache and measured again if it
+//! comes back.
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use taffy::prelude::*;
 
@@ -27,8 +30,9 @@ pub struct MeasureSize {
     pub height: f32,
 }
 
-/// Measures the content behind `handle` and writes its size to `out`.
-pub type MeasureCallback = extern "C" fn(handle: u32, mode: MeasureMode, width: f32, out: *mut MeasureSize);
+/// Measures the content of the record at index `record` of the frame being laid out and writes its size to `out`.
+/// C# keeps the content of each record of the frame it handed over, so a record index is all it needs.
+pub type MeasureCallback = extern "C" fn(record: u32, mode: MeasureMode, width: f32, out: *mut MeasureSize);
 
 static CALLBACK: AtomicUsize = AtomicUsize::new(0);
 
@@ -48,55 +52,50 @@ fn callback() -> Option<MeasureCallback> {
 /// Taffy requires answers for several measure modes in a layout pass (min-content, max-content, etc.) in order to find the ideal layout.
 const ANSWERS_PER_CONTENT: usize = 8;
 
+/// Content is dropped from the cache once it has not been asked for in this many layout passes. Layout is skipped
+/// when nothing changed, so this counts passes rather than frames.
+const KEEP_LAYOUTS: u64 = 1024;
+
+/// How often (in layout passes) the cache is checked for content to drop.
+const SWEEP_EVERY: u64 = 256;
+
 #[derive(Default)]
 struct Answers {
     /// Cache entries with (mode, width) as key, returning size. Replaces oldest entry first once full.
     entries: Vec<(MeasureMode, f32, Size<f32>)>,
     next: usize,
+    /// The layout pass in which this content was last asked for.
+    last_used: u64,
 }
 
 #[derive(Default)]
-pub struct MeasureRegistry {
-    /// Index = handle. Handle 0 is never handed out and means "not measured".
-    content: Vec<Option<Answers>>,
-    free: Vec<u32>,
+pub struct MeasureCache {
+    /// Answers per content hash.
+    content: HashMap<u64, Answers>,
+    /// Layout passes so far.
+    layouts: u64,
     pub callback_calls: u64,
 }
 
-impl MeasureRegistry {
-    pub fn register(&mut self) -> u32 {
-        // First handle is always None for "not measured" nodes.
-        if self.content.is_empty() {
-            self.content.push(None);
-        }
-        // Prioritize previously released handles over new ones.
-        if let Some(handle) = self.free.pop() {
-            self.content[handle as usize] = Some(Answers::default());
-            return handle;
-        }
-        // Register a new handle.
-        self.content.push(Some(Answers::default()));
-        (self.content.len() - 1) as u32
+impl MeasureCache {
+    /// Number of distinct contents currently remembered.
+    pub fn len(&self) -> usize {
+        self.content.len()
     }
 
-    pub fn release(&mut self, handle: u32) -> bool {
-        // Set the Answer to None for a handle, and add the handle to the free list of handles.
-        match self.content.get_mut(handle as usize) {
-            Some(slot @ Some(_)) if handle != 0 => {
-                *slot = None;
-                self.free.push(handle);
-                true
-            }
-            _ => false,
+    /// Marks the start of a layout pass, and every so often drops content that has not been used for a while.
+    pub fn begin_layout(&mut self) {
+        self.layouts += 1;
+        if self.layouts % SWEEP_EVERY == 0 {
+            let layouts = self.layouts;
+            self.content.retain(|_, answers| answers.last_used + KEEP_LAYOUTS > layouts);
         }
-    }
-
-    pub fn contains(&self, handle: u32) -> bool {
-        handle == 0 || matches!(self.content.get(handle as usize), Some(Some(_)))
     }
 
     /// Answers Taffy's measure request for a leaf, from the cache or by asking C#.
-    pub fn measure(&mut self, handle: u32, known: Size<Option<f32>>, available: Size<AvailableSpace>) -> Size<f32> {
+    ///
+    /// `hash` identifies the content (never 0); `record` is where C# finds it for the frame being laid out.
+    pub fn measure(&mut self, hash: u64, record: u32, known: Size<Option<f32>>, available: Size<AvailableSpace>) -> Size<f32> {
         // Set measure mode and available width for measuring.
         let (mode, width) = match (known.width, available.width) {
             (Some(w), _) => (MeasureMode::Exact, w),
@@ -105,18 +104,19 @@ impl MeasureRegistry {
             (None, AvailableSpace::MaxContent) => (MeasureMode::MaxContent, f32::INFINITY),
         };
 
-        // Check if the cache already contains answers for the handle. If so, return it.
-        let Some(Some(answers)) = self.content.get_mut(handle as usize) else { return Size::ZERO };
+        // Check if the cache already contains answers for the content. If so, return it.
+        let answers = self.content.entry(hash).or_default();
+        answers.last_used = self.layouts;
         if let Some(&(_, _, size)) = answers.entries.iter().find(|(m, b, _)| *m == mode && *b == width) {
             return size;
         }
 
         // If the cache misses, try to get the callback.
-        // The callback calls into C# to return actual sizing based on the context (context is stored on the C# side.)
+        // The callback calls into C# to return actual sizing based on the content of the record (stored on the C# side.)
         // Once a new size is returned, update the answers cache.
         let Some(callback) = callback() else { return Size::ZERO };
         let mut out = MeasureSize::default();
-        callback(handle, mode, width, &mut out);
+        callback(record, mode, width, &mut out);
         self.callback_calls += 1;
         let size = Size { width: out.width, height: out.height };
 

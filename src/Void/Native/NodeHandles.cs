@@ -1,9 +1,9 @@
 namespace Void.Native;
 
 /// <summary>
-///     Remembers, per node key, the style and content each node had last frame and their handles. Most nodes look
-///     the same every frame, and recognising that is much cheaper than looking them up in
-///     <see cref="StyleRegistry" /> and <see cref="MeasureRegistry" />, which hash the whole style or text.
+///     Remembers, per node key, the style and content each node had last frame, and the style handle and measure
+///     hash that came of them. Most nodes look the same every frame, and recognising that is much cheaper than
+///     looking the style up in <see cref="StyleRegistry" /> or hashing the text again.
 /// </summary>
 internal sealed class NodeHandles
 {
@@ -23,16 +23,17 @@ internal sealed class NodeHandles
         return entry.styleHandle = StyleRegistry.Get(style);
     }
 
-    public uint Measure(ulong key, LeafContext? context)
+    /// <returns>The hash the native side caches the content's measurements by, or 0 when there is nothing to measure.</returns>
+    public ulong Measure(ulong key, LeafContext? context)
     {
         ref var entry = ref EntryFor(key);
         if (context == null) return 0;
 
         // Components usually create a new context every frame with the same values (often the same string).
-        if (context.Equals(entry.context)) return entry.measureHandle;
+        if (context.Equals(entry.context)) return entry.measureHash;
 
         entry.context = context;
-        return entry.measureHandle = MeasureRegistry.Get(context);
+        return entry.measureHash = context.MeasureHash();
     }
 
     /// <summary>Forgets a removed node, so its key starts fresh when it is reused.</summary>
@@ -53,6 +54,6 @@ internal sealed class NodeHandles
         public int styleVersion;
         public uint styleHandle;
         public LeafContext? context;
-        public uint measureHandle;
+        public ulong measureHash;
     }
 }

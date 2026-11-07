@@ -6,7 +6,7 @@ use taffy::compute_leaf_layout;
 use taffy::prelude::*;
 use taffy::style::Overflow;
 
-use crate::measure::MeasureRegistry;
+use crate::measure::MeasureCache;
 use crate::style::StyleRegistry;
 
 /// One node of this frame's description, in pre-order (a parent always comes before its children).
@@ -21,9 +21,9 @@ pub struct NodeRecord {
     pub subtree_end: u32,
     /// Style handle, 0 = default style.
     pub style: u32,
-    /// Measure handle, 0 = not measured.
-    pub measure: u32,
-    pub _pad: u32,
+    /// Hash of the content to measure (text, font, wrapping), 0 = not measured. Nodes with the same hash share
+    /// their measurements. On a measure callback C# finds the content again through the record's index.
+    pub measure_hash: u64,
 }
 
 // Bits of `NodeOut::flags`.
@@ -60,15 +60,17 @@ pub struct FrameResult {
 struct NodeEntry {
     id: NodeId,
     style: u32,
-    measure: u32,
+    measure: u64,
+    /// Index of the node's record in the frame being laid out, for measure callbacks.
+    record: u32,
     /// Frame generation in which this key was last described.
     seen: u32,
     children: Vec<NodeId>,
 }
 
 pub struct VoidTree {
-    /// Node context is the measure handle.
-    taffy: TaffyTree<u32>,
+    /// Node context is the node's key, through which a measure request finds the node's content hash and record.
+    taffy: TaffyTree<u64>,
     /// Indexed by [`NodeRecord::key`]; `None` for keys not currently in use.
     nodes: Vec<Option<NodeEntry>>,
     generation: u32,
@@ -118,7 +120,7 @@ impl VoidTree {
         n
     }
 
-    fn validate(&self, records: &[NodeRecord], styles: &StyleRegistry, measures: &MeasureRegistry) -> Result<(), String> {
+    fn validate(&self, records: &[NodeRecord], styles: &StyleRegistry) -> Result<(), String> {
         let n = records.len();
         if n == 0 {
             return Err("frame has no records".into());
@@ -140,9 +142,6 @@ impl VoidTree {
             if styles.get(r.style).is_none() {
                 return Err(format!("record {i}: unknown style handle {}", r.style));
             }
-            if !measures.contains(r.measure) {
-                return Err(format!("record {i}: unknown measure handle {}", r.measure));
-            }
         }
         Ok(())
     }
@@ -155,10 +154,10 @@ impl VoidTree {
         available_height: f32,
         origin: (f32, f32),
         styles: &StyleRegistry,
-        measures: &mut MeasureRegistry,
+        measures: &mut MeasureCache,
         out: &mut [NodeOut],
     ) -> Result<FrameResult, String> {
-        self.validate(records, styles, measures)?;
+        self.validate(records, styles)?;
         if out.len() < records.len() {
             return Err(format!("output buffer holds {} entries, need {}", out.len(), records.len()));
         }
@@ -185,18 +184,19 @@ impl VoidTree {
                         entry.style = r.style;
                         changed = true;
                     }
-                    if entry.measure != r.measure {
-                        let ctx = (r.measure != 0).then_some(r.measure);
+                    if entry.measure != r.measure_hash {
+                        // Also marks the node dirty, so it is measured again.
+                        let ctx = (r.measure_hash != 0).then_some(r.key);
                         self.taffy.set_node_context(entry.id, ctx).map_err(|e| e.to_string())?;
-                        entry.measure = r.measure;
+                        entry.measure = r.measure_hash;
                         changed = true;
                     }
                     entry
                 }
                 empty @ None => {
                     let style = styles.get(r.style).unwrap().clone();
-                    let id = if r.measure != 0 {
-                        self.taffy.new_leaf_with_context(style, r.measure)
+                    let id = if r.measure_hash != 0 {
+                        self.taffy.new_leaf_with_context(style, r.key)
                     } else {
                         self.taffy.new_leaf(style)
                     }
@@ -205,13 +205,15 @@ impl VoidTree {
                     empty.insert(NodeEntry {
                         id,
                         style: r.style,
-                        measure: r.measure,
+                        measure: r.measure_hash,
+                        record: i as u32,
                         seen: generation,
                         children: Vec::new(),
                     })
                 }
             };
             entry.seen = generation;
+            entry.record = i as u32;
             self.ids.push(entry.id);
         }
 
@@ -266,14 +268,18 @@ impl VoidTree {
         let space = (available_width, available_height);
         let laid_out = changed || self.last_available != Some(space);
         if laid_out {
+            measures.begin_layout();
+            let nodes = &self.nodes;
             self.taffy
                 .compute_layout_with_measure(
                     root,
                     Size { width: available(available_width), height: available(available_height) },
                     |inputs, _node, context, style| {
-                        compute_leaf_layout(inputs, style, |_, _| 0.0, |known, avail| match context {
-                            Some(&mut handle) => measures.measure(handle, known, avail),
-                            None => Size::ZERO,
+                        compute_leaf_layout(inputs, style, |_, _| 0.0, |known, avail| {
+                            match context.and_then(|&mut key| nodes[key as usize].as_ref()) {
+                                Some(entry) => measures.measure(entry.measure, entry.record, known, avail),
+                                None => Size::ZERO,
+                            }
                         })
                     },
                 )

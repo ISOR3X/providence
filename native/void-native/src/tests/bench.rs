@@ -8,7 +8,6 @@
 //! Only the native side is timed: C# filling the records and drawing the result are not part of it.
 //! `callbacks` counts how often the measure callback ran, which on the C# side means a call into `Text.CalcSize`.
 
-use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
@@ -16,10 +15,11 @@ use super::*;
 
 static CALLBACKS: AtomicU64 = AtomicU64::new(0);
 
-/// Text with a natural width between 40 and 160 that wraps onto 16-tall lines; the width depends on the handle.
-extern "C" fn bench_measure(handle: u32, mode: MeasureMode, width: f32, out: *mut MeasureSize) {
+/// Text with a natural width between 40 and 160 that wraps onto 16-tall lines; the width depends on the content hash.
+extern "C" fn bench_measure(record: u32, mode: MeasureMode, width: f32, out: *mut MeasureSize) {
     CALLBACKS.fetch_add(1, Ordering::Relaxed);
-    let natural = 40.0 + (handle % 13) as f32 * 10.0;
+    let hash = RECORD_HASHES.with(|h| h.borrow()[record as usize]);
+    let natural = 40.0 + (hash % 13) as f32 * 10.0;
     let (w, lines) = match mode {
         MeasureMode::Exact => (width, (natural / width.max(1.0)).ceil()),
         MeasureMode::FitContent => {
@@ -36,8 +36,6 @@ struct Scene {
     h: Harness,
     rows: usize,
     cols: usize,
-    /// Handle per (absolute row, column), registered on first use like the C# side does for distinct strings.
-    handles: HashMap<(usize, usize), u32>,
     styles: [u32; 3],
     records: Vec<NodeRecord>,
     out: Vec<NodeOut>,
@@ -53,7 +51,6 @@ impl Scene {
             h,
             rows,
             cols,
-            handles: HashMap::new(),
             styles: [column, row, cell],
             records: Vec::new(),
             out: vec![NodeOut::default(); rows * (cols + 1) + 1],
@@ -64,31 +61,33 @@ impl Scene {
         self.rows * (self.cols + 1) + 1
     }
 
-    fn handle(&mut self, row: usize, col: usize) -> u32 {
-        let measures = &mut self.h.regs.measures;
-        *self.handles.entry((row, col)).or_insert_with(|| measures.register())
+    /// Distinct content per cell, like the distinct strings of a table.
+    fn hash(row: usize, col: usize) -> u64 {
+        ((row as u64) << 16 | col as u64) + 1
     }
 
     /// Fills the records for the rows `first_row..first_row + rows`. Keys follow the position in the list, like the
-    /// call-site keys of the C# side, so a scrolled list reuses its nodes. `edit` swaps the handle of one cell.
-    fn build(&mut self, first_row: usize, edit: Option<(usize, usize, u32)>) {
+    /// call-site keys of the C# side, so a scrolled list reuses its nodes. `edit` swaps the content of one cell.
+    fn build(&mut self, first_row: usize, edit: Option<(usize, usize, u64)>) {
         let (rows, cols, total) = (self.rows, self.cols, self.nodes());
         let [column, row, cell] = self.styles;
         let mut records = std::mem::take(&mut self.records);
         records.clear();
-        records.push(NodeRecord { key: 0, subtree_end: total as u32, style: column, measure: 0, _pad: 0 });
+        records.push(NodeRecord { key: 0, subtree_end: total as u32, style: column, measure_hash: 0 });
         for slot in 0..rows {
             let row_key = 1 + slot * (cols + 1);
             let at = records.len() as u32;
-            records.push(NodeRecord { key: row_key as u64, subtree_end: at + 1 + cols as u32, style: row, measure: 0, _pad: 0 });
+            records.push(NodeRecord { key: row_key as u64, subtree_end: at + 1 + cols as u32, style: row, measure_hash: 0 });
             for c in 0..cols {
-                let measure = match edit {
-                    Some((s, ec, handle)) if s == slot && ec == c => handle,
-                    _ => self.handle(first_row + slot, c),
+                let measure_hash = match edit {
+                    Some((s, ec, hash)) if s == slot && ec == c => hash,
+                    _ => Self::hash(first_row + slot, c),
                 };
-                records.push(NodeRecord { key: (row_key + 1 + c) as u64, subtree_end: at + 2 + c as u32, style: cell, measure, _pad: 0 });
+                records.push(NodeRecord { key: (row_key + 1 + c) as u64, subtree_end: at + 2 + c as u32, style: cell, measure_hash });
             }
         }
+        // Outside the timed call, like C# keeping the content of the frame it hands over.
+        set_frame_content(&records);
         self.records = records;
     }
 
@@ -146,15 +145,11 @@ fn scenarios(rows: usize, cols: usize) {
     let resize = run(&mut scene, 300, |i| 800.0 + (i % 2) as f32 * 20.0, |_, _| {});
     report("resize back and forth", nodes, 300, &resize);
 
-    // Typing in one cell: its text is new on every frame, so it gets a new handle (nothing releases the old one).
-    let base = scene.h.regs.measures.register();
-    let mut next_handle = base;
-    let typing = run(&mut scene, 300, |_| 800.0, |s, _| {
-        next_handle = s.h.regs.measures.register();
-        s.build(0, Some((rows / 2, 0, next_handle)));
-    });
+    // Typing in one cell: its text is new on every frame.
+    let before = scene.h.regs.measures.len();
+    let typing = run(&mut scene, 300, |_| 800.0, |s, i| s.build(0, Some((rows / 2, 0, (1 << 40) + i as u64))));
     report("typing in one cell", nodes, 300, &typing);
-    println!("{:<26} handles registered while typing: {}", "", next_handle - base);
+    println!("{:<26} cache entries added while typing: {}", "", scene.h.regs.measures.len() as i64 - before as i64);
 
     // Scrolling a long list by one row per frame: a row of new content enters, positions stay.
     let mut scene = Scene::new(rows, cols);
@@ -162,7 +157,7 @@ fn scenarios(rows: usize, cols: usize) {
     scene.frame(800.0);
     let scroll = run(&mut scene, 300, |_| 800.0, |s, i| s.build(i + 1, None));
     report("scroll one row per frame", nodes, 300, &scroll);
-    println!("{:<26} handles registered while scrolling: {}", "", scene.handles.len() - rows * cols);
+    println!("{:<26} cache entries after scrolling: {}", "", scene.h.regs.measures.len());
 }
 
 #[test]

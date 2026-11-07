@@ -1,4 +1,6 @@
+use std::cell::RefCell;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Mutex, MutexGuard};
 
 use taffy::prelude::*;
 use taffy::geometry::Point;
@@ -7,14 +9,24 @@ use taffy::style::Overflow;
 use crate::measure::{self, MeasureMode, MeasureSize};
 use crate::style::StyleRegistry;
 use crate::tree::{FrameResult, NODE_SCROLL_Y, NodeOut, NodeRecord, VoidTree};
-use crate::{Registries, measure::MeasureRegistry};
+use crate::Registries;
 
-/// Test node: key, style handle, measure handle, children.
-struct N(u64, u32, u32, Vec<N>);
+thread_local! {
+    /// Measure hash of every record of the frame being laid out, standing in for the content C# keeps per record.
+    static RECORD_HASHES: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Makes `records` the frame that measure callbacks on this thread look their content up in.
+fn set_frame_content(records: &[NodeRecord]) {
+    RECORD_HASHES.with(|h| *h.borrow_mut() = records.iter().map(|r| r.measure_hash).collect());
+}
+
+/// Test node: key, style handle, measure hash (0 = not measured), children.
+struct N(u64, u32, u64, Vec<N>);
 
 fn flatten(node: &N, out: &mut Vec<NodeRecord>) {
     let idx = out.len();
-    out.push(NodeRecord { key: node.0, subtree_end: 0, style: node.1, measure: node.2, _pad: 0 });
+    out.push(NodeRecord { key: node.0, subtree_end: 0, style: node.1, measure_hash: node.2 });
     for child in &node.3 {
         flatten(child, out);
     }
@@ -43,6 +55,7 @@ impl Harness {
         let mut records = Vec::new();
         flatten(root, &mut records);
         let mut out = vec![NodeOut::default(); records.len()];
+        set_frame_content(&records);
         let r = self.tree.frame(&records, w, h, (10.0, 20.0), &self.regs.styles, &mut self.regs.measures, &mut out)?;
         Ok((r, out))
     }
@@ -214,7 +227,7 @@ fn rejects_malformed_frames() {
     let unknown = h.try_frame(&N(0, 999, 0, vec![]), 100.0, 100.0);
     assert!(unknown.unwrap_err().contains("unknown style handle"));
 
-    let records = [NodeRecord { key: 1, subtree_end: 2, style: 0, measure: 0, _pad: 0 }];
+    let records = [NodeRecord { key: 1, subtree_end: 2, style: 0, measure_hash: 0 }];
     let mut out = [NodeOut::default()];
     let bad = h.tree.frame(&records, 1.0, 1.0, (0.0, 0.0), &h.regs.styles, &mut h.regs.measures, &mut out);
     assert!(bad.unwrap_err().contains("subtree_end"));
@@ -222,10 +235,35 @@ fn rejects_malformed_frames() {
 
 static CALLS: AtomicU32 = AtomicU32::new(0);
 
-/// Handle 1 is a wrapping text of ten 10-wide words on 20-tall lines; anything else is a 30x20 label.
-extern "C" fn fake_measure(handle: u32, mode: MeasureMode, width: f32, out: *mut MeasureSize) {
+/// The measure callback is process-wide, so tests that install one take turns.
+static MEASURE_TESTS: Mutex<()> = Mutex::new(());
+
+/// Installs [`fake_measure`] for as long as it lives, and clears it again afterwards.
+struct FakeMeasure(#[allow(dead_code)] MutexGuard<'static, ()>);
+
+impl FakeMeasure {
+    fn install() -> Self {
+        let guard = MEASURE_TESTS.lock().unwrap_or_else(|e| e.into_inner());
+        measure::set_callback(Some(fake_measure));
+        Self(guard)
+    }
+
+    fn calls(&self) -> u32 {
+        CALLS.load(Ordering::SeqCst)
+    }
+}
+
+impl Drop for FakeMeasure {
+    fn drop(&mut self) {
+        measure::set_callback(None);
+    }
+}
+
+/// Content hash 1 is a wrapping text of ten 10-wide words on 20-tall lines; anything else is a 30x20 label.
+extern "C" fn fake_measure(record: u32, mode: MeasureMode, width: f32, out: *mut MeasureSize) {
     CALLS.fetch_add(1, Ordering::SeqCst);
-    let size = if handle == 1 {
+    let hash = RECORD_HASHES.with(|h| h.borrow()[record as usize]);
+    let size = if hash == 1 {
         let w = match mode {
             MeasureMode::Exact => width,
             MeasureMode::FitContent => width.min(100.0),
@@ -243,19 +281,21 @@ extern "C" fn fake_measure(handle: u32, mode: MeasureMode, width: f32, out: *mut
     unsafe { *out = size };
 }
 
-#[test]
-fn measurement_is_cached_by_content() {
-    measure::set_callback(Some(fake_measure));
-    let mut h = Harness::new();
-    let col = h.style(Style {
+fn measured_column(h: &mut Harness) -> u32 {
+    h.style(Style {
         flex_direction: FlexDirection::Column,
         align_items: Some(AlignItems::START),
         size: Size { width: length(50.0), height: auto() },
         ..Default::default()
-    });
-    let wraps = h.regs.measures.register();
-    let label = h.regs.measures.register();
-    assert_eq!(wraps, 1);
+    })
+}
+
+#[test]
+fn measurement_is_cached_by_content() {
+    let measure = FakeMeasure::install();
+    let mut h = Harness::new();
+    let col = measured_column(&mut h);
+    let (wraps, label) = (1, 2);
 
     // Three nodes share the wrapping content, one shows the label.
     let tree = N(0, col, 0, vec![N(1, 0, wraps, vec![]), N(2, 0, wraps, vec![]), N(3, 0, wraps, vec![]), N(4, 0, label, vec![])]);
@@ -264,29 +304,72 @@ fn measurement_is_cached_by_content() {
     assert_eq!((out[1].width, out[1].height), (50.0, 40.0), "wrapped to two lines at 50 wide");
     assert_eq!((out[2].width, out[2].height), (50.0, 40.0));
     assert_eq!((out[4].width, out[4].height), (30.0, 20.0));
-    let after_first = CALLS.load(Ordering::SeqCst);
+    let after_first = measure.calls();
     assert!(after_first >= 2);
+    assert_eq!(h.regs.measures.len(), 2, "one cache entry per distinct content");
 
     // New nodes with the same content, e.g. rows scrolling into view, reuse the cached answers.
     let tree = N(0, col, 0, vec![N(5, 0, wraps, vec![]), N(6, 0, wraps, vec![]), N(4, 0, label, vec![])]);
     h.frame(&tree, 200.0, 500.0);
-    assert_eq!(CALLS.load(Ordering::SeqCst), after_first);
-
-    measure::set_callback(None);
+    assert_eq!(measure.calls(), after_first);
 }
 
 #[test]
-fn measure_handles_are_reused_after_release() {
-    let mut m = MeasureRegistry::default();
-    let a = m.register();
-    let b = m.register();
-    assert_ne!(a, 0);
-    assert!(m.release(a));
-    assert!(!m.release(a));
-    assert!(!m.contains(a));
-    assert_eq!(m.register(), a);
-    assert!(m.contains(b));
-    assert!(!m.release(0));
+fn changed_content_is_measured_again() {
+    let measure = FakeMeasure::install();
+    let mut h = Harness::new();
+    let col = measured_column(&mut h);
+
+    // The same node (key 1) first shows a wrapping text, then a label: it has to be measured and laid out again.
+    let (_, out) = h.frame(&N(0, col, 0, vec![N(1, 0, 1, vec![])]), 200.0, 500.0);
+    assert_eq!((out[1].width, out[1].height), (50.0, 40.0));
+    let before = measure.calls();
+
+    let (r, out) = h.frame(&N(0, col, 0, vec![N(1, 0, 2, vec![])]), 200.0, 500.0);
+    assert_eq!(r.laid_out, 1);
+    assert_eq!((out[1].width, out[1].height), (30.0, 20.0));
+    assert!(measure.calls() > before);
+
+    // And back to the first content, whose answers are still cached.
+    let before = measure.calls();
+    let (r, out) = h.frame(&N(0, col, 0, vec![N(1, 0, 1, vec![])]), 200.0, 500.0);
+    assert_eq!(r.laid_out, 1);
+    assert_eq!((out[1].width, out[1].height), (50.0, 40.0));
+    assert_eq!(measure.calls(), before);
+}
+
+#[test]
+fn a_node_can_start_and_stop_being_measured() {
+    let _measure = FakeMeasure::install();
+    let mut h = Harness::new();
+    let col = measured_column(&mut h);
+    let leaf = h.style(Style { size: Size { width: length(10.0), height: auto() }, ..Default::default() });
+
+    let (_, out) = h.frame(&N(0, col, 0, vec![N(1, leaf, 0, vec![])]), 200.0, 500.0);
+    assert_eq!(out[1].height, 0.0, "nothing to measure");
+
+    let (r, out) = h.frame(&N(0, col, 0, vec![N(1, leaf, 1, vec![])]), 200.0, 500.0);
+    assert_eq!(r.laid_out, 1);
+    assert_eq!((out[1].width, out[1].height), (10.0, 200.0), "ten words, one per line at 10 wide");
+
+    let (r, out) = h.frame(&N(0, col, 0, vec![N(1, leaf, 0, vec![])]), 200.0, 500.0);
+    assert_eq!(r.laid_out, 1);
+    assert_eq!(out[1].height, 0.0);
+}
+
+#[test]
+fn unused_content_is_dropped_from_the_cache() {
+    let _measure = FakeMeasure::install();
+    let mut h = Harness::new();
+    let col = measured_column(&mut h);
+
+    // Typing: every frame shows content that has never been seen, and the node's old content is not needed again.
+    for hash in 1..=3000u64 {
+        h.frame(&N(0, col, 0, vec![N(1, 0, hash, vec![])]), 200.0, 500.0);
+    }
+    let len = h.regs.measures.len();
+    assert!(len < 1500, "cache grew with every distinct content: {len} entries");
+    assert!(len > 1, "recent content is kept: {len} entries");
 }
 
 #[test]
@@ -392,3 +475,9 @@ fn a_filling_table_stays_between_its_header_and_the_bottom_bar() {
 }
 
 mod bench;
+
+#[test]
+fn node_record_keeps_its_size() {
+    // C# declares the same struct (generated), and void_abi_sizes compares the two at startup.
+    assert_eq!(size_of::<NodeRecord>(), 24);
+}

@@ -17,7 +17,7 @@ namespace Void.Native
         /// <summary>
         ///  Bumped whenever a shared struct or function signature changes.
         /// </summary>
-        public const uint ABI_VERSION = 3;
+        public const uint ABI_VERSION = 4;
         public const int STATUS_OK = 0;
         public const int STATUS_PANIC = 1;
         public const int STATUS_NULL_POINTER = 2;
@@ -58,7 +58,7 @@ namespace Void.Native
 
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        public delegate void void_set_measure_callback_callback_delegate(uint handle, MeasureMode mode, float width, MeasureSize* @out);
+        public delegate void void_set_measure_callback_callback_delegate(uint record, MeasureMode mode, float width, MeasureSize* @out);
 
 
 
@@ -97,20 +97,10 @@ namespace Void.Native
         public static extern int void_style_register(StyleDesc* desc, uint* out_handle);
 
         /// <summary>
-        ///  Registers a piece of measurable content and returns its handle. C# keeps track of what the handle stands for;
-        ///  this side only caches the sizes the measure callback returns for it.
-        ///
-        ///  # Safety
-        ///  `out_handle` must be valid for writes.
+        ///  Number of contents whose measurements are currently cached, for profiling.
         /// </summary>
-        [DllImport(__DllName, EntryPoint = "void_measure_register", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        public static extern int void_measure_register(uint* out_handle);
-
-        /// <summary>
-        ///  Frees a measure handle so it can be reused. Nodes must no longer refer to it.
-        /// </summary>
-        [DllImport(__DllName, EntryPoint = "void_measure_release", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        public static extern int void_measure_release(uint handle);
+        [DllImport(__DllName, EntryPoint = "void_measure_cache_len", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        public static extern ulong void_measure_cache_len();
 
         /// <summary>
         ///  Number of times the measure callback has been invoked, for profiling.
@@ -313,10 +303,10 @@ namespace Void.Native
         /// </summary>
         public uint style;
         /// <summary>
-        ///  Measure handle, 0 = not measured.
+        ///  Hash of the content to measure (text, font, wrapping), 0 = not measured. Nodes with the same hash share
+        ///  their measurements. On a measure callback C# finds the content again through the record's index.
         /// </summary>
-        public uint measure;
-        public uint _pad;
+        public ulong measure_hash;
     }
 
     /// <summary>
