@@ -32,7 +32,6 @@ public class Window_Table<T> : OwnedWindow
     private readonly QuickSearchWidget? _search;
     private readonly Func<T, string>? _searchText;
     private readonly Action<UIBranch, T?>? _selectedItemSlot;
-    private readonly UITree _tree = new();
 
     private bool _hasSelection;
     private T? _selected;
@@ -73,6 +72,8 @@ public class Window_Table<T> : OwnedWindow
 
     public override Vector2 InitialSize => Page.StandardSize - new Vector2(128f, 128f);
 
+    protected override string Title => "Table";
+
     public override void PreOpen()
     {
         base.PreOpen();
@@ -85,47 +86,40 @@ public class Window_Table<T> : OwnedWindow
         _tree.Dispose();
     }
 
-    public override void DoWindowContents(Rect inRect)
+    public override void DoWindowContents(UIBranch b)
     {
         if (_viewDirty) RebuildView();
 
-        _tree.Build(root =>
+        b.Div(main =>
         {
-            root.Div(main =>
+            if (_filters.Count > 0)
+                main.Div(panel =>
+                {
+                    foreach (var filter in _filters) filter.DrawFilter(panel);
+                }, style: Column().Width(FiltersWidth).FlexNone());
+
+            main.Div(area =>
             {
-                if (_filters.Count > 0)
-                    main.Div(panel =>
+                area.Table(_view, _columns, RowHeight, highlightRow: IsSelected, onRowClick: Select, onRowHover: OnRowHover, sorting: _sorting, onSortingChange: SetSorting, fill: true);
+
+                if (_search != null)
+                    area.Div(draw: r => _search.OnGUI(r, MarkViewDirty),
+                        style: Box().Width(SearchWidth).Height(UIUtility.ButtonHeight).FlexNone().SelfEnd());
+            }, style: Column(GenUI.GapTiny).FlexAuto().MinSize(0f));
+            // Flex1: takes what the bottom bar leaves, whatever the height of the table's rows is.
+        }, style: Row(GenUI.Gap).Flex1().MinHeight(0f));
+
+        if (_selectedItemSlot != null || _onAdd != null)
+            b.Div(bar =>
+            {
+                _selectedItemSlot?.Invoke(bar, _hasSelection ? _selected : default);
+                bar.Button("Apply", size: ComponentSize.Large, disabled: !_hasSelection,
+                    onClick: _ =>
                     {
-                        foreach (var filter in _filters) filter.DrawFilter(panel);
-                    }, style: Column().Width(FiltersWidth).FlexNone());
+                        if (_hasSelection) _onAdd?.Invoke(_selected!);
+                    });
+            }, style: Row().JustifyBetween().ItemsCenter().FlexNone());
 
-                main.Div(area =>
-                {
-                    // The table fills what the search box leaves, so it can only guess how many rows that is at first.
-                    area.Table(_view, _columns, RowHeight, Mathf.CeilToInt(inRect.height / RowHeight),
-                        highlightRow: IsSelected, onRowClick: Select, onRowHover: OnRowHover,
-                        sorting: _sorting, onSortingChange: SetSorting, fill: true);
-
-                    if (_search != null)
-                        area.Div(draw: r => _search.OnGUI(r, MarkViewDirty),
-                            style: Box().Width(SearchWidth).Height(Void.UIUtility.ButtonHeight).FlexNone().SelfEnd());
-                }, style: Column(GenUI.GapTiny).FlexAuto().MinSize(0f));
-                // Flex1: takes what the bottom bar leaves, whatever the height of the table's rows is.
-            }, style: Row(GenUI.Gap).Flex1().MinHeight(0f));
-
-            if (_selectedItemSlot != null || _onAdd != null)
-                root.Div(bar =>
-                {
-                    _selectedItemSlot?.Invoke(bar, _hasSelection ? _selected : default);
-                    bar.Button("Apply", size: ComponentSize.Large, disabled: !_hasSelection,
-                        onClick: _ =>
-                        {
-                            if (_hasSelection) _onAdd?.Invoke(_selected!);
-                        });
-                }, style: Row().JustifyBetween().ItemsCenter().FlexNone());
-        }, Column(GenUI.GapSmall).SizeFull());
-
-        _tree.Draw(inRect);
     }
 
     private void RebuildView()

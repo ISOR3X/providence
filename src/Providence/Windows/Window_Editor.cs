@@ -8,7 +8,7 @@ using Void;
 using Void.Components;
 using static Void.Styles;
 
-class Window_Editor : Window, IEditorContext
+class Window_Editor : DevWindow, IEditorContext
 {
     [DebugAction("Providence", "Open editor", allowedGameStates = AllowedGameStates.Invalid)]
     public static void Open()
@@ -18,12 +18,14 @@ class Window_Editor : Window, IEditorContext
     }
 
     public override Vector2 InitialSize => Page.StandardSize;
+
+    protected override string Title => "Editor";
+
     /// <summary>
     /// WeakReference so when an object is dropped no exception is raised and instead we can safely handle it.
     /// </summary>
     static readonly System.WeakReference<object> _editable = new(null!);
     static readonly HistoryStack _hist = new();
-    readonly UITree _tree = new();
 
     public void Navigate(object to)
     {
@@ -44,22 +46,17 @@ class Window_Editor : Window, IEditorContext
         Navigate(target);
     }
 
-    public override void DoWindowContents(Rect inRect)
+    public override void DoWindowContents(UIBranch b)
     {
         if (!_editable.TryGetTarget(out var target)) return;
-        _tree.Build(b =>
+
+        DrawHeader(b, target);
+        DrawBreadCrumbs(b, target);
+        b.Div(b2 =>
         {
-            DrawHeader(b, target);
-            DrawBreadCrumbs(b, target);
-            b.Div(b2 =>
-            {
-                DrawSidebar(b, target);
-                DrawSections(b, target);
-            // Takes what the header and breadcrumbs leave. Without this the row is as tall as its content, and the
-            // scrolling sections inside it never have less room than they need, so they never scroll.
-            }, style: Row(GenUI.GapSmall).Flex1().MinHeight(0f));
-        }, style: Column(GenUI.GapSmall).SizeFull());
-        _tree.Draw(inRect);
+            DrawSidebar(b2, target);
+            DrawSections(b2, target);
+        }, style: Row(GenUI.GapSmall).Flex1().MinHeight(0f));
     }
 
     private void DrawSections(UIBranch b, object t)

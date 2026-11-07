@@ -1,8 +1,9 @@
 using Verse;
+using Void;
 
 namespace Providence;
 
-public abstract class OwnedWindow(Window? owner) : Window
+public abstract class OwnedWindow(Window? owner) : DevWindow
 {
     /// <summary>
     ///     window.absorbInputAroundWindow only works for click outside, while OwnedWindow also closes children when the parent
