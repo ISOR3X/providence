@@ -59,14 +59,6 @@ impl Harness {
         let r = self.tree.frame(&records, w, h, (10.0, 20.0), &self.regs.styles, &mut self.regs.measures, &mut out)?;
         Ok((r, out))
     }
-
-    fn removed(&mut self) -> Vec<u64> {
-        let mut buf = [0u64; 64];
-        let n = self.tree.take_removed(&mut buf);
-        let mut v = buf[..n].to_vec();
-        v.sort();
-        v
-    }
 }
 
 fn column() -> Style {
@@ -125,7 +117,7 @@ fn style_change_relayouts() {
 }
 
 #[test]
-fn removed_nodes_are_reported_including_descendants() {
+fn nodes_missing_from_a_frame_are_dropped_including_descendants() {
     let mut h = Harness::new();
     let col = h.style(column());
     let a = h.style(fixed(50.0, 30.0));
@@ -134,15 +126,12 @@ fn removed_nodes_are_reported_including_descendants() {
     let (r, out) = h.frame(&N(0, col, 0, vec![N(4, a, 0, vec![])]), 200.0, 500.0);
 
     assert_eq!(r.laid_out, 1);
-    assert_eq!(r.removed_count, 3);
-    assert_eq!(h.removed(), vec![1, 2, 3]);
-    assert_eq!(h.removed(), Vec::<u64>::new(), "taking drains the queue");
-    assert_eq!(h.tree.node_count(), 2);
+    assert_eq!(h.tree.node_count(), 2, "keys 1, 2 and 3 are gone");
     assert_eq!(out[1].y, 20.0, "the remaining child moved up");
 }
 
 #[test]
-fn removed_keys_can_be_reused_for_new_nodes() {
+fn dropped_keys_can_be_reused_for_new_nodes() {
     let mut h = Harness::new();
     let col = h.style(column());
     let small = h.style(fixed(50.0, 30.0));
@@ -150,13 +139,32 @@ fn removed_keys_can_be_reused_for_new_nodes() {
 
     h.frame(&N(0, col, 0, vec![N(1, small, 0, vec![])]), 200.0, 500.0);
     h.frame(&N(0, col, 0, vec![]), 200.0, 500.0);
-    assert_eq!(h.removed(), vec![1]);
+    assert_eq!(h.tree.node_count(), 1);
 
-    // C# hands key 1 to an unrelated node; it must start fresh rather than inherit the old node.
+    // C# hands key 1 to an unrelated node; it must lay out like a new node.
     let (r, out) = h.frame(&N(0, col, 0, vec![N(1, big, 0, vec![])]), 200.0, 500.0);
     assert_eq!(r.laid_out, 1);
     assert_eq!(out[1].height, 90.0);
     assert_eq!(h.tree.node_count(), 2);
+}
+
+#[test]
+fn a_key_can_be_reused_in_the_frame_after_its_node_changed_shape() {
+    let mut h = Harness::new();
+    let col = h.style(column());
+    let small = h.style(fixed(50.0, 30.0));
+    let big = h.style(fixed(50.0, 90.0));
+
+    // C# frees the keys of nodes missing from its latest build without telling this side, so a key can come back
+    // in the very next frame as a different kind of node: here key 1 was a column with a child (key 2), and is
+    // now a leaf, while key 2 belongs to a sibling.
+    h.frame(&N(0, col, 0, vec![N(1, col, 0, vec![N(2, small, 0, vec![])])]), 200.0, 500.0);
+    let (r, out) = h.frame(&N(0, col, 0, vec![N(1, big, 0, vec![]), N(2, small, 0, vec![])]), 200.0, 500.0);
+
+    assert_eq!(r.laid_out, 1);
+    assert_eq!((out[1].y, out[1].height), (20.0, 90.0));
+    assert_eq!((out[2].y, out[2].height), (110.0, 30.0));
+    assert_eq!(h.tree.node_count(), 3);
 }
 
 #[test]

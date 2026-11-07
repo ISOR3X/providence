@@ -42,6 +42,13 @@ Measure handles no longer exist: nodes carry a hash of their content, and the ca
   is far below the eviction horizon; `unused_content_is_dropped_from_the_cache` covers that it stays bounded.
 - The C# side now hashes the text (FNV-1a) when a node's content changes. This is not covered by this benchmark.
 
+## After step 2 (removal in C#, ABI 5)
+
+C# frees the keys a build did not ask for (`NodeKeys.Sweep`), so `void_take_removed` and `removed_count` are gone and
+the native side only drops unseen nodes. The benchmark has no removal scenario and none of its numbers moved beyond
+the noise (callbacks unchanged; scrolling the 2701-node scene 3900 us). The C# sweep costs one integer comparison
+per build when nothing was removed, and a pass over the keys otherwise; this is not covered by the benchmark.
+
 What to watch for:
 
 - **Handles registered** (baseline only) grew with every distinct text and was never released.

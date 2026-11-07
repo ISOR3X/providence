@@ -17,7 +17,7 @@ use style::{StyleDesc, StyleRegistry, TaffyDimension, TaffyGridPlacement, TaffyT
 use tree::{FrameResult, NodeOut, NodeRecord, VoidTree};
 
 /// Bumped whenever a shared struct or function signature changes.
-pub const ABI_VERSION: u32 = 4;
+pub const ABI_VERSION: u32 = 5;
 
 pub const STATUS_OK: i32 = 0;
 pub const STATUS_PANIC: i32 = 1;
@@ -229,21 +229,6 @@ pub unsafe extern "C" fn void_frame(
             .map_err(invalid)?;
         Ok(())
     })
-}
-
-/// Moves up to `cap` keys of removed nodes into `buf` and returns how many were written. Keys not taken
-/// stay queued for the next call.
-///
-/// # Safety
-/// `tree` must come from [`void_tree_new`]; `buf` must be valid for `cap` writes.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn void_take_removed(tree: *mut VoidTree, buf: *mut u64, cap: u32) -> u32 {
-    let Some(tree) = (unsafe { tree.as_mut() }) else { return 0 };
-    if buf.is_null() {
-        return 0;
-    }
-    let buf = unsafe { std::slice::from_raw_parts_mut(buf, cap as usize) };
-    tree.take_removed(buf) as u32
 }
 
 #[cfg(test)]

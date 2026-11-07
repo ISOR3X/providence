@@ -14,7 +14,8 @@ use crate::style::StyleRegistry;
 #[derive(Clone, Copy, Debug, Default)]
 pub struct NodeRecord {
     /// The node's identity across frames, assigned by C#. Keys are small and dense: C# hands them out in order
-    /// and reuses a key once this side has reported its node removed. They index [`VoidTree`]'s node table.
+    /// and reuses a key once its node is gone from its frames. A key that shows up again, even in the very frame
+    /// after its node vanished, is simply updated to its new description. They index [`VoidTree`]'s node table.
     pub key: u64,
     /// Index one past this node's last descendant. Children of record `i` are found by starting at `i + 1`
     /// and jumping from each child to its `subtree_end`.
@@ -49,8 +50,6 @@ pub struct NodeOut {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FrameResult {
-    /// Keys of nodes that disappeared this frame; fetch them with `void_take_removed`. C# may reuse them after.
-    pub removed_count: u32,
     /// 1 when layout was recomputed this frame.
     pub laid_out: u32,
     pub root_width: f32,
@@ -75,8 +74,8 @@ pub struct VoidTree {
     nodes: Vec<Option<NodeEntry>>,
     generation: u32,
     last_available: Option<(f32, f32)>,
-    removed: Vec<u64>,
     // Scratch buffers, reused every frame.
+    stale: Vec<usize>,
     ids: Vec<NodeId>,
     children: Vec<NodeId>,
     origins: Vec<(u32, f32, f32)>,
@@ -89,7 +88,7 @@ impl Default for VoidTree {
             nodes: Vec::new(),
             generation: 0,
             last_available: None,
-            removed: Vec::new(),
+            stale: Vec::new(),
             ids: Vec::new(),
             children: Vec::new(),
             origins: Vec::new(),
@@ -110,14 +109,6 @@ fn available(v: f32) -> AvailableSpace {
 impl VoidTree {
     pub fn node_count(&self) -> usize {
         self.nodes.iter().flatten().count()
-    }
-
-    /// Drains the keys removed by previous frames into `buf`, returning how many were written.
-    pub fn take_removed(&mut self, buf: &mut [u64]) -> usize {
-        let n = buf.len().min(self.removed.len());
-        buf[..n].copy_from_slice(&self.removed[..n]);
-        self.removed.drain(..n);
-        n
     }
 
     fn validate(&self, records: &[NodeRecord], styles: &StyleRegistry) -> Result<(), String> {
@@ -242,23 +233,24 @@ impl VoidTree {
 
         // 3. Remove nodes that were not described this frame. Detach every removed node's children first, so
         //    no removal has to look at a node that is already gone.
-        let first_removed = self.removed.len();
+        //    C# works out for itself which keys are gone (the ones it did not describe), so nothing is reported back.
+        self.stale.clear();
         for (key, slot) in self.nodes.iter().enumerate() {
             if matches!(slot, Some(entry) if entry.seen != generation) {
-                self.removed.push(key as u64);
+                self.stale.push(key);
             }
         }
-        if self.removed.len() > first_removed {
+        if !self.stale.is_empty() {
             changed = true;
-            for &key in &self.removed[first_removed..] {
-                let entry = self.nodes[key as usize].as_mut().unwrap();
+            for &key in &self.stale {
+                let entry = self.nodes[key].as_mut().unwrap();
                 if !entry.children.is_empty() {
                     self.taffy.set_children(entry.id, &[]).map_err(|e| e.to_string())?;
                     entry.children.clear();
                 }
             }
-            for &key in &self.removed[first_removed..] {
-                let entry = self.nodes[key as usize].take().unwrap();
+            for &key in &self.stale {
+                let entry = self.nodes[key].take().unwrap();
                 self.taffy.remove(entry.id).map_err(|e| e.to_string())?;
             }
         }
@@ -327,7 +319,6 @@ impl VoidTree {
         }
 
         Ok(FrameResult {
-            removed_count: self.removed.len() as u32,
             laid_out: laid_out as u32,
             root_width: out[0].width,
             root_height: out[0].height,

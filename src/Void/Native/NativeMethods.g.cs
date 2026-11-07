@@ -17,7 +17,7 @@ namespace Void.Native
         /// <summary>
         ///  Bumped whenever a shared struct or function signature changes.
         /// </summary>
-        public const uint ABI_VERSION = 4;
+        public const uint ABI_VERSION = 5;
         public const int STATUS_OK = 0;
         public const int STATUS_PANIC = 1;
         public const int STATUS_NULL_POINTER = 2;
@@ -130,16 +130,6 @@ namespace Void.Native
         /// </summary>
         [DllImport(__DllName, EntryPoint = "void_frame", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern int void_frame(VoidTree* tree, NodeRecord* records, uint count, float available_width, float available_height, float origin_x, float origin_y, NodeOut* @out, FrameResult* result);
-
-        /// <summary>
-        ///  Moves up to `cap` keys of removed nodes into `buf` and returns how many were written. Keys not taken
-        ///  stay queued for the next call.
-        ///
-        ///  # Safety
-        ///  `tree` must come from [`void_tree_new`]; `buf` must be valid for `cap` writes.
-        /// </summary>
-        [DllImport(__DllName, EntryPoint = "void_take_removed", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        public static extern uint void_take_removed(VoidTree* tree, ulong* buf, uint cap);
 
 
     }
@@ -290,7 +280,8 @@ namespace Void.Native
     {
         /// <summary>
         ///  The node's identity across frames, assigned by C#. Keys are small and dense: C# hands them out in order
-        ///  and reuses a key once this side has reported its node removed. They index [`VoidTree`]'s node table.
+        ///  and reuses a key once its node is gone from its frames. A key that shows up again, even in the very frame
+        ///  after its node vanished, is simply updated to its new description. They index [`VoidTree`]'s node table.
         /// </summary>
         public ulong key;
         /// <summary>
@@ -330,10 +321,6 @@ namespace Void.Native
     [StructLayout(LayoutKind.Sequential)]
     public unsafe partial struct FrameResult
     {
-        /// <summary>
-        ///  Keys of nodes that disappeared this frame; fetch them with `void_take_removed`. C# may reuse them after.
-        /// </summary>
-        public uint removed_count;
         /// <summary>
         ///  1 when layout was recomputed this frame.
         /// </summary>

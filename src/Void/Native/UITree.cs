@@ -32,8 +32,6 @@ public unsafe class UITree : IDisposable
     /// <summary>The scroll views currently open while drawing: the index at which each closes, and its state.</summary>
     private readonly List<(int end, ScrollState state)> _openScrollViews = [];
 
-    private readonly ulong[] _removed = new ulong[64];
-
     /// <summary>The frame (<see cref="Time.frameCount" />) the tree was last built in.</summary>
     private int _builtFrame = -1;
 
@@ -90,6 +88,15 @@ public unsafe class UITree : IDisposable
         }
 
         Frame.Close(root);
+
+        // Nodes this build did not describe are gone, along with what was kept for them. The native side notices
+        // the same by itself when it gets this frame.
+        foreach (var (key, path) in Keys.Sweep())
+        {
+            State.Remove(key, path);
+            Handles.Forget(key);
+        }
+
         _builtFrame = Time.frameCount;
         _buildCount++;
         _inputSinceBuild = false;
@@ -156,26 +163,6 @@ public unsafe class UITree : IDisposable
         _laidOutFor = (rect, availableHeight, _buildCount);
         _rootHeight = result.root_height;
         LastFrameLaidOut = result.laid_out != 0;
-        if (result.removed_count > 0) ReleaseRemovedNodes();
-    }
-
-    private void ReleaseRemovedNodes()
-    {
-        uint taken;
-        do
-        {
-            fixed (ulong* buffer = _removed)
-            {
-                taken = void_take_removed(_native, buffer, (uint)_removed.Length);
-            }
-
-            for (var i = 0; i < taken; i++)
-            {
-                var key = _removed[i];
-                State.Remove(key, Keys.Release(key));
-                Handles.Forget(key);
-            }
-        } while (taken == _removed.Length);
     }
 
     private void DrawNodes()
