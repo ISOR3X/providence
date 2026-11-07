@@ -40,7 +40,7 @@ public static class CrumbInfo
         _ => null,
     };
 
-    public static (Texture?, Color) Icon(object o, float size) => o switch
+    public static (Texture?, Color) Icon(object o, float size = 32f) => o switch
     {
         Thing t => ThingIcon(t, size),
         Faction f => (f.def.FactionIcon, f.def.colorSpectrum.NullOrEmpty() ? Color.white : f.def.colorSpectrum[0]),
