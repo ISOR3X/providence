@@ -67,9 +67,9 @@ class Window_Editor : Window, IEditorContext
     {
         b.Div(b2 =>
         {
-            foreach (var worker in SectionWorker.For(t))
+            foreach (var (i, worker) in SectionWorker.For(t).Index())
             {
-                b2.Heading(worker.Label);
+                b2.Heading(worker.Label, first: i == 0);
                 worker.DrawSectionContents(b2, t, this);
             }
         }, style: new Style
