@@ -1,0 +1,10 @@
+<Project>
+    <PropertyGroup>
+        <!-- RimWorld version folder, override per-project if needed -->
+        <RimWorldVersion>1.6</RimWorldVersion>
+
+        <!-- Resolve mod output path from env var with fallback -->
+        <RimWorldModsPath Condition="'$(RIMWORLD_MODS_PATH)' != ''">$(RIMWORLD_MODS_PATH)</RimWorldModsPath>
+        <RimWorldModsPath Condition="'$(RimWorldModsPath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods</RimWorldModsPath>
+    </PropertyGroup>
+</Project>
