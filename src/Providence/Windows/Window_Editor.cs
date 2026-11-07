@@ -55,7 +55,9 @@ class Window_Editor : Window, IEditorContext
             {
                 DrawSidebar(b, target);
                 DrawSections(b, target);
-            }, style: Row(GenUI.GapSmall));
+            // Takes what the header and breadcrumbs leave. Without this the row is as tall as its content, and the
+            // scrolling sections inside it never have less room than they need, so they never scroll.
+            }, style: Row(GenUI.GapSmall).Flex1().MinHeight(0f));
         }, style: Column(GenUI.GapSmall).SizeFull());
         _tree.Draw(inRect);
     }

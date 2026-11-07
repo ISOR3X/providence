@@ -18,7 +18,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
         {
             DoBackstoryItem(b2, t, BackstorySlot.Childhood);
             DoBackstoryItem(b2, t, BackstorySlot.Adulthood);
-        }, style: Column(GenUI.GapTiny).FlexWrap());
+        }, style: Column(GenUI.GapTiny));
     }
 
     private static void DoBackstoryItem(UIBranch b, Pawn pawn, BackstorySlot slot)

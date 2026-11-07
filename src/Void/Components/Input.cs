@@ -21,6 +21,25 @@ public static partial class Components
     /// </summary>
     private static readonly Dictionary<GameFont, GUIStyle> GhostTextFields = [];
 
+    /// <summary>
+    ///     Placeholder GUIStyle: the text field's padding and font without any background, so it lines up with the typed
+    ///     text and does not paint the field a second time.
+    /// </summary>
+    private static readonly Dictionary<GameFont, GUIStyle> PlaceholderStyles = [];
+
+    private static GUIStyle ResolvePlaceholderStyle()
+    {
+        var font = Verse.Text.Font;
+        if (PlaceholderStyles.TryGetValue(font, out var style)) return style;
+        style = new GUIStyle(Verse.Text.CurTextFieldStyle);
+        style.normal.background = null;
+        style.focused.background = null;
+        style.hover.background = null;
+        style.active.background = null;
+        style.border = new RectOffset(0, 0, 0, 0);
+        return PlaceholderStyles[font] = style;
+    }
+
     private static readonly StyleCache<ComponentSize> InputStyles = new(size =>
         Box().Width(DefaultInputWidth).Height(size == ComponentSize.Small ? 20f : UIUtility.ButtonHeight).Shrink(0f)
             .Font(InputMetrics(size)));
@@ -109,13 +128,14 @@ public static partial class Components
         /// </code>
         ///     Rejecting an edit is an <c>if</c> in <paramref name="onChange" />: the field keeps its
         ///     previous value, because that is what gets rendered next frame.
+        ///     <paramref name="placeholder" /> is drawn dimmed while the field is empty, including while it has focus.
         ///     Keyboard focus is keyed off the resolved component key, so two inputs only keep
         ///     independent focus when their call sites differ or they are given explicit ids.
         /// </summary>
         public UINode Input(string value, Action<string> onChange, int? maxLength = null,
             Regex? pattern = null, Action<Rect>? onHover = null, Action<Rect>? draw = null,
             bool disabled = false, ComponentSize size = ComponentSize.Default,
-            ComponentVariant variant = ComponentVariant.Solid,
+            ComponentVariant variant = ComponentVariant.Solid, string? placeholder = null,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {
@@ -150,6 +170,12 @@ public static partial class Components
                         GUI.SetNextControlName(controlName);
                         next = GUI.TextField(r, value, inputStyle);
                     }
+
+                    if (!placeholder.NullOrEmpty() && next.NullOrEmpty())
+                        using (new GUIColor(color with { a = color.a * 0.5f }))
+                        {
+                            GUI.Label(r, placeholder, ResolvePlaceholderStyle());
+                        }
                 }
 
                 if (disabled) return;

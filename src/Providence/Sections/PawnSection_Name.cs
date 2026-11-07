@@ -19,7 +19,7 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
                 case NameTriple triple:
                     {
                         b2.LabeledWidget("First", b3 => b3.Input(triple.First, t => SetName(first: t), 12, CharacterCardUtility.ValidNameRegex), onHover: r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"));
-                        b2.LabeledWidget("Nick", b3 => b3.Input(triple.Nick, t => SetName(nick: t), 16, CharacterCardUtility.ValidNameRegex, disabled: triple.Nick == triple.First || triple.Nick == triple.Last), onHover: r => TooltipHandler.TipRegionByKey(r, "ShortIdentifierDesc"));
+                        b2.LabeledWidget("Nick", b3 => b3.Input(triple.NickSet ? triple.Nick : "", t => SetName(nick: t), 16, CharacterCardUtility.ValidNameRegex, placeholder: triple.Nick), onHover: r => TooltipHandler.TipRegionByKey(r, "ShortIdentifierDesc"));
                         b2.LabeledWidget("Last", b3 => b3.Input(triple.Last, t => SetName(last: t), 12, CharacterCardUtility.ValidNameRegex), onHover: r => TooltipHandler.TipRegionByKey(r, "LastNameDesc"));
                         break;
                     }
@@ -31,18 +31,15 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
                     break;
             }
 
-            if (t.story is { } story)
-            {
-                b2.LabeledWidget("Title", b3 => b3.Input(story.title ?? "", txt => story.Title = txt, 16),
-                    onHover: r => TooltipHandler.TipRegion(r, $"Overrides the title from the pawn's backstory ({story.TitleDefault}).\n\nLeave empty to use the backstory title."));
-            }
+            if (t.story is { } story) b2.LabeledWidget("Title", b3 => b3.Input(story.title ?? "", txt => story.Title = txt, 16, placeholder: story.TitleCap, style: Box().Width(128f + 32f)));
+
 
             b2.Button("Name generator", icon: TexButton.Rename, variant: ComponentVariant.Soft, size: ComponentSize.Small, onClick: r =>
             {
                 Messages.Message("Not implemented yet", MessageTypeDefOf.RejectInput);
             }, style: Box().SelfStart().MarginTop(GenUI.GapSmall));
 
-        }, style: Column(GenUI.GapTiny).FlexWrap());
+        }, style: Column(GenUI.GapTiny));
 
         return;
 

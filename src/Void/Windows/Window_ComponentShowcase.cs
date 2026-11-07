@@ -258,8 +258,8 @@ class Window_ComponentShowcase : Window
         Section(page, "Validation", "maxLength 8 and a digits-only pattern reject the edit; the field keeps its value.",
             r =>
             {
-                r.Input(_limited, v => _limited = v, 8, id: "limited");
-                r.Input(_digits, v => _digits = v, pattern: DigitsOnly, id: "digits");
+                r.Input(_limited, v => _limited = v, 8, placeholder: "Up to 8 characters", id: "limited");
+                r.Input(_digits, v => _digits = v, pattern: DigitsOnly, placeholder: "Digits only", id: "digits");
             });
         Section(page, "Disabled", "", r => r.Input("Cannot edit", _ => { }, disabled: true, id: "disabled"));
         Section(page, "Style", "A wider field through Style.width.", r =>
