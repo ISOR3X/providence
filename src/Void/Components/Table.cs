@@ -4,6 +4,7 @@ using UnityEngine;
 using Verse;
 using Verse.Sound;
 using Void.Native;
+using static Void.Styles;
 
 namespace Void.Components;
 
@@ -11,76 +12,33 @@ public static partial class Components
 {
     private const float TableHeaderHeight = UIUtility.ButtonHeight;
 
-    private static readonly Style TableHeaderTextStyle = new()
-    {
-        textAnchor = TextAnchor.MiddleLeft,
-        wordWrap = false,
-        minWidth = Dimension.Px(0f)
-    };
+    private static readonly Style TableHeaderTextStyle = Box().Anchor(TextAnchor.MiddleLeft).NoWrap().MinWidth(0f);
 
     // Base of every cell: a flex row, so a bare Text is centred vertically and a Button or Icon keeps its size.
     // Cells touch (rows have no gap, so row painting is continuous), hence the padding on the right.
-    private static readonly Style TableCellBaseStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        alignItems = TaffyAlignItems.Center,
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapSmall)),
-        padding = new TaffyEdges(Dimension.Px(0f), Dimension.Px(GenUI.GapSmall), Dimension.Px(0f),
-            Dimension.Px(0f))
-    };
+    private static readonly Style TableCellBaseStyle =
+        Box().Flex().ItemsCenter().Gap(GenUI.GapSmall).PadRight(GenUI.GapSmall);
 
-    private static readonly Style TableRootStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexDirection = TaffyFlexDirection.Column,
-        width = Dimension.Percent(1f),
-        flexShrink = 0f
-    };
+    private static readonly Style TableRootStyle = Column().WidthFull().Shrink(0f);
 
     // The header sits outside the scrolling list, so while the list shows a scrollbar the header leaves the same
     // gutter free and the columns line up.
-    private static readonly StyleCache<bool> TableHeaderStyles = new(scrolls => new Style
-    {
-        display = TaffyDisplay.Flex,
-        height = Dimension.Px(TableHeaderHeight),
-        flexShrink = 0f,
-        padding = new TaffyEdges(Dimension.Px(0f), Dimension.Px(scrolls ? Style.ScrollbarGutter : 0f),
-            Dimension.Px(0f), Dimension.Px(0f))
-    });
+    private static readonly StyleCache<bool> TableHeaderStyles = new(scrolls =>
+        Box().Flex().Height(TableHeaderHeight).Shrink(0f).PadRight(scrolls ? Style.ScrollbarGutter : 0f));
 
     // A list scrolls by default. A table whose rows all fit does not, so it has no empty scrollbar gutter.
-    private static readonly Style TableListFitsStyle = new() { overflowY = TaffyOverflow.Hidden };
+    private static readonly Style TableListFitsStyle = Box().OverflowYHidden();
 
     // A table that fills its parent: its list takes what the header leaves, instead of the height of its rows.
     // Both start from a zero basis and may shrink. With an automatic basis they would be as tall as their content, all
     // of the rows, and `TableRootStyle` must not keep its `flexShrink = 0`, or the table would not fit its parent.
-    private static readonly Style TableRootFillStyle = new Style
-    {
-        flexGrow = 1f,
-        flexShrink = 1f,
-        flexBasis = Dimension.Px(0f),
-        minHeight = Dimension.Px(0f)
-    }.Merge(TableRootStyle);
+    private static readonly Style TableRootFillStyle = Box().Flex1().MinHeight(0f).Merge(TableRootStyle);
 
-    private static readonly Style TableListFillStyle = new()
-    {
-        height = Dimension.Auto(),
-        flexGrow = 1f,
-        flexShrink = 1f,
-        flexBasis = Dimension.Px(0f),
-        minHeight = Dimension.Px(0f)
-    };
+    private static readonly Style TableListFillStyle = Box().Height(Dimension.Auto()).Flex1().MinHeight(0f);
 
     // Fills the header cell; the arrow is drawn over it, so it does not move the label.
-    private static readonly Style SortableHeaderStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        // alignItems = TaffyAlignItems.Center,
-        // alignSelf = TaffyAlignItems.Stretch,
-        padding = new TaffyEdges(Dimension.Px(0f)),
-        flexGrow = 1f,
-        minWidth = Dimension.Px(0f)
-    };
+    // (Not set, but tried: ItemsCenter() and SelfStretch().)
+    private static readonly Style SortableHeaderStyle = Box().Flex().Padding(0f).Grow().MinWidth(0f);
 
     // Cell style per column, made on first use. Keyed weakly on the column itself, so a column made by
     // `with` gets its own, and nothing is kept alive or stored on the tree.
@@ -93,13 +51,8 @@ public static partial class Components
         if (TableCellStyles.TryGetValue(column, out var style)) return style;
 
         var width = column.Width;
-        var sized = new Style
-        {
-            width = width.Grow > 0f ? Dimension.Px(0f) : Dimension.Px(width.Px),
-            minWidth = Dimension.Px(0f),
-            flexGrow = width.Grow,
-            flexShrink = width.Grow > 0f ? 1f : 0f
-        }.Merge(TableCellBaseStyle);
+        var sized = Box().Width(width.Grow > 0f ? 0f : width.Px).MinWidth(0f).Grow(width.Grow)
+            .Shrink(width.Grow > 0f ? 1f : 0f).Merge(TableCellBaseStyle);
 
         style = column.Style?.Merge(sized) ?? sized;
         TableCellStyles.Add(column, style);
@@ -159,7 +112,7 @@ public static partial class Components
         // ECR.Ptrs field reference for a generic method inside a generic type, and Mono hard-crashes when it
         // first compiles it. Boxing a key costs nothing here: rows are only sorted when the view is rebuilt.
 
-        private static readonly Style TextCellStyle = new() { wordWrap = false, minWidth = Dimension.Px(0f) };
+        private static readonly Style TextCellStyle = Box().NoWrap().MinWidth(0f);
 
         /// <summary>
         ///     A column of plain text on one line, sorted by that text.
@@ -168,7 +121,7 @@ public static partial class Components
             TableColumnWidth? width = null, Color? color = null,
             StringComparison comparison = StringComparison.OrdinalIgnoreCase)
         {
-            var style = color == null ? TextCellStyle : new Style { color = color }.Merge(TextCellStyle);
+            var style = color == null ? TextCellStyle : Box().TextColor(color).Merge(TextCellStyle);
             return new TableColumn<TRow>(header, (cell, row) => cell.Text(getText(row), style))
             {
                 Width = width ?? TableColumnWidth.Fill(),

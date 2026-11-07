@@ -2,7 +2,7 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using Void.Native;
+using static Void.Styles;
 
 namespace Providence.Components;
 
@@ -12,6 +12,6 @@ public static class ComponentHyperlink
     {
         var label = "View: " + CrumbInfo.Label(target);
         var (icon, color) = CrumbInfo.Icon(target, 32f);
-        b.Button(label, icon: icon, iconColor: color, variant: ComponentVariant.Ghost, onClick: onClick, style: new Style { color = Widgets.NormalOptionColor, justifyContent = TaffyAlignContent.Start, padding = new TaffyEdges(Dimension.Px(0f)) });
+        b.Button(label, icon: icon, iconColor: color, variant: ComponentVariant.Ghost, onClick: onClick, style: Box().TextColor(Widgets.NormalOptionColor).JustifyStart().Padding(0f));
     }
 }

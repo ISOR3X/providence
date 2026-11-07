@@ -5,6 +5,7 @@ using Verse;
 using Void.Components;
 using Void.Native;
 using static Void.Components.Components;
+using static Void.Styles;
 
 namespace Void.Windows;
 
@@ -25,68 +26,18 @@ public class Window_Dev : Window
         "The quick brown fox jumps over the lazy dog while a second, much longer sentence keeps going so that the " +
         "paragraph wraps onto several lines whenever the container is narrow, and needs fewer lines when it is wide.";
 
-    private static readonly Style RootStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexDirection = TaffyFlexDirection.Column,
-        width = Dimension.Percent(1f),
-        height = Dimension.Percent(1f),
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapSmall))
-    };
+    // The sections, and the grid in its shared mode, use these on many nodes, so they stay shared instances.
+    private static readonly Style SectionStyle =
+        Column(GenUI.GapSmall).PadY(GenUI.GapTiny).PadX(GenUI.GapSmall);
 
-    // The bar draws its own text, so showing the numbers does not add measure callbacks to what it reports.
-    private static readonly Style StatsStyle = new()
-    {
-        height = Dimension.Px(54f),
-        width = Dimension.Percent(1f),
-        flexShrink = 0f
-    };
+    private static readonly Style ButtonRowStyle = Box().Flex().FlexWrap().Gap(GenUI.GapTiny);
+    private static readonly Style GridRowStyle = Box().Flex().WidthFull();
+    private static readonly Style GridCellStyle = Box().Grow().FlexBasis(0f).MinWidth(0f).Font(GameFont.Tiny);
 
-    private static readonly Style ScrollAreaStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexDirection = TaffyFlexDirection.Column,
-        flexGrow = 1f,
-        flexShrink = 1f,
-        flexBasis = Dimension.Px(0f),
-        minHeight = Dimension.Px(0f),
-        overflowY = TaffyOverflow.Scroll,
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapSmall))
-    };
+    private static readonly Style HintStyle = Box().Font(GameFont.Tiny).TextColor(new Color(1f, 1f, 1f, 0.6f));
+    private static readonly Style ItemTextStyle = Box().Grow().Anchor(TextAnchor.MiddleLeft);
 
-    private static readonly Style SectionStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexDirection = TaffyFlexDirection.Column,
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapSmall)),
-        padding = new TaffyEdges(Dimension.Px(GenUI.GapTiny), Dimension.Px(GenUI.GapSmall))
-    };
-
-    private static readonly Style ButtonRowStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexWrap = TaffyFlexWrap.Wrap,
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapTiny))
-    };
-
-    private static readonly Style GridRowStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        width = Dimension.Percent(1f)
-    };
-
-    private static readonly Style GridCellStyle = new()
-    {
-        flexGrow = 1f,
-        flexBasis = Dimension.Px(0f),
-        minWidth = Dimension.Px(0f),
-        fontSize = GameFont.Tiny
-    };
-
-    private static readonly Style HintStyle = new() { fontSize = GameFont.Tiny, color = new Color(1f, 1f, 1f, 0.6f) };
-    private static readonly Style ItemTextStyle = new() { flexGrow = 1f, textAnchor = TextAnchor.MiddleLeft };
-
-    private static readonly StyleCache<int> WidthStyles = new(width => new Style { width = Dimension.Px(width) });
+    private static readonly StyleCache<int> WidthStyles = new(width => Box().Width(width));
 
     private readonly List<string> _items = Enumerable.Range(1, 10000).Select(i => $"Item {i}").ToList();
     private readonly List<DevRow> _rows = [];
@@ -100,6 +51,11 @@ public class Window_Dev : Window
     private string _lastClicked = "nothing yet";
     private float _drawMs;
     private float _buildMs;
+    private float _buildKb;
+    private float _worstBuildMs;
+    private int _gcAtReset;
+    private bool _resetBuildStats = true;
+    private StyleMode _styleMode = StyleMode.Shared;
     private int _nextRowId;
     private bool _resizeAnimation;
     private int _rowCount = 30;
@@ -144,10 +100,14 @@ public class Window_Dev : Window
         UpdateStats();
         var timed = Event.current.type == EventType.Repaint;
 
+        var buildsBefore = _tree.BuildCount;
+        var collectionsBefore = GC.CollectionCount(0);
+        var memoryBefore = GC.GetTotalMemory(false);
         var watch = Stopwatch.StartNew();
         _tree.Build(b =>
         {
-            b.Div(draw: DrawStats, style: StatsStyle);
+            // The bar draws its own text, so showing the numbers does not add measure callbacks to what it reports.
+            b.Div(draw: DrawStats, style: Box().Height(72f).WidthFull().Shrink(0f));
             b.Div(scroll =>
             {
                 TypingSection(scroll);
@@ -155,19 +115,45 @@ public class Window_Dev : Window
                 WrappingSection(scroll);
                 ListSection(scroll);
                 StressSection(scroll);
-            }, style: ScrollAreaStyle);
-        }, RootStyle);
+            }, style: Column(GenUI.GapSmall).Flex1().MinHeight(0f).OverflowYScroll());
+        }, Column(GenUI.GapSmall).SizeFull());
         var built = (float)watch.Elapsed.TotalMilliseconds;
+        var allocated = GC.GetTotalMemory(false) - memoryBefore;
+        var collected = GC.CollectionCount(0) != collectionsBefore;
+
+        // A build happens on the first event of a frame (usually Layout), and later events skip it, so only calls that
+        // actually built are sampled.
+        if (_tree.BuildCount != buildsBefore) RecordBuild(built, allocated, collected);
 
         watch.Restart();
         _tree.Draw(inRect);
         var drawn = (float)watch.Elapsed.TotalMilliseconds;
 
-        // Only paints count, and a build is skipped when one already happened this frame, so this is the average cost
-        // of what the repaint did.
+        // Only paints count: this is the average cost of what the repaint did.
         if (!timed) return;
-        _buildMs = Mathf.Lerp(_buildMs, built, 0.05f);
         _drawMs = Mathf.Lerp(_drawMs, drawn, 0.05f);
+    }
+
+    /// <summary>
+    ///     Build time, memory allocated during it, and the worst build since the last reset. A build during which the
+    ///     collector ran says nothing about allocation (the heap shrank), so it only counts for time.
+    /// </summary>
+    private void RecordBuild(float ms, long allocatedBytes, bool collected)
+    {
+        var kb = allocatedBytes / 1024f;
+        if (_resetBuildStats)
+        {
+            _resetBuildStats = false;
+            _buildMs = ms;
+            _buildKb = collected ? 0f : kb;
+            _worstBuildMs = ms;
+            _gcAtReset = GC.CollectionCount(0);
+            return;
+        }
+
+        _buildMs = Mathf.Lerp(_buildMs, ms, 0.05f);
+        if (!collected) _buildKb = Mathf.Lerp(_buildKb, kb, 0.05f);
+        _worstBuildMs = Mathf.Max(_worstBuildMs, ms);
     }
 
     /// <summary>
@@ -195,6 +181,9 @@ public class Window_Dev : Window
                 $"measure callbacks last frame: {_callbacksPerFrame}   cache entries: {NativeMethods.void_measure_cache_len()}");
             Verse.Widgets.Label(inner with { y = inner.y + 18f },
                 $"build {_buildMs:F2} ms   draw (incl. native frame) {_drawMs:F2} ms   (averaged over paints)");
+            Verse.Widgets.Label(inner with { y = inner.y + 36f },
+                $"styles: {_styleMode}   build allocs {_buildKb:F1} KB/frame   worst build {_worstBuildMs:F2} ms   " +
+                $"gen0 GCs since reset: {GC.CollectionCount(0) - _gcAtReset}   native styles: {StyleRegistry.Count}");
         }
     }
 
@@ -296,6 +285,8 @@ public class Window_Dev : Window
                     controls.Button(_churn ? "Churn: on" : "Churn: off", onClick: _ => _churn = !_churn);
                     controls.Button(_resizeAnimation ? "Resize: on" : "Resize: off",
                         onClick: _ => _resizeAnimation = !_resizeAnimation);
+                    controls.Button($"Styles: {_styleMode}", onClick: _ => CycleStyleMode());
+                    controls.Button("Reset stats", onClick: _ => _resetBuildStats = true);
                 }, style: ButtonRowStyle);
 
                 var width = 640 + (_resizeAnimation ? Time.frameCount % 2 * 20 : 0);
@@ -307,12 +298,37 @@ public class Window_Dev : Window
                         grid.Div(row =>
                         {
                             for (var col = 0; col < _cols; col++)
-                                row.Text(CellText(rowIndex, col), GridCellStyle);
-                        }, style: GridRowStyle);
+                                row.Text(CellText(rowIndex, col), CellStyle());
+                        }, style: RowStyle());
                     }
                 }, style: WidthStyles.Get(width));
             }, style: SectionStyle);
         });
+    }
+
+    private void CycleStyleMode()
+    {
+        _styleMode = (StyleMode)(((int)_styleMode + 1) % Enum.GetValues(typeof(StyleMode)).Length);
+        _resetBuildStats = true;
+    }
+
+    // The stress grid's styles, with the same content in every mode: only where the instance comes from differs.
+    private Style CellStyle()
+    {
+        return _styleMode switch
+        {
+            StyleMode.Inline => Box().Grow().FlexBasis(0f).MinWidth(0f).Font(GameFont.Tiny),
+            _ => GridCellStyle
+        };
+    }
+
+    private Style RowStyle()
+    {
+        return _styleMode switch
+        {
+            StyleMode.Inline => Box().Flex().WidthFull(),
+            _ => GridRowStyle
+        };
     }
 
     private string CellText(int row, int col)
@@ -321,6 +337,16 @@ public class Window_Dev : Window
         var words = 1 + (row * 3 + col) % 5;
         var text = $"R{row}C{col}" + string.Concat(Enumerable.Repeat(" word", words - 1));
         return _churn && row == _rowCount / 2 && col == 0 ? $"{text} #{Time.frameCount}" : text;
+    }
+
+    /// <summary>Where the stress grid's styles come from.</summary>
+    private enum StyleMode
+    {
+        /// <summary>One static instance, shared by every node.</summary>
+        Shared,
+
+        /// <summary>A new instance for every node on every build, as an inline style would be.</summary>
+        Inline
     }
 
     private sealed class DevRow(int id)

@@ -5,7 +5,7 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using Void.Native;
+using static Void.Styles;
 
 public class PawnSection_Age() : SectionWorker<Pawn>("Age", SectionCategory.General)
 {
@@ -19,7 +19,7 @@ public class PawnSection_Age() : SectionWorker<Pawn>("Age", SectionCategory.Gene
         {
             b2.LabeledWidget("Biological", b3 => b3.InputNumber(tracker.AgeBiologicalYears, t => SetAge(bio: t)), onHover: r => TooltipHandler.TipRegion(r, t.ageTracker.AgeTooltipString));
             b2.LabeledWidget("Chronological", b3 => b3.InputNumber(tracker.AgeChronologicalYears, t => SetAge(chrono: t)), onHover: r => TooltipHandler.TipRegion(r, t.ageTracker.AgeTooltipString));
-        }, style: new Style { display = TaffyDisplay.Flex, flexDirection = TaffyFlexDirection.Column, gap = new TaffyAxes(GenUI.GapSmall) });
+        }, style: Column(GenUI.GapSmall));
 
 
         void SetAge(int? bio = null, int? chrono = null)

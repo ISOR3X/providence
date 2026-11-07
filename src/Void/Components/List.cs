@@ -1,44 +1,23 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
-using Void.Native;
+using static Void.Styles;
 
 namespace Void.Components;
 
 public static partial class Components
 {
-    private static readonly Style EmptyListStyle = new()
-    {
-        color = ColoredText.SubtleGrayColor,
-        textAnchor = TextAnchor.MiddleLeft,
-        wordWrap = false
-    };
+    private static readonly Style EmptyListStyle =
+        Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleLeft).NoWrap();
 
-    private static readonly StyleCache<(float itemHeight, float topMargin)> ListRowStyles = new(k => new Style
-    {
-        width = Dimension.Percent(1f),
-        height = Dimension.Px(k.itemHeight),
-        flexShrink = 0f,
-        margin = new TaffyEdges(Dimension.Px(k.topMargin), Dimension.Px(0f), Dimension.Px(0f), Dimension.Px(0f))
-    });
+    private static readonly StyleCache<(float itemHeight, float topMargin)> ListRowStyles = new(k =>
+        Box().WidthFull().Height(k.itemHeight).Shrink(0f).MarginTop(k.topMargin));
 
-    private static readonly StyleCache<(float contentHeight, float gap)> ListContentStyles = new(k => new Style
-    {
-        width = Dimension.Percent(1f),
-        height = Dimension.Px(k.contentHeight),
-        flexShrink = 0f,
-        flexDirection = TaffyFlexDirection.Column,
-        gap = new TaffyAxes(Dimension.Px(k.gap))
-    });
+    private static readonly StyleCache<(float contentHeight, float gap)> ListContentStyles = new(k =>
+        Column(k.gap).WidthFull().Height(k.contentHeight).Shrink(0f));
 
-    private static readonly StyleCache<float> ListViewportStyles = new(height => new Style
-    {
-        width = Dimension.Percent(1f),
-        height = Dimension.Px(height),
-        flexShrink = 0f,
-        overflowX = TaffyOverflow.Hidden,
-        overflowY = TaffyOverflow.Scroll
-    });
+    private static readonly StyleCache<float> ListViewportStyles = new(height =>
+        Box().WidthFull().Height(height).Shrink(0f).OverflowXHidden().OverflowYScroll());
 
     extension(UIBranch branch)
     {

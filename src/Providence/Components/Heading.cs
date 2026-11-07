@@ -2,7 +2,7 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using Void.Native;
+using static Void.Styles;
 
 namespace Providence.Components;
 
@@ -18,6 +18,6 @@ public static class ComponentHeading
         {
             using (new GUIColor(Widgets.SeparatorLineColor))
                 Widgets.DrawLineHorizontal(0.0f, r.yMax, r.width);
-        }, style: new Style { color = Widgets.SeparatorLabelColor, margin = new TaffyEdges(first ? 0f : GenUI.GapLabel, 0f, GenUI.GapTiny, 0f) });
+        }, style: Box().TextColor(Widgets.SeparatorLabelColor).MarginTop(first ? 0f : GenUI.GapLabel).MarginBottom(GenUI.GapTiny));
     }
 }

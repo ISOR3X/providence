@@ -17,7 +17,7 @@ public abstract class SectionWorker_Links<T, K>(string header) : SectionWorker<T
         b.Div(b2 =>
         {
             foreach (var k in GetLinks(t)) b2.Hyperlink(k, _ => ctx.Navigate(k));
-        }, style: new Style { display = Void.Native.TaffyDisplay.Flex, flexDirection = Void.Native.TaffyFlexDirection.Column });
+        }, style: Void.Styles.Column());
     }
 }
 class GameSection_Maps() : SectionWorker_Links<Game, Map>("Maps")

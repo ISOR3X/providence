@@ -5,14 +5,11 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using Void.Native;
 using static Void.Components.Components;
+using static Void.Styles;
 
 public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionCategory.General)
 {
-    private static readonly Style SlotStyle = new() { display = TaffyDisplay.Block };
-    private static readonly Style ButtonStyle = new() { width = Dimension.Px(180f) };
-
     public override bool ShowFor(object obj) => obj is Pawn { story: not null };
 
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
@@ -21,13 +18,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
         {
             DoBackstoryItem(b2, t, BackstorySlot.Childhood);
             DoBackstoryItem(b2, t, BackstorySlot.Adulthood);
-        }, style: new Style
-        {
-            display = TaffyDisplay.Flex,
-            flexDirection = TaffyFlexDirection.Column,
-            flexWrap = TaffyFlexWrap.Wrap,
-            gap = new TaffyAxes(Dimension.Px(GenUI.GapTiny))
-        });
+        }, style: Column(GenUI.GapTiny).FlexWrap());
     }
 
     private static void DoBackstoryItem(UIBranch b, Pawn pawn, BackstorySlot slot)
@@ -40,7 +31,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
             onHover = r => TooltipHandler.TipRegion(r, DescribeBackstory(backstory, pawn));
 
         b.LabeledWidget(slot.ToString(), b2 => b2.Button(buttonLabel, onHover: onHover, disabled: backstory == null,
-            onClick: _ => OpenTable(pawn, slot), style: ButtonStyle));
+            onClick: _ => OpenTable(pawn, slot), style: Box().Width(180f)));
     }
 
     /// <summary>
@@ -73,7 +64,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
                 {
                     slotBuilder.Text($"Current: {currentTitle}".Colorize(ColoredText.SubtleGrayColor));
                     slotBuilder.Text($"New: {newTitle}");
-                }, style: SlotStyle);
+                }, style: Box().Block());
             },
             (rect, def) => TooltipHandler.TipRegion(rect, DescribeBackstory(def, pawn))));
     }

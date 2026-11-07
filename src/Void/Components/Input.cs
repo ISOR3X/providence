@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using Verse;
-using Void.Native;
+using static Void.Styles;
 
 namespace Void.Components;
 
@@ -21,13 +21,9 @@ public static partial class Components
     /// </summary>
     private static readonly Dictionary<GameFont, GUIStyle> GhostTextFields = [];
 
-    private static readonly StyleCache<ComponentSize> InputStyles = new(size => new Style
-    {
-        width = Dimension.Px(DefaultInputWidth),
-        height = Dimension.Px(size == ComponentSize.Small ? 20f : UIUtility.ButtonHeight),
-        flexShrink = 0f,
-        fontSize = InputMetrics(size)
-    });
+    private static readonly StyleCache<ComponentSize> InputStyles = new(size =>
+        Box().Width(DefaultInputWidth).Height(size == ComponentSize.Small ? 20f : UIUtility.ButtonHeight).Shrink(0f)
+            .Font(InputMetrics(size)));
 
     /// <summary>
     ///     Makes a disabled field use up a control id like an enabled one does. IMGUI hands them out in call order and

@@ -37,6 +37,9 @@ public unsafe class UITree : IDisposable
     /// <summary>How many times the tree was built, so a rebuild within a frame is not mistaken for the same build.</summary>
     private int _buildCount;
 
+    /// <summary>How many times the tree was built so far, so a caller can tell whether a call to Build did anything.</summary>
+    internal int BuildCount => _buildCount;
+
     private bool _disposed;
 
     /// <summary>
@@ -171,7 +174,7 @@ public unsafe class UITree : IDisposable
             for (var i = 0; i < Frame.Count; i++)
             {
                 // Close the scroll views whose content ended before this node.
-                while (_openScrollViews.Count > 0 && i >= _openScrollViews[_openScrollViews.Count - 1].end)
+                while (_openScrollViews.Count > 0 && i >= _openScrollViews[^1].end)
                 {
                     Verse.Widgets.EndScrollView();
                     _openScrollViews.RemoveAt(_openScrollViews.Count - 1);
@@ -181,7 +184,7 @@ public unsafe class UITree : IDisposable
                 var rect = new Rect(layout.x, layout.y, layout.width, layout.height);
 
                 // Inside a scroll view, skip nodes that are scrolled out of sight, along with their children.
-                if (_openScrollViews.Count > 0 && !_openScrollViews[_openScrollViews.Count - 1].state.VisibleRect.Overlaps(rect))
+                if (_openScrollViews.Count > 0 && !_openScrollViews[^1].state.VisibleRect.Overlaps(rect))
                 {
                     i = (int)Frame.Records[i].subtree_end - 1;
                     continue;
@@ -199,7 +202,7 @@ public unsafe class UITree : IDisposable
         }
         finally
         {
-            foreach (var _ in _openScrollViews) Verse.Widgets.EndScrollView();
+            foreach (var (_, _) in _openScrollViews) Verse.Widgets.EndScrollView();
             _openScrollViews.Clear();
         }
     }

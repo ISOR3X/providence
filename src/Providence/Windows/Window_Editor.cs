@@ -6,7 +6,7 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using Void.Native;
+using static Void.Styles;
 
 class Window_Editor : Window, IEditorContext
 {
@@ -55,20 +55,8 @@ class Window_Editor : Window, IEditorContext
             {
                 DrawSidebar(b, target);
                 DrawSections(b, target);
-            }, style: new Style
-            {
-                display = TaffyDisplay.Flex,
-                flexDirection = TaffyFlexDirection.Row,
-                gap = new TaffyAxes(GenUI.GapSmall)
-            });
-        }, style: new Style
-        {
-            display = TaffyDisplay.Flex,
-            flexDirection = TaffyFlexDirection.Column,
-            width = Dimension.Percent(1f),
-            height = Dimension.Percent(1f),
-            gap = new TaffyAxes(GenUI.GapSmall)
-        });
+            }, style: Row(GenUI.GapSmall));
+        }, style: Column(GenUI.GapSmall).SizeFull());
         _tree.Draw(inRect);
     }
 
@@ -81,16 +69,7 @@ class Window_Editor : Window, IEditorContext
                 b2.Heading(worker.Label, first: i == 0);
                 worker.DrawSectionContents(b2, t, this);
             }
-        }, style: new Style
-        {
-            overflowY = TaffyOverflow.Scroll,
-            display = TaffyDisplay.Flex,
-            flexDirection = TaffyFlexDirection.Column,
-            flexGrow = 1f,
-            flexShrink = 1f,
-            flexBasis = 0f,
-            minHeight = 0f
-        });
+        }, style: Column().OverflowYScroll().Flex1().MinHeight(0f));
     }
 
     private void DrawSidebar(UIBranch b, object t)
@@ -100,17 +79,9 @@ class Window_Editor : Window, IEditorContext
             foreach (var g in SectionWorker.ForCategorised(t))
             {
                 b2.Text(g.Key.Label);
-                foreach (var sw in g) b2.Text(sw.Label, style: new Style { margin = new TaffyEdges(0f, 0f, 0f, GenUI.GapSmall) });
+                foreach (var sw in g) b2.Text(sw.Label, style: Box().MarginLeft(GenUI.GapSmall));
             }
-        }, style: new Style
-        {
-            overflowY = TaffyOverflow.Scroll,
-            display = TaffyDisplay.Flex,
-            width = 128f,
-            flexDirection = TaffyFlexDirection.Column,
-            flexShrink = 0f,
-            minHeight = 0f
-        });
+        }, style: Column().OverflowYScroll().Width(128f).FlexNone().MinHeight(0f));
     }
 
     private void DrawHeader(UIBranch b, object t)
@@ -120,8 +91,8 @@ class Window_Editor : Window, IEditorContext
         b.Div(b2 =>
         {
             b2.Icon(icon ?? Widgets.PlaceholderIconTex, color, size: ComponentSize.Large);
-            b2.Text(CrumbInfo.Label(t), new Style { fontSize = GameFont.Medium });
-        }, style: new Style { display = TaffyDisplay.Flex, gap = new TaffyAxes(GenUI.GapTiny) });
+            b2.Text(CrumbInfo.Label(t), Box().Font(GameFont.Medium));
+        }, style: Row(GenUI.GapTiny));
     }
 
     private void DrawBreadCrumbs(UIBranch b, object t)
@@ -137,7 +108,7 @@ class Window_Editor : Window, IEditorContext
             {
                 var p = _hist.Forward();
                 if (p != null) _editable.SetTarget(p);
-            }, disabled: !_hist.CanGoForward, variant: ComponentVariant.Soft, size: ComponentSize.Small, style: new Style { margin = new TaffyEdges(0f, GenUI.GapSmall, 0f, 0f) });
+            }, disabled: !_hist.CanGoForward, variant: ComponentVariant.Soft, size: ComponentSize.Small, style: Box().MarginRight(GenUI.GapSmall));
 
             var chain = CrumbInfo.Ancestry(t).Reverse().Append(t);
             foreach (var (idx, e) in chain.Index())
@@ -165,6 +136,6 @@ class Window_Editor : Window, IEditorContext
                 }, variant: ComponentVariant.Soft, size: ComponentSize.Small);
             }
 
-        }, style: new Style { gap = new TaffyAxes(GenUI.GapTiny) });
+        }, style: Box().Gap(GenUI.GapTiny));
     }
 }

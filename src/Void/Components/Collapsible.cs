@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using RimWorld;
 using Verse;
-using Void.Native;
+using static Void.Styles;
 
 namespace Void.Components;
 
@@ -12,19 +12,10 @@ public static partial class Components
         public bool Open;
     }
 
-    private static readonly Style CollapsibleHeaderStyle = new()
-    {
-        justifyContent = TaffyAlignContent.SpaceBetween,
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapSmall)),
-        padding = new TaffyEdges(Dimension.Px(0f), Dimension.Px(GenUI.GapTiny), Dimension.Px(0f),
-            Dimension.Px(GenUI.GapTiny))
-    };
+    private static readonly Style CollapsibleHeaderStyle =
+        Box().JustifyBetween().Gap(GenUI.GapSmall).PadX(GenUI.GapTiny);
 
-    private static readonly Style CollapsibleBaseStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexDirection = TaffyFlexDirection.Column
-    };
+    private static readonly Style CollapsibleBaseStyle = Column();
 
     extension(UIBranch branch)
     {
@@ -49,7 +40,7 @@ public static partial class Components
             {
                 b.Div(inner =>
                     {
-                        inner.Text(title, style: new Style { fontSize = GameFont.Tiny });
+                        inner.Text(title, style: Box().Font(GameFont.Tiny));
                         inner.Text(open ? "▼" : "◀");
                     }, draw: r =>
                     {

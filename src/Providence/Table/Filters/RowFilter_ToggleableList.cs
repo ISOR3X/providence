@@ -2,7 +2,7 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using Void.Native;
+using static Void.Styles;
 
 namespace Providence;
 
@@ -12,15 +12,6 @@ namespace Providence;
 /// </summary>
 public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : class where T : class
 {
-    private static readonly Style GapStyle = new() { gap = new TaffyAxes(Dimension.Px(GenUI.GapTiny)) };
-
-    private static readonly Style SearchStyle = new() { flexGrow = 1f };
-
-    private static readonly Style ContentStyle = new()
-    {
-        gap = new TaffyAxes(Dimension.Px(0f), Dimension.Px(GenUI.GapTiny))
-    };
-
     private readonly HashSet<K> _disabledOptions = [];
     private readonly Func<K, string> _searchProjection;
     private readonly string _title;
@@ -52,8 +43,8 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
             col.Div(row =>
             {
                 row.Icon(TexButton.Search);
-                row.Input(_searchText, value => _searchText = value, style: SearchStyle);
-            }, style: GapStyle);
+                row.Input(_searchText, value => _searchText = value, style: Box().Grow());
+            }, style: Box().Gap(GenUI.GapTiny));
 
             // null stands for the "None" entry pinned at the top
             var filtered = new List<K?> { null };
@@ -79,8 +70,8 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
                     _noneDisabled = true;
                     MarkDirty();
                 });
-            }, style: GapStyle);
-        }, style: ContentStyle);
+            }, style: Box().Gap(GenUI.GapTiny));
+        }, style: Box().GapX(0f).GapY(GenUI.GapTiny));
     }
 
     private void DrawOption(Rect rect, K? category)

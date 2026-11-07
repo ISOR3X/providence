@@ -1,0 +1,164 @@
+using UnityEngine;
+using Verse;
+using Void.Native;
+
+namespace Void;
+
+/// <summary>
+///     Starting points for a fluent <see cref="Style" />, meant to be used with <c>using static Void.Styles;</c>:
+///     <code>
+///     root.Div(..., style: Row(GenUI.Gap).Flex1().MinHeight(0f));
+///     </code>
+///     Each call returns a <b>new</b> style, so one can be written inline where it is used. See
+///     <see cref="StyleBuilder" /> for what can be chained on it.
+/// </summary>
+public static class Styles
+{
+    /// <summary>A flex container that lays its children out in a row.</summary>
+    public static Style Row(TaffyAxes? gap = null)
+    {
+        return new Style { display = TaffyDisplay.Flex, flexDirection = TaffyFlexDirection.Row, gap = gap };
+    }
+
+    /// <summary>A flex container that lays its children out in a column.</summary>
+    public static Style Column(TaffyAxes? gap = null)
+    {
+        return new Style { display = TaffyDisplay.Flex, flexDirection = TaffyFlexDirection.Column, gap = gap };
+    }
+
+    /// <summary>An empty style, for a node that only needs a size, a margin or the like.</summary>
+    public static Style Box()
+    {
+        return new Style();
+    }
+}
+
+/// <summary>
+///     Chainable setters for <see cref="Style" />, named after Tailwind and GPUI (<c>flex-1</c>, <c>items-center</c>,
+///     <c>justify-between</c>, <c>size-full</c>) wherever those have a name for the idiom. Spacing takes lengths, not a
+///     scale: pass the <c>GenUI.Gap*</c> constants.
+///     <para>
+///         Every method changes the style it is called on and returns it, so start from <see cref="Styles" /> (or a new
+///         <see cref="Style" />) and never chain on a style that is shared, such as a <c>static readonly</c> field.
+///     </para>
+///     <para>
+///         Lengths are pixels unless given as a <see cref="TaffyDimension" />, e.g. <c>Dimension.Percent(0.5f)</c>.
+///     </para>
+/// </summary>
+public static class StyleBuilder
+{
+    // Display.
+    public static Style Display(this Style s, TaffyDisplay display) { s.display = display; return s; }
+
+    /// <summary>Flex layout without choosing a direction, for a style that is merged over another one.</summary>
+    public static Style Flex(this Style s) { s.display = TaffyDisplay.Flex; return s; }
+
+    /// <summary>Block layout: the children are stacked, and flex properties of the node do not apply to them.</summary>
+    public static Style Block(this Style s) { s.display = TaffyDisplay.Block; return s; }
+
+    // Size.
+    public static Style Width(this Style s, TaffyDimension width) { s.width = width; return s; }
+    public static Style Height(this Style s, TaffyDimension height) { s.height = height; return s; }
+    public static Style Size(this Style s, TaffyDimension width, TaffyDimension height) { s.width = width; s.height = height; return s; }
+    public static Style WidthFull(this Style s) { s.width = Dimension.Percent(1f); return s; }
+    public static Style HeightFull(this Style s) { s.height = Dimension.Percent(1f); return s; }
+    public static Style SizeFull(this Style s) { s.width = Dimension.Percent(1f); s.height = Dimension.Percent(1f); return s; }
+    public static Style MinWidth(this Style s, TaffyDimension width) { s.minWidth = width; return s; }
+    public static Style MinHeight(this Style s, TaffyDimension height) { s.minHeight = height; return s; }
+    public static Style MaxWidth(this Style s, TaffyDimension width) { s.maxWidth = width; return s; }
+    public static Style MaxHeight(this Style s, TaffyDimension height) { s.maxHeight = height; return s; }
+
+    /// <summary>Minimum width and height, usually 0 so a flex child can shrink below its content.</summary>
+    public static Style MinSize(this Style s, TaffyDimension size) { s.minWidth = size; s.minHeight = size; return s; }
+
+    // Flex item.
+
+    /// <summary>Takes the space that is left, and gives it up when there is not enough: grow 1, shrink 1, basis 0.</summary>
+    public static Style Flex1(this Style s) { s.flexGrow = 1f; s.flexShrink = 1f; s.flexBasis = 0f; return s; }
+
+    /// <summary>Grows and shrinks from its own size: grow 1, shrink 1, basis auto.</summary>
+    public static Style FlexAuto(this Style s) { s.flexGrow = 1f; s.flexShrink = 1f; s.flexBasis = Dimension.Auto(); return s; }
+
+    /// <summary>Keeps its own size: grow 0, shrink 0.</summary>
+    public static Style FlexNone(this Style s) { s.flexGrow = 0f; s.flexShrink = 0f; return s; }
+
+    public static Style Grow(this Style s, float grow = 1f) { s.flexGrow = grow; return s; }
+    public static Style Shrink(this Style s, float shrink = 1f) { s.flexShrink = shrink; return s; }
+    public static Style FlexBasis(this Style s, TaffyDimension basis) { s.flexBasis = basis; return s; }
+    public static Style FlexWrap(this Style s) { s.flexWrap = TaffyFlexWrap.Wrap; return s; }
+
+    // Gap.
+    public static Style Gap(this Style s, TaffyAxes gap) { s.gap = gap; return s; }
+
+    /// <summary>The gap between columns.</summary>
+    public static Style GapX(this Style s, TaffyDimension gap) { var g = s.gap ?? default; g.Width = gap; s.gap = g; return s; }
+
+    /// <summary>The gap between rows.</summary>
+    public static Style GapY(this Style s, TaffyDimension gap) { var g = s.gap ?? default; g.Height = gap; s.gap = g; return s; }
+
+    // Padding and margin. An edge that was not set keeps the default.
+    public static Style Padding(this Style s, TaffyEdges padding) { s.padding = padding; return s; }
+    public static Style PadX(this Style s, TaffyDimension p) { var e = s.padding ?? default; e.Left = p; e.Right = p; s.padding = e; return s; }
+    public static Style PadY(this Style s, TaffyDimension p) { var e = s.padding ?? default; e.Top = p; e.Bottom = p; s.padding = e; return s; }
+    public static Style PadTop(this Style s, TaffyDimension p) { var e = s.padding ?? default; e.Top = p; s.padding = e; return s; }
+    public static Style PadRight(this Style s, TaffyDimension p) { var e = s.padding ?? default; e.Right = p; s.padding = e; return s; }
+    public static Style PadBottom(this Style s, TaffyDimension p) { var e = s.padding ?? default; e.Bottom = p; s.padding = e; return s; }
+    public static Style PadLeft(this Style s, TaffyDimension p) { var e = s.padding ?? default; e.Left = p; s.padding = e; return s; }
+
+    public static Style Margin(this Style s, TaffyEdges margin) { s.margin = margin; return s; }
+    public static Style MarginX(this Style s, TaffyDimension m) { var e = s.margin ?? default; e.Left = m; e.Right = m; s.margin = e; return s; }
+    public static Style MarginY(this Style s, TaffyDimension m) { var e = s.margin ?? default; e.Top = m; e.Bottom = m; s.margin = e; return s; }
+    public static Style MarginTop(this Style s, TaffyDimension m) { var e = s.margin ?? default; e.Top = m; s.margin = e; return s; }
+    public static Style MarginRight(this Style s, TaffyDimension m) { var e = s.margin ?? default; e.Right = m; s.margin = e; return s; }
+    public static Style MarginBottom(this Style s, TaffyDimension m) { var e = s.margin ?? default; e.Bottom = m; s.margin = e; return s; }
+    public static Style MarginLeft(this Style s, TaffyDimension m) { var e = s.margin ?? default; e.Left = m; s.margin = e; return s; }
+
+    // Alignment of the children on the cross axis.
+    public static Style AlignItems(this Style s, TaffyAlignItems align) { s.alignItems = align; return s; }
+    public static Style ItemsStart(this Style s) { s.alignItems = TaffyAlignItems.FlexStart; return s; }
+    public static Style ItemsCenter(this Style s) { s.alignItems = TaffyAlignItems.Center; return s; }
+    public static Style ItemsEnd(this Style s) { s.alignItems = TaffyAlignItems.FlexEnd; return s; }
+    public static Style ItemsStretch(this Style s) { s.alignItems = TaffyAlignItems.Stretch; return s; }
+    public static Style ItemsBaseline(this Style s) { s.alignItems = TaffyAlignItems.Baseline; return s; }
+
+    // Alignment of the node itself on its parent's cross axis.
+    public static Style AlignSelf(this Style s, TaffyAlignItems align) { s.alignSelf = align; return s; }
+    public static Style SelfStart(this Style s) { s.alignSelf = TaffyAlignItems.FlexStart; return s; }
+    public static Style SelfCenter(this Style s) { s.alignSelf = TaffyAlignItems.Center; return s; }
+    public static Style SelfEnd(this Style s) { s.alignSelf = TaffyAlignItems.FlexEnd; return s; }
+    public static Style SelfStretch(this Style s) { s.alignSelf = TaffyAlignItems.Stretch; return s; }
+
+    // Distribution of the children on the main axis.
+    public static Style JustifyContent(this Style s, TaffyAlignContent justify) { s.justifyContent = justify; return s; }
+    public static Style JustifyStart(this Style s) { s.justifyContent = TaffyAlignContent.FlexStart; return s; }
+    public static Style JustifyCenter(this Style s) { s.justifyContent = TaffyAlignContent.Center; return s; }
+    public static Style JustifyEnd(this Style s) { s.justifyContent = TaffyAlignContent.FlexEnd; return s; }
+    public static Style JustifyBetween(this Style s) { s.justifyContent = TaffyAlignContent.SpaceBetween; return s; }
+    public static Style JustifyAround(this Style s) { s.justifyContent = TaffyAlignContent.SpaceAround; return s; }
+    public static Style JustifyEvenly(this Style s) { s.justifyContent = TaffyAlignContent.SpaceEvenly; return s; }
+
+    public static Style AlignContent(this Style s, TaffyAlignContent align) { s.alignContent = align; return s; }
+
+    // Overflow.
+    public static Style OverflowX(this Style s, TaffyOverflow overflow) { s.overflowX = overflow; return s; }
+    public static Style OverflowY(this Style s, TaffyOverflow overflow) { s.overflowY = overflow; return s; }
+    public static Style OverflowHidden(this Style s) { s.overflowX = TaffyOverflow.Hidden; s.overflowY = TaffyOverflow.Hidden; return s; }
+    public static Style OverflowScroll(this Style s) { s.overflowX = TaffyOverflow.Scroll; s.overflowY = TaffyOverflow.Scroll; return s; }
+    public static Style OverflowXHidden(this Style s) { s.overflowX = TaffyOverflow.Hidden; return s; }
+    public static Style OverflowYHidden(this Style s) { s.overflowY = TaffyOverflow.Hidden; return s; }
+    public static Style OverflowXScroll(this Style s) { s.overflowX = TaffyOverflow.Scroll; return s; }
+    public static Style OverflowYScroll(this Style s) { s.overflowY = TaffyOverflow.Scroll; return s; }
+
+    // Text and colors, which the components read.
+    public static Style TextColor(this Style s, Color? color) { s.color = color; return s; }
+    public static Style Background(this Style s, Color color) { s.backgroundColor = color; return s; }
+    public static Style Font(this Style s, GameFont font) { s.fontSize = font; return s; }
+    public static Style Anchor(this Style s, TextAnchor anchor) { s.textAnchor = anchor; return s; }
+    public static Style NoWrap(this Style s) { s.wordWrap = false; return s; }
+
+    /// <summary>Applies <paramref name="apply" /> when <paramref name="condition" /> holds.</summary>
+    public static Style When(this Style s, bool condition, Func<Style, Style> apply)
+    {
+        return condition ? apply(s) : s;
+    }
+}

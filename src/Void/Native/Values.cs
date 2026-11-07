@@ -62,6 +62,9 @@ public partial struct TaffyAxes
     public TaffyAxes(TaffyDimension all) : this(all, all)
     {
     }
+
+    /// <summary>The same length on both axes.</summary>
+    public static implicit operator TaffyAxes(float all) => new(all);
 }
 
 /// <summary>
@@ -86,6 +89,9 @@ public partial struct TaffyEdges
         : this(vertical, horizontal, vertical, horizontal)
     {
     }
+
+    /// <summary>The same length on every edge.</summary>
+    public static implicit operator TaffyEdges(float all) => new(all);
 }
 
 public static class Dimension

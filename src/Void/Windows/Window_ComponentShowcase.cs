@@ -6,6 +6,7 @@ using Verse;
 using Void.Components;
 using Void.Native;
 using static Void.Components.Components;
+using static Void.Styles;
 
 namespace Void.Windows;
 
@@ -28,71 +29,24 @@ class Window_ComponentShowcase : Window
 
     private sealed record Person(string Name, int Age, string Job);
 
-    private static readonly Style RootStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexDirection = TaffyFlexDirection.Column,
-        width = Dimension.Percent(1f),
-        height = Dimension.Percent(1f),
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapSmall))
-    };
+    // Shared by every section, so these stay shared instances. The styles used once are written inline.
+    private static readonly Style RowStyle = Box().Flex().FlexWrap().ItemsCenter().Gap(GenUI.GapSmall);
+    private static readonly Style GroupStyle = Column(GenUI.GapTiny);
 
-    private static readonly Style TabBarStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexWrap = TaffyFlexWrap.Wrap,
-        flexShrink = 0f,
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapTiny))
-    };
+    private static readonly Style HeadingStyle = Box().Font(GameFont.Medium);
+    private static readonly Style HintStyle = Box().Font(GameFont.Tiny).TextColor(new Color(1f, 1f, 1f, 0.6f));
+    private static readonly Style TinyStyle = Box().Font(GameFont.Tiny);
+    private static readonly Style MediumStyle = Box().Font(GameFont.Medium);
+    private static readonly Style ColoredStyle = Box().TextColor(new Color(0.5f, 0.85f, 0.5f));
 
-    private static readonly Style PageStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexDirection = TaffyFlexDirection.Column,
-        flexGrow = 1f,
-        flexShrink = 1f,
-        flexBasis = Dimension.Px(0f),
-        minHeight = Dimension.Px(0f),
-        overflowY = TaffyOverflow.Scroll,
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapSmall)),
-        padding = new TaffyEdges(Dimension.Px(GenUI.GapTiny), Dimension.Px(GenUI.GapSmall))
-    };
+    private static readonly Style BoxedTextStyle = Box().Width(200f).Anchor(TextAnchor.UpperLeft);
+    private static readonly Style NoWrapStyle = Box().Width(120f).NoWrap();
+    private static readonly Style CenteredStyle = Box().Size(200f, 40f).Anchor(TextAnchor.MiddleCenter);
+    private static readonly Style RightStyle = Box().Size(200f, 40f).Anchor(TextAnchor.MiddleRight);
 
-    private static readonly Style RowStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexWrap = TaffyFlexWrap.Wrap,
-        alignItems = TaffyAlignItems.Center,
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapSmall))
-    };
-
-    private static readonly Style GroupStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexDirection = TaffyFlexDirection.Column,
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapTiny))
-    };
-
-    private static readonly Style HeadingStyle = new() { fontSize = GameFont.Medium };
-    private static readonly Style HintStyle = new() { fontSize = GameFont.Tiny, color = new Color(1f, 1f, 1f, 0.6f) };
-    private static readonly Style TinyStyle = new() { fontSize = GameFont.Tiny };
-    private static readonly Style MediumStyle = new() { fontSize = GameFont.Medium };
-    private static readonly Style ColoredStyle = new() { color = new Color(0.5f, 0.85f, 0.5f) };
-
-    private static readonly Style BoxedTextStyle = new()
-        { width = Dimension.Px(200f), textAnchor = TextAnchor.UpperLeft };
-
-    private static readonly Style NoWrapStyle = new() { width = Dimension.Px(120f), wordWrap = false };
-
-    private static readonly Style CenteredStyle = new()
-        { width = Dimension.Px(200f), height = Dimension.Px(40f), textAnchor = TextAnchor.MiddleCenter };
-
-    private static readonly Style RightStyle = new()
-        { width = Dimension.Px(200f), height = Dimension.Px(40f), textAnchor = TextAnchor.MiddleRight };
-
-    private static readonly Style ItemTextStyle = new() { flexGrow = 1f, textAnchor = TextAnchor.MiddleLeft };
-    private static readonly Style WideInputStyle = new() { width = Dimension.Px(320f) };
-    private static readonly Style ListBoxStyle = new() { width = Dimension.Px(320f) };
+    private static readonly Style ItemTextStyle = Box().Grow().Anchor(TextAnchor.MiddleLeft);
+    private static readonly Style WideInputStyle = Box().Width(320f);
+    private static readonly Style ListBoxStyle = Box().Width(320f);
 
     private const string Paragraph =
         "The quick brown fox jumps over the lazy dog while a second, much longer sentence keeps going so that the " +
@@ -176,7 +130,7 @@ class Window_ComponentShowcase : Window
                         variant: t == _tab ? ComponentVariant.Solid : ComponentVariant.Ghost,
                         onClick: _ => _tab = t, id: $"tab{t}");
                 }
-            }, style: TabBarStyle);
+            }, style: Box().Flex().FlexWrap().Shrink(0f).Gap(GenUI.GapTiny));
 
             // A fresh id per tab, so one tab's nodes and state never leak into another's.
             b.Div(page =>
@@ -192,8 +146,9 @@ class Window_ComponentShowcase : Window
                     case Tab.List: ListTab(page); break;
                     case Tab.Table: TableTab(page); break;
                 }
-            }, style: PageStyle, id: $"page{_tab}");
-        }, RootStyle);
+            }, style: Column(GenUI.GapSmall).Flex1().MinHeight(0f).OverflowYScroll().PadY(GenUI.GapTiny)
+                .PadX(GenUI.GapSmall), id: $"page{_tab}");
+        }, Column(GenUI.GapSmall).SizeFull());
 
         _tree.Draw(inRect);
     }

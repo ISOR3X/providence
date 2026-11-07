@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
-using Void.Native;
+using static Void.Styles;
 
 namespace Void.Components;
 
@@ -10,13 +10,7 @@ public static partial class Components
     private static readonly StyleCache<ComponentSize> IconStyles = new(size =>
     {
         var iconSize = IconMetrics(size);
-        return new Style
-        {
-            width = Dimension.Px(iconSize),
-            height = Dimension.Px(iconSize),
-            alignSelf = TaffyAlignItems.Center,
-            flexShrink = 0f
-        };
+        return Box().Size(iconSize, iconSize).SelfCenter().Shrink(0f);
     });
 
     private static float IconMetrics(ComponentSize size)

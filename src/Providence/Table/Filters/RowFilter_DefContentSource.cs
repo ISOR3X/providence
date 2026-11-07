@@ -2,7 +2,7 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using Void.Native;
+using static Void.Styles;
 
 namespace Providence;
 
@@ -11,13 +11,6 @@ namespace Providence;
 /// </summary>
 public sealed class RowFilter_DefContentSource<TDef> : RowFilter<TDef> where TDef : Def
 {
-    private static readonly Style LabelStyle = new() { fontSize = GameFont.Tiny };
-
-    private static readonly Style ButtonStyle = new()
-    {
-        margin = new TaffyEdges(Dimension.Px(0f), Dimension.Px(0f), Dimension.Px(GenUI.GapSmall), Dimension.Px(0f))
-    };
-
     private ModContentPack? _selected;
 
     public override bool Passes(TDef row)
@@ -27,8 +20,8 @@ public sealed class RowFilter_DefContentSource<TDef> : RowFilter<TDef> where TDe
 
     public override void DrawFilter(UIBranch b)
     {
-        b.Text("Content source", LabelStyle);
-        b.Button(_selected?.Name ?? "Any", block: true, style: ButtonStyle, onClick: _ =>
+        b.Text("Content source", Box().Font(GameFont.Tiny));
+        b.Button(_selected?.Name ?? "Any", block: true, style: Box().MarginBottom(GenUI.GapSmall), onClick: _ =>
         {
             var options = LoadedModManager.RunningMods
                 .Where(pack => pack.AllDefs.OfType<TDef>().Any())

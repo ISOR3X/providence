@@ -6,6 +6,7 @@ using Void;
 using Void.Components;
 using Void.Native;
 using static Void.Components.Components;
+using static Void.Styles;
 
 namespace Providence;
 
@@ -22,60 +23,6 @@ public class Window_Table<T> : OwnedWindow
     private const float RowHeight = 30f;
     private const float FiltersWidth = 200f;
     private const float SearchWidth = 180f;
-
-    private static readonly Style RootStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexDirection = TaffyFlexDirection.Column,
-        width = Dimension.Percent(1f),
-        height = Dimension.Percent(1f),
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapSmall))
-    };
-
-    private static readonly Style MainStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexDirection = TaffyFlexDirection.Row,
-        // Takes what the bottom bar leaves, whatever the height of the table's rows is.
-        flexGrow = 1f,
-        flexBasis = Dimension.Px(0f),
-        minHeight = Dimension.Px(0f),
-        gap = new TaffyAxes(Dimension.Px(GenUI.Gap))
-    };
-
-    private static readonly Style FiltersStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexDirection = TaffyFlexDirection.Column,
-        width = Dimension.Px(FiltersWidth),
-        flexShrink = 0f
-    };
-
-    private static readonly Style TableAreaStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        flexDirection = TaffyFlexDirection.Column,
-        flexGrow = 1f,
-        minWidth = Dimension.Px(0f),
-        minHeight = Dimension.Px(0f),
-        gap = new TaffyAxes(Dimension.Px(GenUI.GapTiny))
-    };
-
-    private static readonly Style SearchStyle = new()
-    {
-        width = Dimension.Px(SearchWidth),
-        height = Dimension.Px(Void.UIUtility.ButtonHeight),
-        flexShrink = 0f,
-        alignSelf = TaffyAlignItems.FlexEnd
-    };
-
-    private static readonly Style BottomBarStyle = new()
-    {
-        display = TaffyDisplay.Flex,
-        justifyContent = TaffyAlignContent.SpaceBetween,
-        alignItems = TaffyAlignItems.Center,
-        flexShrink = 0f
-    };
 
     private readonly IReadOnlyList<TableColumn<T>> _columns;
     private readonly IReadOnlyList<RowFilter<T>> _filters;
@@ -150,7 +97,7 @@ public class Window_Table<T> : OwnedWindow
                     main.Div(panel =>
                     {
                         foreach (var filter in _filters) filter.DrawFilter(panel);
-                    }, style: FiltersStyle);
+                    }, style: Column().Width(FiltersWidth).FlexNone());
 
                 main.Div(area =>
                 {
@@ -160,9 +107,11 @@ public class Window_Table<T> : OwnedWindow
                         sorting: _sorting, onSortingChange: SetSorting, fill: true);
 
                     if (_search != null)
-                        area.Div(draw: r => _search.OnGUI(r, MarkViewDirty), style: SearchStyle);
-                }, style: TableAreaStyle);
-            }, style: MainStyle);
+                        area.Div(draw: r => _search.OnGUI(r, MarkViewDirty),
+                            style: Box().Width(SearchWidth).Height(Void.UIUtility.ButtonHeight).FlexNone().SelfEnd());
+                }, style: Column(GenUI.GapTiny).FlexAuto().MinSize(0f));
+                // Flex1: takes what the bottom bar leaves, whatever the height of the table's rows is.
+            }, style: Row(GenUI.Gap).Flex1().MinHeight(0f));
 
             if (_selectedItemSlot != null || _onAdd != null)
                 root.Div(bar =>
@@ -173,8 +122,8 @@ public class Window_Table<T> : OwnedWindow
                         {
                             if (_hasSelection) _onAdd?.Invoke(_selected!);
                         });
-                }, style: BottomBarStyle);
-        }, RootStyle);
+                }, style: Row().JustifyBetween().ItemsCenter().FlexNone());
+        }, Column(GenUI.GapSmall).SizeFull());
 
         _tree.Draw(inRect);
     }
