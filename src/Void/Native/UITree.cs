@@ -25,9 +25,7 @@ public class ScrollState
 public unsafe class UITree : IDisposable
 {
     internal readonly FrameBuffer Frame = new();
-    internal readonly NodeHandles Handles = new();
-    internal readonly NodeKeys Keys = new();
-    internal readonly StateStore State = new();
+    internal readonly NodeTable Nodes = new();
 
     /// <summary>The scroll views currently open while drawing: the index at which each closes, and its state.</summary>
     private readonly List<(int end, ScrollState state)> _openScrollViews = [];
@@ -73,12 +71,12 @@ public unsafe class UITree : IDisposable
         if (_disposed || (_builtFrame == Time.frameCount && !_inputSinceBuild)) return;
 
         Frame.Clear();
-        Keys.BeginFrame();
+        Nodes.BeginFrame();
 
-        var root = Frame.Open(NodeKeys.Root, null, Handles.Style(NodeKeys.Root, style), null, 0);
+        var root = Frame.Open(NodeTable.Root, null, Nodes.Style(NodeTable.Root, style), null, 0);
         try
         {
-            builder(new UIBranch(this, NodeKeys.Root));
+            builder(new UIBranch(this, NodeTable.Root));
         }
         catch
         {
@@ -91,11 +89,7 @@ public unsafe class UITree : IDisposable
 
         // Nodes this build did not describe are gone, along with what was kept for them. The native side notices
         // the same by itself when it gets this frame.
-        foreach (var (key, path) in Keys.Sweep())
-        {
-            State.Remove(key, path);
-            Handles.Forget(key);
-        }
+        Nodes.Sweep();
 
         _builtFrame = Time.frameCount;
         _buildCount++;
@@ -217,7 +211,7 @@ public unsafe class UITree : IDisposable
     {
         var scrollX = (layout.flags & NODE_SCROLL_X) != 0;
         var scrollY = (layout.flags & NODE_SCROLL_Y) != 0;
-        var state = State.Upsert(key, "scroll", () => new ScrollState());
+        var state = Nodes.Upsert(key, "scroll", () => new ScrollState());
 
         var viewRect = new Rect(0f, 0f,
             scrollX ? layout.content_width : layout.width - layout.scrollbar_width,

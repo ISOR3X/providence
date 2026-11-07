@@ -1,0 +1,195 @@
+namespace Void.Native;
+
+/// <summary>
+///     A node as seen from C#: its key, which stays the same across frames as long as the node keeps its place.
+/// </summary>
+public readonly record struct UINode(ulong Key);
+
+/// <summary>
+///     Where a node sits in the tree: its parent, its sibling key (call site or explicit id) and, when siblings share
+///     that key, which of them it is in call order.
+/// </summary>
+internal readonly record struct NodePath(ulong Parent, string Sibling, int Occurrence);
+
+/// <summary>
+///     Everything C# keeps per node, in one place and indexed by the node's key.
+///     <list type="bullet">
+///         <item>
+///             Its key: small numbers that stay the same for as long as a node keeps its <see cref="NodePath" />.
+///             Keys of removed nodes are reused, so they stay dense and the native side can keep its nodes in a plain
+///             array indexed by key.
+///         </item>
+///         <item>
+///             The style and content it had last frame, with the style handle and measure hash that came of them. Most
+///             nodes look the same every frame, and recognising that is much cheaper than looking the style up in
+///             <see cref="StyleRegistry" /> or hashing the text again.
+///         </item>
+///         <item>Component state, kept until the node disappears.</item>
+///     </list>
+///     A node is removed when a build does not ask for its key: <see cref="Sweep" /> frees those keys after each build,
+///     and everything kept for them with it. The native side notices the same thing by itself, so nothing is reported
+///     back.
+/// </summary>
+internal sealed class NodeTable
+{
+    public const ulong Root = 0;
+
+    /// <summary>Marks the slot of a key that is not in use.</summary>
+    private const int Free = -1;
+
+    private readonly Stack<ulong> _free = [];
+    private readonly Dictionary<NodePath, ulong> _keys = [];
+
+    /// <summary>How often each parent/sibling key pair was used this frame, to tell repeated siblings apart.</summary>
+    private readonly Dictionary<(ulong parent, string sibling), int> _occurrences = [];
+
+    /// <summary>Indexed by key. Slots past <see cref="_used" /> have never been handed out.</summary>
+    private Slot[] _slots = new Slot[64];
+
+    private int _build;
+
+    /// <summary>How many different keys, other than the root, this build has asked for.</summary>
+    private int _seen;
+
+    /// <summary>One more than the highest key ever handed out.</summary>
+    private int _used = 1;
+
+    public void BeginFrame()
+    {
+        _occurrences.Clear();
+        _build++;
+        _seen = 0;
+        _slots[Root].lastSeen = _build;
+    }
+
+    public ulong Child(ulong parent, string sibling)
+    {
+        _occurrences.TryGetValue((parent, sibling), out var occurrence);
+        _occurrences[(parent, sibling)] = occurrence + 1;
+
+        var path = new NodePath(parent, sibling, occurrence);
+        if (_keys.TryGetValue(path, out var key))
+        {
+            Touch(key);
+            return key;
+        }
+
+        if (_free.Count > 0)
+        {
+            key = _free.Pop();
+        }
+        else
+        {
+            key = (ulong)_used++;
+            if (key >= (ulong)_slots.Length) Array.Resize(ref _slots, _slots.Length * 2);
+        }
+
+        _slots[key].path = path;
+        _keys[path] = key;
+        Touch(key);
+        return key;
+    }
+
+    /// <summary>
+    ///     Frees the keys the latest build did not ask for, because their nodes are gone, so they can be handed out
+    ///     again, and drops everything kept for them. Call it after a build that completed: a build that stopped
+    ///     halfway has not asked for all of them.
+    /// </summary>
+    public void Sweep()
+    {
+        // Every node in use was asked for, which is the case in most frames.
+        if (_seen == _keys.Count) return;
+
+        for (var key = 1; key < _used; key++)
+        {
+            ref var slot = ref _slots[key];
+            if (slot.lastSeen == Free || slot.lastSeen == _build) continue;
+
+            var path = slot.path;
+            slot = default;
+            slot.lastSeen = Free;
+            _keys.Remove(path);
+            _free.Push((ulong)key);
+
+            // Components keep their state on their parent under their own sibling key, so that goes as well.
+            if (path.Occurrence == 0) _slots[path.Parent].state?.Remove(path.Sibling);
+        }
+    }
+
+    /// <returns>The handle of the style the native side knows, or 0 for the default style.</returns>
+    public uint Style(ulong key, Style? style)
+    {
+        if (style == null) return 0;
+
+        ref var slot = ref _slots[key];
+
+        // The same instance, unchanged since, or an equal one (e.g. built inline every frame).
+        if (ReferenceEquals(style, slot.style) ? style.version == slot.styleVersion : style.Equals(slot.style))
+            return slot.styleHandle;
+
+        slot.style = style;
+        slot.styleVersion = style.version;
+        return slot.styleHandle = StyleRegistry.Get(style);
+    }
+
+    /// <returns>The hash the native side caches the content's measurements by, or 0 when there is nothing to measure.</returns>
+    public ulong Measure(ulong key, LeafContext? context)
+    {
+        if (context == null) return 0;
+
+        ref var slot = ref _slots[key];
+
+        // Components usually create a new context every frame with the same values (often the same string).
+        if (context.Equals(slot.context)) return slot.measureHash;
+
+        slot.context = context;
+        return slot.measureHash = context.MeasureHash();
+    }
+
+    /// <summary>
+    ///     The state stored on <paramref name="node" /> under <paramref name="key" />, created with
+    ///     <paramref name="init" /> the first time. State must be a reference type so components can change it.
+    /// </summary>
+    public T Upsert<T>(ulong node, string key, Func<T> init) where T : class
+    {
+        ref var slot = ref _slots[node];
+        var states = slot.state ??= [];
+        if (states.TryGetValue(key, out var existing)) return (T)existing;
+
+        var created = init();
+        states[key] = created;
+        return created;
+    }
+
+    public T? Get<T>(ulong node, string key) where T : class
+    {
+        var states = _slots[node].state;
+        return states != null && states.TryGetValue(key, out var existing) ? (T)existing : null;
+    }
+
+    private void Touch(ulong key)
+    {
+        ref var slot = ref _slots[key];
+        if (slot.lastSeen == _build) return;
+        slot.lastSeen = _build;
+        _seen++;
+    }
+
+    private struct Slot
+    {
+        /// <summary>Where the node sits. Meaningless for a free key.</summary>
+        public NodePath path;
+
+        /// <summary>The build (see <see cref="BeginFrame" />) that last asked for the key, or <see cref="Free" />.</summary>
+        public int lastSeen;
+
+        public Style? style;
+        public int styleVersion;
+        public uint styleHandle;
+
+        public LeafContext? context;
+        public ulong measureHash;
+
+        public Dictionary<string, object>? state;
+    }
+}

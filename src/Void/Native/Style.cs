@@ -36,7 +36,7 @@ public unsafe class Style : IEquatable<Style>
 
     /// <summary>
     ///     Incremented by every layout setter, so a node that saw this instance last frame can tell whether it was
-    ///     changed since (see <see cref="NodeHandles" />). Changing a grid track array in place is not noticed.
+    ///     changed since (see <see cref="NodeTable" />). Changing a grid track array in place is not noticed.
     /// </summary>
     internal int version;
 

@@ -27,7 +27,7 @@ public class UIBranch
     /// </summary>
     public T UpsertState<T>(string key, Func<T> init) where T : class
     {
-        return _tree.State.Upsert(_key, key, init);
+        return _tree.Nodes.Upsert(_key, key, init);
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ public class UIBranch
     /// </summary>
     public T? GetState<T>(string key) where T : class
     {
-        return _tree.State.Get<T>(_key, key);
+        return _tree.Nodes.Get<T>(_key, key);
     }
 
     /// <summary>
@@ -67,9 +67,9 @@ public class UIBranch
         Style? style = null, string? id = null, [CallerFilePath] string? file = null,
         [CallerLineNumber] int line = 0)
     {
-        var key = _tree.Keys.Child(_key, ResolveKey(id, file, line));
-        var index = _tree.Frame.Open(key, draw, _tree.Handles.Style(key, style), context,
-            _tree.Handles.Measure(key, context));
+        var key = _tree.Nodes.Child(_key, ResolveKey(id, file, line));
+        var index = _tree.Frame.Open(key, draw, _tree.Nodes.Style(key, style), context,
+            _tree.Nodes.Measure(key, context));
 
         // Children append themselves after this node; Close records where its subtree ends.
         // Context rides along to children; the tree itself never stores it.
