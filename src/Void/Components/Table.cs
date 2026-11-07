@@ -11,7 +11,6 @@ namespace Void.Components;
 public static partial class Components
 {
     private const float TableHeaderHeight = UIUtility.ButtonHeight;
-
     private static readonly Style TableHeaderTextStyle = Box().Anchor(TextAnchor.MiddleLeft).NoWrap().MinWidth(0f);
 
     // Base of every cell: a flex row, so a bare Text is centred vertically and a Button or Icon keeps its size.
@@ -40,23 +39,22 @@ public static partial class Components
     // (Not set, but tried: ItemsCenter() and SelfStretch().)
     private static readonly Style SortableHeaderStyle = Box().Flex().Padding(0f).Grow().MinWidth(0f);
 
-    // Cell style per column, made on first use. Keyed weakly on the column itself, so a column made by
-    // `with` gets its own, and nothing is kept alive or stored on the tree.
-    private static readonly ConditionalWeakTable<object, Style> TableCellStyles = new();
+    // Cell style per width and column style, made on first use. Keyed on what the style is made of and not on the
+    // column, so columns can be built again every frame (to capture what is on screen) without leaving a style
+    // behind each time. That makes a column's own `Style` part of the key by reference: keep it a stable instance.
+    private static readonly StyleCache<(float px, float grow, Style? style)> TableCellStyles = new(k =>
+    {
+        var sized = Box().Width(k.grow > 0f ? 0f : k.px).MinWidth(0f).Grow(k.grow)
+            .Shrink(k.grow > 0f ? 1f : 0f).Merge(TableCellBaseStyle);
+
+        return k.style?.Merge(sized) ?? sized;
+    });
 
     private static readonly List<string> TableCellIds = [];
 
     private static Style GetTableCellStyle<TRow>(TableColumn<TRow> column)
     {
-        if (TableCellStyles.TryGetValue(column, out var style)) return style;
-
-        var width = column.Width;
-        var sized = Box().Width(width.Grow > 0f ? 0f : width.Px).MinWidth(0f).Grow(width.Grow)
-            .Shrink(width.Grow > 0f ? 1f : 0f).Merge(TableCellBaseStyle);
-
-        style = column.Style?.Merge(sized) ?? sized;
-        TableCellStyles.Add(column, style);
-        return style;
+        return TableCellStyles.Get((column.Width.Px, column.Width.Grow, column.Style));
     }
 
     // Cells are keyed by column under their row, so a cell keeps its node (and any state) while its row scrolls.
@@ -222,6 +220,45 @@ public static partial class Components
         }
     }
 
+    /// <summary>
+    ///     What a table keeps between frames when the caller does not: its own sorting, and the rows as sorted and
+    ///     filtered. The view is only rebuilt when something it depends on changes.
+    /// </summary>
+    private sealed class TableState<TRow>
+    {
+        private int _count;
+        private string? _filter;
+        private IReadOnlyList<TRow>? _source;
+        private bool _sortedHere;
+        private TableSorting? _sorting;
+        private IReadOnlyList<TRow>? _view;
+
+        public TableSorting? Sorting;
+
+        public IReadOnlyList<TRow> GetView(IReadOnlyList<TableColumn<TRow>> columns, IReadOnlyList<TRow> rows,
+            TableSorting? sorting, bool sortHere, Func<TRow, string?>? searchText, string? filter)
+        {
+            // `rows` is compared by reference: to change the rows, pass a new list.
+            if (_view != null && ReferenceEquals(_source, rows) && _count == rows.Count && _sorting == sorting
+                && _sortedHere == sortHere && _filter == filter)
+                return _view;
+
+            IEnumerable<TRow> passing = rows;
+            var filtered = searchText != null && !filter.NullOrEmpty();
+            if (filtered)
+                passing = passing.Where(row =>
+                    searchText!(row)?.IndexOf(filter!, StringComparison.OrdinalIgnoreCase) >= 0);
+
+            _view = sortHere && sorting is { } s ? s.Apply(passing, columns) : filtered ? [.. passing] : rows;
+            _source = rows;
+            _count = rows.Count;
+            _sorting = sorting;
+            _sortedHere = sortHere;
+            _filter = filter;
+            return _view;
+        }
+    }
+
     extension(UIBranch branch)
     {
         /// <summary>
@@ -232,14 +269,25 @@ public static partial class Components
         ///     Rows have a fixed <paramref name="rowHeight" /> and are virtualized by the list: only those in view (plus
         ///     <paramref name="overscan" />) exist, and they are destroyed when scrolled out, so cells should not carry
         ///     state that <paramref name="rowKey" /> does not identify.
-        ///     Sorting is optional: with <paramref name="onSortingChange" />, headers of columns that have a
-        ///     <see cref="TableColumn{TRow}.Sort" /> can be clicked. <paramref name="rows" /> are drawn in the order
-        ///     given; sort them yourself with <see cref="TableSorting.Apply{TRow}" />.
+        ///     Sorting is optional. With <paramref name="sortable" />, headers of columns that have a
+        ///     <see cref="TableColumn{TRow}.Sort" /> can be clicked and the table keeps the sorting itself.
+        ///     To own it instead, pass <paramref name="sorting" /> and <paramref name="onSortingChange" />: then
+        ///     <paramref name="rows" /> are drawn in the order given, so sort them yourself with
+        ///     <see cref="TableSorting.Apply{TRow}" />.
+        ///     Filtering is the caller's input: rows whose <paramref name="searchText" /> does not contain
+        ///     <paramref name="filter" /> (any case) are left out. The table draws no search box, so the caller can put
+        ///     one wherever it likes and keep the text.
+        ///     The table remembers its sorted and filtered rows while <paramref name="rows" /> and
+        ///     <paramref name="filter" /> are the same: to change the rows, pass a new list.
+        ///     Columns may be built again every frame, to capture what is on screen.
         ///     <paramref name="onRowClick" /> fires on mouse-down without consuming the event, so a button
         ///     inside a cell will fire as well.
         ///     <paramref name="onRowHover" /> is called every frame the mouse is over a row, for tooltips.
         ///     With <paramref name="fill" />, the table takes the space its parent gives it instead of the height of its
         ///     rows, and <paramref name="maxRowsVisibleAtOnce" /> is only a first guess of how many rows that is.
+        ///     A table whose <paramref name="style" /> has a height keeps that height whatever the number of rows, so it
+        ///     does not change size while rows are filtered: the header takes what it needs and the list scrolls in the
+        ///     rest. <paramref name="maxRowsVisibleAtOnce" /> is then only a first guess too.
         /// </summary>
         public void Table<TRow>(
             IReadOnlyList<TRow> rows,
@@ -254,6 +302,9 @@ public static partial class Components
             TableSorting? sorting = null,
             Action<TableSorting?>? onSortingChange = null,
             bool fill = false,
+            bool sortable = false,
+            Func<TRow, string?>? searchText = null,
+            string? filter = null,
             Style? style = null,
             string? id = null,
             [CallerFilePath] string? file = null,
@@ -261,13 +312,31 @@ public static partial class Components
         {
             var key = UIBranch.ResolveKey(id, file, line);
 
-            var count = rows.Count;
-            var visibleRows = Mathf.Clamp(count, 1, maxRowsVisibleAtOnce ?? Math.Max(count, 1));
-            // A table that fills its parent does not know how many rows fit, so it always has room for the scrollbar.
-            var scrolls = fill || count > visibleRows;
+            // A table given a height of its own keeps it: the header takes what it needs and the list the rest, as with
+            // `fill`, except that the table does not also try to grow into its parent.
+            var sized = style?.height != null;
+            var fillsList = fill || sized;
+            var rootStyle = fill && !sized ? TableRootFillStyle : TableRootStyle;
 
             branch.Div(table =>
             {
+                var state = table.UpsertState("table", () => new TableState<TRow>());
+
+                // Controlled: the caller sorts and tells us how. Otherwise the table does, if it was asked to.
+                var controlled = onSortingChange != null;
+                if (!controlled)
+                {
+                    sorting = state.Sorting;
+                    if (sortable) onSortingChange = s => state.Sorting = s;
+                }
+
+                var view = state.GetView(columns, rows, sorting, !controlled && sortable, searchText, filter);
+
+                var count = view.Count;
+                var visibleRows = Mathf.Clamp(count, 1, maxRowsVisibleAtOnce ?? Math.Max(count, 1));
+                // A table that fills a space does not know how many rows fit, so it always has room for the scrollbar.
+                var scrolls = fillsList || count > visibleRows;
+
                 table.Div(header =>
                     {
                         for (var c = 0; c < columns.Count; c++)
@@ -281,7 +350,7 @@ public static partial class Components
                     }, draw: r => Verse.Widgets.DrawLineHorizontal(r.x, r.yMax, r.width, PawnTable.BorderColor),
                     style: TableHeaderStyles.Get(scrolls));
 
-                table.List(rows, (row, item) =>
+                table.List(view, (row, item) =>
                     {
                         for (var c = 0; c < columns.Count; c++)
                         {
@@ -291,9 +360,8 @@ public static partial class Components
                         }
                     }, rowHeight, visibleRows, rowKey, overscan,
                     (item, index) => r => DrawTableRow(r, index, item, highlightRow, onRowClick, onRowHover),
-                    fill ? TableListFillStyle : scrolls ? null : TableListFitsStyle);
-            }, style: style == null ? fill ? TableRootFillStyle : TableRootStyle
-                : style.Merge(fill ? TableRootFillStyle : TableRootStyle), id: key);
+                    fillsList ? TableListFillStyle : scrolls ? null : TableListFitsStyle);
+            }, style: style == null ? rootStyle : style.Merge(rootStyle), id: key);
         }
     }
 

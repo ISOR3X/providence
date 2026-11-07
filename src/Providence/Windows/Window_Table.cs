@@ -14,8 +14,8 @@ namespace Providence;
 ///     A window to pick a row from a table: the table in the middle, <see cref="RowFilter{TRow}" />s to its left, a
 ///     search box below it and, along the bottom, a slot for the selected row and an Add button.
 ///     <para>
-///         The window owns the view: it filters, searches and sorts <c>rows</c> and keeps the selection. The table
-///         component only draws what it is given.
+///         The window owns the filters and the selection. The table sorts itself and searches on the text of the
+///         search box; the filters narrow the rows it is given.
 ///     </para>
 /// </summary>
 public class Window_Table<T> : OwnedWindow
@@ -29,14 +29,16 @@ public class Window_Table<T> : OwnedWindow
     private readonly Action<T>? _onAdd;
     private readonly Action<Rect, T>? _onRowHover;
     private readonly IReadOnlyList<T> _rows;
-    private readonly QuickSearchWidget? _search;
     private readonly Func<T, string>? _searchText;
     private readonly Action<UIBranch, T?>? _selectedItemSlot;
 
+    private string _query = "";
     private bool _hasSelection;
     private T? _selected;
-    private TableSorting? _sorting;
-    private List<T> _view = [];
+
+    // The rows that pass the filters. A new list whenever a filter changes: the table remembers its own sorted and
+    // searched rows for as long as it is given the same list.
+    private IReadOnlyList<T> _view;
     private bool _viewDirty = true;
 
     /// <param name="rows">Everything that can be picked, before filtering.</param>
@@ -56,10 +58,10 @@ public class Window_Table<T> : OwnedWindow
         Action<UIBranch, T?>? selectedItemSlot = null, Action<Rect, T>? onRowHover = null) : base(owner)
     {
         _rows = rows;
+        _view = rows;
         _columns = columns;
         _filters = filters ?? [];
         _searchText = searchText;
-        _search = searchText != null ? new QuickSearchWidget() : null;
         _onAdd = onAdd;
         _selectedItemSlot = selectedItemSlot;
         _onRowHover = onRowHover;
@@ -95,11 +97,13 @@ public class Window_Table<T> : OwnedWindow
 
             main.Div(area =>
             {
-                area.Table(_view, _columns, RowHeight, highlightRow: IsSelected, onRowClick: Select, onRowHover: OnRowHover, sorting: _sorting, onSortingChange: SetSorting, fill: true);
+                area.Table(_view, _columns, RowHeight, highlightRow: IsSelected, onRowClick: Select,
+                    onRowHover: OnRowHover, sortable: true, searchText: _searchText,
+                    filter: _query, fill: true);
 
-                if (_search != null)
-                    area.Div(draw: r => _search.OnGUI(r, MarkViewDirty),
-                        style: Box().Width(SearchWidth).Height(UIUtility.ButtonHeight).FlexNone().SelfEnd());
+                if (_searchText != null)
+                    area.Input(_query, v => _query = v, placeholder: "Search",
+                        style: Box().Width(SearchWidth).FlexNone().SelfEnd());
             }, style: Column(GenUI.GapTiny).FlexAuto().MinSize(0f));
             // Flex1: takes what the bottom bar leaves, whatever the height of the table's rows is.
         }, style: Row(GenUI.Gap).Flex1().MinHeight(0f));
@@ -121,25 +125,12 @@ public class Window_Table<T> : OwnedWindow
     {
         _viewDirty = false;
 
-        var passing = _rows.Where(row => _filters.All(filter => filter.Passes(row)));
-
-        var search = _search?.filter.Text;
-        if (_searchText != null && !search.NullOrEmpty())
-            passing = passing.Where(row =>
-                _searchText(row)?.IndexOf(search!, StringComparison.OrdinalIgnoreCase) >= 0);
-
-        // A new list, so a tree that was built from the old one is not changed under it.
-        _view = _sorting?.Apply(passing, _columns) ?? [.. passing];
+        // A new list, so the table notices and a tree built from the old one is not changed under it.
+        _view = _filters.Count == 0 ? _rows : [.. _rows.Where(row => _filters.All(filter => filter.Passes(row)))];
     }
 
     private void MarkViewDirty()
     {
-        _viewDirty = true;
-    }
-
-    private void SetSorting(TableSorting? sorting)
-    {
-        _sorting = sorting;
         _viewDirty = true;
     }
 

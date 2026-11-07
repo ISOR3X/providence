@@ -64,6 +64,16 @@ public static partial class Components
                 var scrollY = scroll?.pos.y ?? 0f;
                 var windowHeight = scroll is { VisibleRect.height: > 0f } ? scroll.VisibleRect.height : viewportHeight;
 
+                // The saved position can lie beyond the content now (rows were filtered away). While the list does
+                // not scroll at all, the scroll view never runs to correct it, so the state would stay stale and
+                // the window of rows built from it would be past the end: nothing built, not even the empty text.
+                var maxScroll = Mathf.Max(0f, contentHeight - windowHeight);
+                if (scrollY > maxScroll)
+                {
+                    scrollY = maxScroll;
+                    if (scroll != null) scroll.pos.y = scrollY;
+                }
+
                 var first = 0;
                 var last = count - 1;
                 if (count > 0)

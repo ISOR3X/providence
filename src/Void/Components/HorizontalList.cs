@@ -114,6 +114,14 @@ public static partial class Components
                 var scrollX = scroll?.pos.x ?? 0f;
                 var windowWidth = scroll is { VisibleRect.width: > 0f } ? scroll.VisibleRect.width : viewportWidth;
 
+                // The saved position can lie beyond the content now; see List.
+                var maxScroll = Mathf.Max(0f, contentWidth - windowWidth);
+                if (scrollX > maxScroll)
+                {
+                    scrollX = maxScroll;
+                    if (scroll != null) scroll.pos.x = scrollX;
+                }
+
                 if (handle != null)
                 {
                     handle.Scroll = scroll;
