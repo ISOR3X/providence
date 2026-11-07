@@ -19,7 +19,7 @@ public unsafe class Style : IEquatable<Style>
     /// <summary>
     ///     Width a scroll container keeps free for its scrollbar while it scrolls.
     /// </summary>
-    public const float ScrollbarGutter = VoidScroll.Gutter;
+    public const float ScrollbarGutter = UIUtility.ScrollBarWidth;
 
     // Visual fields, only read by the components.
     public Color? backgroundColor;
