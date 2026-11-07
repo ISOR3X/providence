@@ -1,7 +1,8 @@
+using Void.Native;
 using UnityEngine;
 using static Void.Native.NativeMethods;
 
-namespace Void.Native;
+namespace Void;
 
 public class ScrollState
 {

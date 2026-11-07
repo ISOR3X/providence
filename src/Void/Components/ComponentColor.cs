@@ -1,7 +1,8 @@
 using UnityEngine;
 using Verse;
+using Void.Native;
 
-namespace Void.Native;
+namespace Void.Components;
 
 public enum ComponentColor
 {

@@ -1,4 +1,4 @@
-namespace Void.Native;
+namespace Void;
 
 /// <summary>
 ///     Provide scoped context to child branches.

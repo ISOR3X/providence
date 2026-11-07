@@ -1,4 +1,6 @@
-namespace Void.Native;
+using Void.Native;
+
+namespace Void.Components;
 
 public enum ComponentSize
 {

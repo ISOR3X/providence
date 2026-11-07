@@ -1,7 +1,7 @@
 using UnityEngine;
 using Verse;
 
-namespace Void.Native;
+namespace Void;
 
 /// <summary>
 ///     Context used for calculating the size of a leaf.

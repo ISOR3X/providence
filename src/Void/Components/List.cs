@@ -1,8 +1,9 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
+using Void.Native;
 
-namespace Void.Native;
+namespace Void.Components;
 
 public static partial class Components
 {

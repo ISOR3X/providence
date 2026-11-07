@@ -2,8 +2,9 @@ using System.Diagnostics;
 using LudeonTK;
 using UnityEngine;
 using Verse;
+using Void.Components;
 using Void.Native;
-using static Void.Native.Components;
+using static Void.Components.Components;
 
 namespace Void.Windows;
 

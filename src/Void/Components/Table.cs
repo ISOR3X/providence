@@ -3,8 +3,9 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.Sound;
+using Void.Native;
 
-namespace Void.Native;
+namespace Void.Components;
 
 public static partial class Components
 {

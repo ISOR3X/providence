@@ -1,8 +1,9 @@
 using UnityEngine;
 using Verse;
+using Void.Native;
 using static Void.Native.NativeMethods;
 
-namespace Void.Native;
+namespace Void;
 
 /// <summary>
 ///     A near 1:1 copy of Taffy's style with every field nullable, so callers can

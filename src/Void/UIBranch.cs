@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
 
-namespace Void.Native;
+namespace Void;
 
 /// <summary>
 ///     Builder for creating a branch in a tree.

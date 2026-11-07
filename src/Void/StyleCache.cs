@@ -1,4 +1,4 @@
-namespace Void.Native;
+namespace Void;
 
 /// <summary>
 ///     Style cache based on <typeparamref name="TKey" />.
