@@ -176,7 +176,7 @@ public unsafe class UITree : IDisposable
                 // Close the scroll views whose content ended before this node.
                 while (_openScrollViews.Count > 0 && i >= _openScrollViews[^1].end)
                 {
-                    Verse.Widgets.EndScrollView();
+                    VoidScroll.End();
                     _openScrollViews.RemoveAt(_openScrollViews.Count - 1);
                 }
 
@@ -202,7 +202,7 @@ public unsafe class UITree : IDisposable
         }
         finally
         {
-            foreach (var (_, _) in _openScrollViews) Verse.Widgets.EndScrollView();
+            foreach (var (_, _) in _openScrollViews) VoidScroll.End();
             _openScrollViews.Clear();
         }
     }
@@ -221,7 +221,7 @@ public unsafe class UITree : IDisposable
             scrollX ? layout.content_width : layout.width - layout.scrollbar_width,
             scrollY ? layout.content_height : layout.height - layout.scrollbar_height);
 
-        Verse.Widgets.BeginScrollView(rect, ref state.pos, viewRect);
+        VoidScroll.Begin(rect, ref state.pos, viewRect, (int)key);
         state.VisibleRect = new Rect(state.pos.x, state.pos.y, rect.width - layout.scrollbar_width,
             rect.height - layout.scrollbar_height);
         return state;
