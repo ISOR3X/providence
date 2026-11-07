@@ -12,8 +12,6 @@ public class VoidMod : Mod
     public VoidMod(ModContentPack content) : base(content)
     {
         ModName = content.Name;
-        // ctaffy is still used by the Legacy layout code; void_native backs UITree.
-        LoadNativeLibrary(content.RootDir, "ctaffy");
         if (LoadNativeLibrary(content.RootDir, "void_native")) InitializeVoidNative();
 
         Settings = GetSettings<VoidSettings>();

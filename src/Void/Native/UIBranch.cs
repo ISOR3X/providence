@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
-using RenderContext = Void.Taffy.RenderContext;
 
 namespace Void.Native;
 

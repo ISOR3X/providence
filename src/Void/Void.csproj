@@ -37,27 +37,6 @@
         <Optimize>true</Optimize>
         <DefineConstants>TRACE</DefineConstants>
     </PropertyGroup>
-    <ItemGroup>
-        <Reference Include="Taffy">
-            <HintPath>..\..\lib\Taffy.dll</HintPath>
-            <Private>true</Private>
-        </Reference>
-    </ItemGroup>
-    <ItemGroup>
-        <!-- Native ctaffy library — all platforms copied so the mod works on Windows, Linux, and macOS -->
-        <Content Include="..\..\lib\win-x64\ctaffy.dll">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-            <Link>ctaffy.dll</Link>
-        </Content>
-        <Content Include="..\..\lib\linux-x64\libctaffy.so">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-            <Link>libctaffy.so</Link>
-        </Content>
-        <Content Include="..\..\lib\osx-arm64\libctaffy.dylib">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-            <Link>libctaffy.dylib</Link>
-        </Content>
-    </ItemGroup>
     <!--
         Void is deliberately not hot reloaded (no EditCompileReload here, only in PawnEditor): reloading it crashed
         RimWorld, probably because it holds state that native code points into. Edits to Void need a restart.
