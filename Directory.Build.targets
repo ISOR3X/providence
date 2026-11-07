@@ -5,13 +5,13 @@
             <AssemblyFiles Include="$(OutputPath)*.dll"/>
             <!--<PdbFiles Include="$(OutputPath)*.pdb"/>-->
         </ItemGroup>
-        <MakeDir Directories="$(RimWorldModsPath)\PawnEditor\$(RimWorldVersion)\Assemblies"/>
+        <MakeDir Directories="$(RimWorldModsPath)\Providence\$(RimWorldVersion)\Assemblies"/>
         <Copy SourceFiles="@(AssemblyFiles)"
-              DestinationFolder="$(RimWorldModsPath)\PawnEditor\$(RimWorldVersion)\Assemblies"
+              DestinationFolder="$(RimWorldModsPath)\Providence\$(RimWorldVersion)\Assemblies"
               SkipUnchangedFiles="true"/>
         <!-- EditCompileReload does not work with .pdb files -->
         <!--<Copy SourceFiles="@(PdbFiles)"
-              DestinationFolder="$(RimWorldModsPath)\PawnEditor\$(RimWorldVersion)\Assemblies"
+              DestinationFolder="$(RimWorldModsPath)\Providence\$(RimWorldVersion)\Assemblies"
               SkipUnchangedFiles="true"/>-->
     </Target>
 </Project>
