@@ -50,6 +50,17 @@ public static partial class Components
         GUIUtility.keyboardControl = 0;
     }
 
+    /// <summary>
+    ///     Tab leaves the focused field instead of doing nothing. It does not move on to the next field. Call it before
+    ///     the field is drawn, which would otherwise take the key.
+    /// </summary>
+    private static void UnfocusOnTab(bool isFocused)
+    {
+        if (!isFocused || Event.current.type != EventType.KeyDown || Event.current.keyCode != KeyCode.Tab) return;
+        Event.current.Use();
+        Unfocus();
+    }
+
     private static (bool isFocused, bool effectivelyFocused) GetFocusState(string controlName, Rect r)
     {
         var isFocused = GUI.GetNameOfFocusedControl() == controlName;
@@ -131,6 +142,7 @@ public static partial class Components
 
                 // Resolved before the field draws so the locked style applies on the click frame.
                 var (isFocused, effectivelyFocused) = GetFocusState(controlName, r);
+                UnfocusOnTab(isFocused);
 
                 var next = value;
                 using (new TextBlock(InputMetrics(size)))

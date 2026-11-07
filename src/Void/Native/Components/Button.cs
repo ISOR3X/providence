@@ -109,7 +109,7 @@ public static partial class Components
                 if (onHover != null && Mouse.IsOver(r))
                     onHover(r);
 
-                if (clicked) onClick?.Invoke(r);
+                if (clicked && !disabled) onClick?.Invoke(r);
 
                 if (disabled && variant == ButtonVariant.Solid) Verse.Widgets.DrawBoxSolid(r, Color.black with { a = 0.25f });
             }, builder: b =>

@@ -261,10 +261,10 @@ public static partial class Components
 
         public static void DrawDefaultTableHeader(UIBranch cell, TableHeader header)
         {
-            Texture2D icon = null!;
+            string icon = null!;
             if (header.Sorted != TableSortDirection.None)
-                icon = header.Sorted == TableSortDirection.Descending ? TexUI.ArrowDown : TexUI.ArrowUp;
-            cell.Button(label: header.Label, icon: icon, onClick: _ => header.ToggleSorting(), variant: ButtonVariant.Ghost, disabled: !header.Sortable, style: SortableHeaderStyle);
+                icon = header.Sorted == TableSortDirection.Descending ? " ▼" : " ▲";
+            cell.Button(label: header.Label + icon, onClick: _ => header.ToggleSorting(), variant: ButtonVariant.Ghost, disabled: !header.Sortable, style: SortableHeaderStyle);
         }
     }
 

@@ -19,6 +19,74 @@ public static partial class Components
         ///     from outside; a buffer that differs from the value is just being typed in, until it is committed.
         /// </summary>
         public int Seen;
+
+        public HoldRepeat Up;
+        public HoldRepeat Down;
+    }
+
+    /// <summary>
+    ///     Hold-repeat timing for a button: fires after an initial delay while held, then at a fixed interval.
+    /// </summary>
+    private struct HoldRepeat
+    {
+        private const float InitialDelay = 0.4f;
+        private const float Interval = 0.07f;
+
+        private float _heldSince;
+        private float _lastRepeat;
+
+        /// <summary>
+        ///     True once a repeat fired during the current hold, so the release must not also count as a click.
+        /// </summary>
+        public bool Repeated;
+
+        public bool Tick(bool held)
+        {
+            if (!held)
+            {
+                _heldSince = 0f;
+                return false;
+            }
+
+            var now = Time.realtimeSinceStartup;
+            if (_heldSince == 0f)
+            {
+                _heldSince = _lastRepeat = now;
+                Repeated = false;
+                return false;
+            }
+
+            if (now - _heldSince < InitialDelay || now - _lastRepeat < Interval) return false;
+            _lastRepeat = now;
+            Repeated = true;
+            return true;
+        }
+    }
+
+    /// <summary>
+    ///     A text button that fires on click and repeats while held.
+    /// </summary>
+    private static bool HoldButton(Rect rect, string label, ref HoldRepeat hold, bool disabled, Color color)
+    {
+        var over = !disabled && Mouse.IsOver(rect);
+        using (new TextBlock(GameFont.Tiny, TextAnchor.MiddleCenter))
+        using (new GUIColor(disabled ? color with { a = color.a * 0.5f } : over ? GenUI.MouseoverColor : color))
+        {
+            Widgets.Label(rect, label);
+        }
+
+        if (disabled)
+        {
+            hold.Tick(false);
+            return false;
+        }
+
+        if (hold.Tick(over && UnityEngine.Input.GetMouseButton(0))) return true;
+
+        if (!Widgets.ButtonInvisible(rect)) return false;
+        var wasRepeating = hold.Repeated;
+        hold.Repeated = false;
+        return !wasRepeating;
     }
 
     private static string FilterNumeric(string input, bool allowNegative)
@@ -74,19 +142,19 @@ public static partial class Components
                 spinner.x -= GenUI.GapTiny;
 
                 var (isFocused, effectivelyFocused) = GetFocusState(controlName, r);
+                UnfocusOnTab(isFocused);
 
-                var scrolled = UIUtility.IncrementWithScroll(r, value, 5);
+                var scrolled = disabled ? value : UIUtility.IncrementWithScroll(r, value, 5);
                 var scrollFired = scrolled != value;
                 if (scrollFired) Commit(scrolled);
 
                 var buttonFired = false;
-                if (Widgets.ButtonImageWithHold(spinner.TopHalf(), TexUI.ArrowUp, controlName + ":up", disabled))
+                if (HoldButton(spinner.TopHalf(), "▲", ref state.Up, disabled, color))
                 {
                     Commit(value + 1);
                     buttonFired = true;
                 }
-                else if (Widgets.ButtonImageWithHold(spinner.BottomHalf(), TexUI.ArrowDown,
-                             controlName + ":down", disabled))
+                else if (HoldButton(spinner.BottomHalf(), "▼", ref state.Down, disabled, color))
                 {
                     Commit(value - 1);
                     buttonFired = true;

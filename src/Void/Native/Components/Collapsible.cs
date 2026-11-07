@@ -49,8 +49,7 @@ public static partial class Components
                 b.Div(inner =>
                     {
                         inner.Text(title, style: new Style { fontSize = GameFont.Tiny });
-                        inner.Icon(open ? TexUI.ArrowDown : TexUI.ArrowLeft,
-                            size: ComponentSize.Small);
+                        inner.Text(open ? "▼" : "◀");
                     }, draw: r =>
                     {
                         Verse.Widgets.DrawHighlightIfMouseover(r);
