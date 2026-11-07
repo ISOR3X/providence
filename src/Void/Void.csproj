@@ -57,26 +57,6 @@
               SkipUnchangedFiles="true"/>
     </Target>
     <!--
-        Deploys the mod's data (About.xml) and the native libraries from lib/, which VoidMod loads from the mod's
-        Native folder. The assemblies are deployed by Directory.Build.targets. The libraries are locked while the game
-        runs, so a failed copy is only a warning: close the game to update them.
-    -->
-    <Target Name="DeployMod" AfterTargets="Build">
-        <ItemGroup>
-            <ModFiles Include="$(MSBuildThisFileDirectory)..\..\data\Providence\**\*.*"/>
-            <NativeFiles Include="$(MSBuildThisFileDirectory)..\..\lib\**\*.*"/>
-        </ItemGroup>
-        <Copy SourceFiles="@(ModFiles)"
-              DestinationFiles="@(ModFiles->'$(RimWorldModsPath)\Providence\%(RecursiveDir)%(Filename)%(Extension)')"
-              SkipUnchangedFiles="true"/>
-        <Copy SourceFiles="@(NativeFiles)"
-              DestinationFiles="@(NativeFiles->'$(RimWorldModsPath)\Providence\Native\%(RecursiveDir)%(Filename)%(Extension)')"
-              SkipUnchangedFiles="true"
-              Retries="3"
-              RetryDelayMilliseconds="500"
-              ContinueOnError="WarnAndContinue"/>
-    </Target>
-    <!--
         MonoMod.Backports (a Harmony dependency) re-declares BCL types such as System.HashCode, which RimWorld's
         mscorlib already has, making them ambiguous. Void does not use MonoMod directly, so its types are moved
         behind an extern alias and the mscorlib ones are used.

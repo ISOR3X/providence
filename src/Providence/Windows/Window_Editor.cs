@@ -1,0 +1,69 @@
+using LudeonTK;
+using Providence;
+using Providence.Components;
+using RimWorld;
+using UnityEngine;
+using Verse;
+using Void;
+using Void.Components;
+
+class Window_Editor : Window, IEditorContext
+{
+    [DebugAction("Providence", "Open editor", allowedGameStates = AllowedGameStates.Invalid)]
+    public static void Open()
+    {
+        if (Find.WindowStack.IsOpen<Window_Editor>()) Find.WindowStack.TryRemove(typeof(Window_Editor));
+        else Find.WindowStack.Add(new Window_Editor());
+    }
+
+    public override Vector2 InitialSize => Page.StandardSize;
+    /// <summary>
+    /// WeakReference so when an object is dropped no exception is raised and instead we can safely handle it.
+    /// </summary>
+    static readonly System.WeakReference<object> _editable = new(null!);
+    static readonly HistoryStack _hist = new();
+    readonly UITree _tree = new();
+
+    public void Navigate(object to)
+    {
+        _editable.SetTarget(to);
+        _hist.Push(to);
+    }
+
+    public Window_Editor()
+    {
+        closeOnClickedOutside = true;
+        // Without a game (main menu) there is nothing real to edit, so show the mock to try out widgets on.
+        if (Current.Game == null) Navigate(MockObject.Instance);
+        else if (!_editable.TryGetTarget(out _)) Navigate(Current.Game);
+    }
+
+    public Window_Editor(object target) : this()
+    {
+        Navigate(target);
+    }
+
+    public override void DoWindowContents(Rect inRect)
+    {
+        if (!_editable.TryGetTarget(out var target)) return;
+        _tree.Build(b =>
+        {
+            DrawSections(b, target);
+        });
+        _tree.Draw(inRect);
+    }
+
+    private void DrawSections(UIBranch b, object t)
+    {
+        b.Div(b2 =>
+        {
+            foreach (var worker in SectionWorker.For(t))
+            {
+                b2.Heading(worker.Label);
+                worker.DrawSectionContents(b2, t, this);
+            }
+
+        }, style: new Style { overflowY = Void.Native.TaffyOverflow.Scroll, display = Void.Native.TaffyDisplay.Flex, flexDirection = Void.Native.TaffyFlexDirection.Column });
+
+    }
+}

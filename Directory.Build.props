@@ -1,7 +1,7 @@
 <Project>
     <PropertyGroup>
         <!-- RimWorld version folder, override per-project if needed -->
-        <RimWorldVersion>1.6</RimWorldVersion>
+        <RimWorldVersion>1.7</RimWorldVersion>
 
         <!-- Resolve mod output path from env var with fallback -->
         <RimWorldModsPath Condition="'$(RIMWORLD_MODS_PATH)' != ''">$(RIMWORLD_MODS_PATH)</RimWorldModsPath>

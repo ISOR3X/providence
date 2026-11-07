@@ -32,7 +32,7 @@ public static partial class Components
 
     extension(UIBranch branch)
     {
-        public UINode Icon(Texture2D icon,
+        public UINode Icon(Texture icon,
             Color? iconColor = null, ComponentSize size = ComponentSize.Default,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)

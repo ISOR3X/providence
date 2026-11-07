@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Providence</RootNamespace>
+        <AssemblyName>Providence</AssemblyName>
+        <ModName>Providence</ModName>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+    </PropertyGroup>
+    <PropertyGroup>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    </PropertyGroup>
+    <PropertyGroup>
+        <OutputPath>bin\</OutputPath>
+        <PlatformTarget>AnyCPU</PlatformTarget>
+        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+        <DebugSymbols>true</DebugSymbols>
+        <DebugType>full</DebugType>
+        <Optimize>false</Optimize>
+        <DefineConstants>DEBUG;TRACE</DefineConstants>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <DebugType>pdbonly</DebugType>
+        <Optimize>true</Optimize>
+        <DefineConstants>TRACE</DefineConstants>
+    </PropertyGroup>
+    <!--
+        Void is only a dependency, so Providence deploys the mod: its data (About.xml) and the native libraries from
+        lib/, which VoidMod loads from the mod's Native folder. The assemblies are deployed by Directory.Build.targets.
+        The libraries are locked while the game runs, so a failed copy is only a warning: close the game to update them.
+    -->
+    <Target Name="Deploy" AfterTargets="Build">
+        <ItemGroup>
+            <ModFiles Include="$(MSBuildThisFileDirectory)..\..\data\$(ModName)\**\*.*"/>
+            <NativeFiles Include="$(MSBuildThisFileDirectory)..\..\lib\**\*.*"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(ModFiles)"
+              DestinationFiles="@(ModFiles->'$(RimWorldModsPath)\$(ModName)\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true"/>
+        <Copy SourceFiles="@(NativeFiles)"
+              DestinationFiles="@(NativeFiles->'$(RimWorldModsPath)\$(ModName)\Native\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true"
+              Retries="3"
+              RetryDelayMilliseconds="500"
+              ContinueOnError="WarnAndContinue"/>
+    </Target>
+    <ItemGroup>
+        <ProjectReference Include="..\Void\Void.csproj"/>
+    </ItemGroup>
+    <ItemGroup>
+        <Publicize Include="Assembly-CSharp"/>
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Krafs.Publicizer" Version="2.3.0">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.4979-alpha"/>
+        <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.3"/>
+    </ItemGroup>
+</Project>

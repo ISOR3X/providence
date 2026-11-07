@@ -84,7 +84,7 @@ public static partial class Components
     extension(UIBranch branch)
     {
         // TODO: Sound on click
-        public UINode Button(string? label = null, Texture2D? icon = null,
+        public UINode Button(string? label = null, Texture? icon = null,
             Color? iconColor = null, Action<Rect>? onClick = null, Action<Rect>? onHover = null,
             bool block = false, bool disabled = false, ComponentSize size = ComponentSize.Default,
             ComponentVariant variant = ComponentVariant.Solid,
@@ -98,7 +98,7 @@ public static partial class Components
             var baseStyle = ButtonStyles.Get((size, block, iconOnly));
             var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
 
-            var textColor = variant.TextColor(color, disabled);
+            var textColor = mergedStyle.color ?? variant.TextColor(color, disabled);
 
             return branch.Div(draw: r =>
             {
