@@ -123,6 +123,8 @@ public static class AppearanceUtility
     {
         pawn.story.hairDef = hairDef;
         pawn.style.Notify_StyleItemChanged();
+        // Notify_StyleItemChanged redraws the map graphics, but not the cached portrait.
+        PortraitsCache.SetDirty(pawn);
     }
 
     public static void TrySetTattooFor(TattooDef tattooDef, Pawn pawn)

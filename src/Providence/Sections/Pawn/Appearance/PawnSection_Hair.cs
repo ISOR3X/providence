@@ -1,9 +1,11 @@
 using Providence;
+using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
+using Void.Native;
 using static Void.Components.Components;
 using static Void.Styles;
 
@@ -24,9 +26,9 @@ public class PawnSection_Hair() : SectionWorker<Pawn>("Hair", SectionCategory.Ap
 
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
-        b.Div(root =>
+        b.Div(b2 =>
         {
-            root.Table(DefDatabase<HairDef>.AllDefsListForReading, GetColumns(t), RowHeight, RowsVisible,
+            b2.Table(DefDatabase<HairDef>.AllDefsListForReading, GetColumns(t), RowHeight, RowsVisible,
                 def => def.defName,
                 def => t.story.hairDef == def,
                 def => AppearanceUtility.TrySetHairFor(def, t),
@@ -35,8 +37,36 @@ public class PawnSection_Hair() : SectionWorker<Pawn>("Hair", SectionCategory.Ap
                 searchText: def => def.LabelCap,
                 filter: _query, style: Box().Height(RowHeight * RowsVisible));
 
-            root.Input(_query, v => _query = v, placeholder: "Search", style: Box().Width(180f).SelfEnd());
+            b2.Div(b3 =>
+            {
+                b3.Button("◥", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                    onClick: _ => OpenGrid(t, ctx));
+                b3.Input(_query, v => _query = v, placeholder: "Search", style: Box().Width(180f).MarginLeft(Dimension.Auto()));
+            }, style: Row(GenUI.GapTiny).WidthFull());
         }, style: Column(GenUI.GapTiny));
+    }
+
+    /// <summary>
+    ///     A grid of every hair: clicking one puts it on the pawn right away so the preview shows it, Apply keeps it
+    ///     and closing the window any other way puts the original hair back.
+    /// </summary>
+    private static void OpenGrid(Pawn pawn, IEditorContext ctx)
+    {
+        var original = pawn.story.hairDef;
+
+        Find.WindowStack.Add(new Window_Grid<HairDef>(
+            DefDatabase<HairDef>.AllDefsListForReading,
+            (r, h) =>
+            {
+                using (new GUIColor(pawn.story.HairColor)) Widgets.DefIcon(r, h);
+            },
+            ctx.Window,
+            searchText: h => h.LabelCap,
+            selectedItemSlot: (b, _) => b.PawnPortrait(pawn),
+            onRowHover: (r, h) => TooltipHandler.TipRegion(r, h.LabelCap),
+            isCurrent: h => pawn.story.hairDef == h,
+            onSelect: h => AppearanceUtility.TrySetHairFor(h, pawn),
+            onCancel: () => AppearanceUtility.TrySetHairFor(original, pawn)));
     }
 
     // Built every frame: the icon column needs this pawn's hair colour.
