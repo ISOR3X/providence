@@ -51,12 +51,12 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
             [.. DefDatabase<BackstoryDef>.AllDefs.Where(def => def.slot == slot)],
             GetColumns(pawn),
             Find.WindowStack.WindowOfType<Window_Editor>(),
-            GetFilters(),
-            def => def.TitleCapFor(pawn.gender),
-            def => SetBackstory(pawn, slot, def),
-            (b, selected) =>
+            title: $"{slot} backstory",
+            filters: GetFilters(),
+            searchText: def => def.TitleCapFor(pawn.gender),
+            current: () => slot == BackstorySlot.Adulthood ? pawn.story.Adulthood : pawn.story.Childhood,
+            detailsSlot: (b, current, selected) =>
             {
-                var current = slot == BackstorySlot.Adulthood ? pawn.story.Adulthood : pawn.story.Childhood;
                 var currentTitle = current?.TitleCapFor(pawn.gender) ?? "None";
                 var newTitle = selected != null
                     ? selected.TitleCapFor(pawn.gender)
@@ -68,7 +68,8 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
                     slotBuilder.Text($"New: {newTitle}");
                 }, style: Box().Block());
             },
-            (rect, def) => TooltipHandler.TipRegion(rect, DescribeBackstory(def, pawn))));
+            onRowHover: (rect, def) => TooltipHandler.TipRegion(rect, DescribeBackstory(def, pawn)),
+            onApply: def => SetBackstory(pawn, slot, def)));
     }
 
     private static IReadOnlyList<RowFilter<BackstoryDef>> GetFilters()

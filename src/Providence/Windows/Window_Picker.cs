@@ -11,9 +11,10 @@ using static Void.Styles;
 namespace Providence;
 
 /// <summary>
-///     A window to pick a row from a collection: <see cref="RowFilter{TRow}" />s to the left, the content (drawn by
-///     the subclass) in the middle with a search box below it and, along the bottom, a slot for the selected row and
-///     an Apply button.
+///     A window to pick a row from a collection: <see cref="RowFilter{TRow}" />s on the left and, next to them, the
+///     content (drawn by the subclass) with under it a toolbar (the subclass's controls at the left, the search box
+///     at the right). Under all of that, across the whole window, a details strip for the selected row, and a footer
+///     with the number of rows shown and Reset and Apply. Closing the window any other way counts as cancelling.
 ///     <para>
 ///         The window owns the filters, the search query and the selection. Filters and search together narrow the
 ///         rows to <c>view</c>, which is what the subclass is given to draw.
@@ -25,16 +26,31 @@ namespace Providence;
 /// <param name="searchText">
 ///     The text of a row that the search box looks in. Without it there is no search box.
 /// </param>
-/// <param name="onAdd">Called with the selected row when Apply is clicked, which needs a selection.</param>
-/// <param name="selectedItemSlot">Shown in the bottom bar, next to Apply. Gets the selected row, if there is one.</param>
+/// <param name="title">The title of the window.</param>
+/// <param name="current">
+///     The row that is current, if any. It is highlighted until another row is selected, and given to
+///     <paramref name="detailsSlot" />.
+/// </param>
+/// <param name="detailsSlot">
+///     Shown in the strip across the bottom, above the buttons. Gets the current row and the selected row, if there
+///     are any.
+/// </param>
 /// <param name="onRowHover">Called every frame the mouse is over a row, for tooltips.</param>
-/// <param name="onSelect">Called with a row when it is clicked, for a live preview before Apply.</param>
-/// <param name="onCancel">Called when the window closes without Apply, to undo what onSelect previewed.</param>
-public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner,
-    IReadOnlyList<RowFilter<T>>? filters = null, Func<T, string>? searchText = null, Action<T>? onAdd = null,
-    Action<UIBranch, T?>? selectedItemSlot = null, Action<Rect, T>? onRowHover = null, Action<T>? onSelect = null,
-    Action? onCancel = null) : OwnedWindow(owner)
+/// <param name="onPreview">Called with a row when it is clicked, to show its effect before Apply.</param>
+/// <param name="onApply">Called with the selected row when Apply is clicked, which needs a selection.</param>
+/// <param name="onRevert">
+///     Called to undo what <paramref name="onPreview" /> did: on Reset, and when the window closes without Apply.
+/// </param>
+/// <param name="closeOnApply">Whether the window closes when Apply is clicked.</param>
+public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, string title,
+    IReadOnlyList<RowFilter<T>>? filters = null, Func<T, string>? searchText = null, Func<T?>? current = null,
+    Action<UIBranch, T?, T?>? detailsSlot = null, Action<Rect, T>? onRowHover = null, Action<T>? onPreview = null,
+    Action<T>? onApply = null, Action? onRevert = null, bool closeOnApply = true) : OwnedWindow(owner)
 {
+    private const float FiltersWidth = 180f;
+    private const float SearchWidth = 200f;
+    private const float DetailsMinHeight = 72f;
+
     private readonly IReadOnlyList<RowFilter<T>> _filters = filters ?? [];
     private bool _applied;
     private bool _hasSelection;
@@ -61,17 +77,16 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner,
         base.PostClose();
         _tree.Dispose();
         // Every way of closing lands here (X, Escape, click outside, the owner closing), so all of them undo.
-        if (!_applied) onCancel?.Invoke();
+        if (!_applied) onRevert?.Invoke();
     }
 
-    /// <summary>Whether Apply also closes the window.</summary>
-    protected virtual bool CloseOnApply => false;
+    protected override string Title => title;
 
     /// <summary>Draws the rows that pass the filters and the search into <paramref name="area" />.</summary>
     protected abstract void DrawContent(UIBranch area, IReadOnlyList<T> view);
 
     /// <summary>
-    ///     Adds controls to the row below the content, to the left of the search box. Nothing by default.
+    ///     Adds controls to the toolbar under the content, at the left, opposite the search box. Nothing by default.
     /// </summary>
     protected virtual void DrawToolbar(UIBranch row)
     {
@@ -81,50 +96,75 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner,
     {
         if (_viewDirty) RebuildView();
 
-        b.Div(b2 =>
+        // Top to bottom: the main area (filters | content and toolbar), details across the width, footer.
+        b.Div(root =>
         {
-            // Side panel
-            b2.Div(b3 =>
+            // Flex1: takes what the footer leaves.
+            root.Div(main =>
             {
                 if (_filters.Count > 0)
-                    b3.Div(b4 =>
+                    main.Div(panel =>
                     {
-                        foreach (var filter in _filters) filter.DrawFilter(b4);
-                    }, style: Column().Flex1());
+                        foreach (var filter in _filters) filter.DrawFilter(panel);
+                    }, style: Column().Width(FiltersWidth).FlexNone());
 
-                selectedItemSlot?.Invoke(b3, _hasSelection ? _selected : default);
-            }, style: Column().Width(200f).FlexNone());
-
-
-            b2.Div(b3 =>
+                main.Div(content =>
                 {
-                    DrawContent(b3, _view);
+                    DrawContent(content, _view);
+                    DrawToolbarRow(content);
+                }, style: Column(GenUI.GapTiny).Flex1().MinSize(0f));
+            }, style: Row(GenUI.Gap).Flex1().MinHeight(0f));
 
-                    b3.Div(b4 =>
-                    {
-                        DrawToolbar(b4);
+            // Across the whole window, under the filters as well.
+            if (detailsSlot != null)
+                root.Div(details => detailsSlot(details, current != null ? current() : default, _hasSelection ? _selected : default),
+                    style: Row(GenUI.Gap).ItemsCenter().WidthFull().FlexNone());
 
-                        if (searchText != null)
-                            b4.Input(_query, v =>
-                            {
-                                _query = v;
-                                MarkViewDirty();
-                            }, placeholder: "Search",
-                                style: Box().Width(180f).FlexNone().MarginLeft(Dimension.Auto()));
-                    }, style: Row(GenUI.Gap).ItemsCenter().WidthFull().FlexNone());
-                    if (onAdd != null)
-                        b3.Button("Apply", size: ComponentSize.Large, disabled: !_hasSelection,
-                            onClick: _ =>
-                            {
-                                if (!_hasSelection) return;
-                                _applied = true;
-                                onAdd?.Invoke(_selected!);
-                                if (CloseOnApply) Close();
-                            }, style: Box().MarginLeft(Dimension.Auto()));
+            DrawFooter(root);
+        }, style: Column(GenUI.GapTiny).Flex1().MinHeight(0f));
+    }
 
-                }, style: Column(GenUI.GapTiny).FlexAuto().MinSize(0f));
-            // Flex1: takes what the bottom bar leaves, whatever the height of the content is.
-        }, style: Row(GenUI.Gap).Flex1().MinHeight(0f));
+    private void DrawToolbarRow(UIBranch root)
+    {
+        root.Div(bar =>
+        {
+            // The subclass's controls at the left, the search box at the right.
+            bar.Div(DrawToolbar, style: Row(GenUI.Gap).ItemsCenter().FlexNone());
+
+            if (searchText != null)
+                bar.Input(_query, v =>
+                {
+                    _query = v;
+                    MarkViewDirty();
+                }, placeholder: "Search",
+                    style: Box().Width(SearchWidth).FlexNone().MarginLeft(Dimension.Auto()));
+        }, style: Row(GenUI.Gap).ItemsCenter().WidthFull().FlexNone());
+    }
+
+    private void DrawFooter(UIBranch root)
+    {
+        root.Div(bar =>
+        {
+            bar.Text($"{_view.Count} of {rows.Count}".Colorize(ColoredText.SubtleGrayColor));
+
+            bar.Div(buttons =>
+            {
+                // Reset puts the original back and drops the selection, but keeps the window open.
+                buttons.Button("Reset", variant: ComponentVariant.Soft, disabled: !_hasSelection, onClick: _ =>
+                {
+                    _hasSelection = false;
+                    _selected = default;
+                    onRevert?.Invoke();
+                });
+                buttons.Button("Apply", disabled: !_hasSelection, onClick: _ =>
+                {
+                    if (!_hasSelection) return;
+                    _applied = true;
+                    onApply?.Invoke(_selected!);
+                    if (closeOnApply) Close();
+                });
+            }, style: Row(GenUI.GapTiny).MarginLeft(Dimension.Auto()).FlexNone());
+        }, style: Row(GenUI.Gap).ItemsCenter().WidthFull().FlexNone());
     }
 
     private void RebuildView()
@@ -156,12 +196,26 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner,
         return _hasSelection && EqualityComparer<T>.Default.Equals(row, _selected!);
     }
 
+    private bool IsCurrent(T row)
+    {
+        var value = current != null ? current() : default;
+        return value != null && EqualityComparer<T>.Default.Equals(row, value);
+    }
+
+    /// <summary>
+    ///     Whether a row stands out in the content: the selected row, or the current one while nothing is selected.
+    /// </summary>
+    protected bool IsHighlighted(T row)
+    {
+        return _hasSelection ? IsSelected(row) : IsCurrent(row);
+    }
+
     protected void Select(T row)
     {
         _selected = row;
         _hasSelection = true;
         SoundDefOf.Click.PlayOneShotOnCamera();
-        onSelect?.Invoke(row);
+        onPreview?.Invoke(row);
     }
 
     protected void OnRowHover(Rect rect, T row)

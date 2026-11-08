@@ -61,12 +61,23 @@ public class PawnSection_Hair() : SectionWorker<Pawn>("Hair", SectionCategory.Ap
                 using (new GUIColor(pawn.story.HairColor)) Widgets.DefIcon(r, h);
             },
             ctx.Window,
+            title: "Hair",
             searchText: h => h.LabelCap,
-            selectedItemSlot: (b, _) => b.PawnPortrait(pawn),
+            current: () => original,
+            detailsSlot: (b, current, selected) =>
+            {
+                // Head and shoulders without headgear, like the colonist bar but closer, so the hair fills the frame.
+                b.PawnPortrait(pawn, cameraOffset: new Vector3(0f, 0f, 0.32f), zoom: 1.7f, renderHeadgear: false,
+                    style: Box().Height(96f));
+                b.Div(labels =>
+                {
+                    labels.Text($"Current: {current?.LabelCap ?? "None"}".Colorize(ColoredText.SubtleGrayColor));
+                    labels.Text($"New: {(selected != null ? selected.LabelCap : "None".Colorize(ColoredText.SubtleGrayColor))}");
+                }, style: Column(GenUI.GapTiny));
+            },
             onRowHover: (r, h) => TooltipHandler.TipRegion(r, h.LabelCap),
-            isCurrent: h => pawn.story.hairDef == h,
-            onSelect: h => AppearanceUtility.TrySetHairFor(h, pawn),
-            onCancel: () => AppearanceUtility.TrySetHairFor(original, pawn)));
+            onPreview: h => AppearanceUtility.TrySetHairFor(h, pawn),
+            onRevert: () => AppearanceUtility.TrySetHairFor(original, pawn)));
     }
 
     // Built every frame: the icon column needs this pawn's hair colour.
