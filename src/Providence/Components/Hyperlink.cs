@@ -11,7 +11,8 @@ public static class ComponentHyperlink
     public static void Hyperlink(this UIBranch b, object target, Action<Rect> onClick)
     {
         var label = "View: " + CrumbInfo.Label(target);
-        var (icon, color) = CrumbInfo.Icon(target, 32f);
-        b.Button(label, icon: icon, iconColor: color, variant: ComponentVariant.Ghost, onClick: onClick, style: Box().TextColor(Widgets.NormalOptionColor).JustifyStart().Padding(0f));
+        var (icon, color) = CrumbInfo.Icon(target);
+        b.Button(label, icon, color, variant: ComponentVariant.Ghost, onClick: onClick,
+            style: Box().TextColor(Widgets.NormalOptionColor).JustifyStart().Padding(0f));
     }
 }

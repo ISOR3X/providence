@@ -1,7 +1,6 @@
 using UnityEngine;
 using Verse;
 using Verse.ProfilerUI;
-using Void.Native;
 
 namespace Void.Components;
 
@@ -9,7 +8,7 @@ public enum ComponentVariant
 {
     Solid = 0,
     Soft = 1,
-    Ghost = 2,
+    Ghost = 2
 }
 
 /// <summary>
@@ -34,7 +33,11 @@ public static class ComponentVariantExtension
         switch (variant)
         {
             case ComponentVariant.Solid:
-                using (new GUIColor(color.Foreground())) solid(rect, hovered);
+                using (new GUIColor(color.Foreground()))
+                {
+                    solid(rect, hovered);
+                }
+
                 if (disabled) Widgets.DrawBoxSolid(rect, Color.black with { a = 0.25f });
                 break;
             // A flat chip like ProfilerGui.Chip.
@@ -43,7 +46,11 @@ public static class ComponentVariantExtension
                 break;
             case ComponentVariant.Ghost:
                 if (hovered)
-                    using (new GUIColor(color.Foreground())) Widgets.DrawHighlightIfMouseover(rect);
+                    using (new GUIColor(color.Foreground()))
+                    {
+                        Widgets.DrawHighlightIfMouseover(rect);
+                    }
+
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(variant), variant, null);

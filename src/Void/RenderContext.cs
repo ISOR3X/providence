@@ -9,8 +9,8 @@ namespace Void;
 /// </summary>
 public sealed class RenderContext
 {
-    private readonly RenderContext? _parent;
     private readonly string _key;
+    private readonly RenderContext? _parent;
     private readonly object? _value;
 
     private RenderContext(RenderContext? parent, string key, object? value)
@@ -30,7 +30,12 @@ public sealed class RenderContext
         for (var c = this; c is not null; c = c._parent)
             if (c._key == key)
             {
-                if (c._value is T t) { value = t; return true; }
+                if (c._value is T t)
+                {
+                    value = t;
+                    return true;
+                }
+
                 value = default!;
                 return false;
             }

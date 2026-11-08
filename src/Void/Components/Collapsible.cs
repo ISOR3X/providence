@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using RimWorld;
 using Verse;
 using static Void.Styles;
 
@@ -7,11 +6,6 @@ namespace Void.Components;
 
 public static partial class Components
 {
-    private sealed class CollapsibleState
-    {
-        public bool Open;
-    }
-
     private static readonly Style CollapsibleHeaderStyle =
         Box().JustifyBetween().Gap(GenUI.GapSmall).PadX(GenUI.GapTiny);
 
@@ -40,12 +34,12 @@ public static partial class Components
             {
                 b.Div(inner =>
                     {
-                        inner.Text(title, style: Box().Font(GameFont.Tiny));
+                        inner.Text(title, Box().Font(GameFont.Tiny));
                         inner.Text(open ? "▼" : "◀");
-                    }, draw: r =>
+                    }, r =>
                     {
-                        Verse.Widgets.DrawHighlightIfMouseover(r);
-                        if (Verse.Widgets.ButtonInvisible(r)) onToggle(!open);
+                        Widgets.DrawHighlightIfMouseover(r);
+                        if (Widgets.ButtonInvisible(r)) onToggle(!open);
                     },
                     style: CollapsibleHeaderStyle);
                 if (open) content(b);
@@ -69,5 +63,10 @@ public static partial class Components
 
             branch.Collapsible(state.Open, f => state.Open = f, title, content, style, key);
         }
+    }
+
+    private sealed class CollapsibleState
+    {
+        public bool Open;
     }
 }

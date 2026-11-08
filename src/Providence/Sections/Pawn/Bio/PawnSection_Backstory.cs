@@ -4,13 +4,15 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
-using Void.Components;
 using static Void.Components.Components;
 using static Void.Styles;
 
 public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionCategory.General)
 {
-    public override bool ShowFor(object obj) => obj is Pawn { story: not null };
+    public override bool ShowFor(object obj)
+    {
+        return obj is Pawn { story: not null };
+    }
 
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
@@ -79,11 +81,11 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
         return
         [
             TableColumn<BackstoryDef>.Text("Title", def => def.TitleCapFor(pawn.gender),
-                    comparison: StringComparison.CurrentCultureIgnoreCase),
-                TableColumn<BackstoryDef>.Text("Source", def => def.modContentPack?.Name ?? "",
-                    TableColumnWidth.Fixed(150f), ColoredText.SubtleGrayColor),
-                TableColumn<BackstoryDef>.Text("Spawn categories", def => string.Join(", ", def.spawnCategories),
-                    color: ColoredText.SubtleGrayColor)
+                comparison: StringComparison.CurrentCultureIgnoreCase),
+            TableColumn<BackstoryDef>.Text("Source", def => def.modContentPack?.Name ?? "",
+                TableColumnWidth.Fixed(150f), ColoredText.SubtleGrayColor),
+            TableColumn<BackstoryDef>.Text("Spawn categories", def => string.Join(", ", def.spawnCategories),
+                color: ColoredText.SubtleGrayColor)
         ];
     }
 
@@ -96,6 +98,4 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
         pawn.Notify_DisabledWorkTypesChanged();
         pawn.skills?.Notify_SkillDisablesChanged();
     }
-
-
 }

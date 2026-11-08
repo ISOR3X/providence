@@ -4,7 +4,6 @@ using Verse;
 using Verse.Sound;
 using Void;
 using Void.Components;
-using Void.Native;
 using static Void.Components.Components;
 using static Void.Styles;
 
@@ -31,9 +30,9 @@ public class Window_Table<T> : OwnedWindow
     private readonly IReadOnlyList<T> _rows;
     private readonly Func<T, string>? _searchText;
     private readonly Action<UIBranch, T?>? _selectedItemSlot;
+    private bool _hasSelection;
 
     private string _query = "";
-    private bool _hasSelection;
     private T? _selected;
 
     // The rows that pass the filters. A new list whenever a filter changes: the table remembers its own sorted and
@@ -97,7 +96,7 @@ public class Window_Table<T> : OwnedWindow
 
             main.Div(area =>
             {
-                area.Table(_view, _columns, RowHeight, highlightRow: IsSelected, onRowClick: Select,
+                area.Table(_view, _columns, highlightRow: IsSelected, onRowClick: Select,
                     onRowHover: OnRowHover, sortable: true, searchText: _searchText,
                     filter: _query, style: Box().Flex1().MinHeight(0f));
 
@@ -118,7 +117,6 @@ public class Window_Table<T> : OwnedWindow
                         if (_hasSelection) _onAdd?.Invoke(_selected!);
                     });
             }, style: Row().JustifyBetween().ItemsCenter().FlexNone());
-
     }
 
     private void RebuildView()

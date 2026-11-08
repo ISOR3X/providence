@@ -34,13 +34,13 @@ public static class UIUtility
         {
             var rect2 = r.AtZero();
             rect2.height -= Text.LineHeight;
-            Verse.Widgets.DrawHighlight(rect2);
+            Widgets.DrawHighlight(rect2);
             Text.Anchor = TextAnchor.UpperCenter;
-            Verse.Widgets.LabelFit(new Rect(0.0f, rect2.yMax, rect2.width, Text.LineHeight), def.LabelCap);
+            Widgets.LabelFit(new Rect(0.0f, rect2.yMax, rect2.width, Text.LineHeight), def.LabelCap);
             Text.Anchor = TextAnchor.UpperLeft;
             using (new GUIColor(color.Value))
             {
-                Verse.Widgets.DefIcon(rect2, def, scale: scale);
+                Widgets.DefIcon(rect2, def, scale: scale);
             }
         });
     }

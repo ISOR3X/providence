@@ -1,13 +1,14 @@
-using Void.Native;
 using UnityEngine;
+using Verse;
+using Void.Native;
 using static Void.Native.NativeMethods;
 
 namespace Void;
 
 public class ScrollState
 {
-    public Vector2 pos;
     public Rect VisibleRect;
+    public Vector2 pos;
 }
 
 /// <summary>
@@ -31,14 +32,11 @@ public unsafe class UITree : IDisposable
     /// <summary>The scroll views currently open while drawing: the index at which each closes, and its state.</summary>
     private readonly List<(int end, ScrollState state)> _openScrollViews = [];
 
-    /// <summary>The frame (<see cref="Time.frameCount" />) the tree was last built in.</summary>
-    private int _builtFrame = -1;
-
     /// <summary>How many times the tree was built, so a rebuild within a frame is not mistaken for the same build.</summary>
     private int _buildCount;
 
-    /// <summary>How many times the tree was built so far, so a caller can tell whether a call to Build did anything.</summary>
-    internal int BuildCount => _buildCount;
+    /// <summary>The frame (<see cref="Time.frameCount" />) the tree was last built in.</summary>
+    private int _builtFrame = -1;
 
     private bool _disposed;
 
@@ -52,8 +50,12 @@ public unsafe class UITree : IDisposable
     /// <summary>The area and build the layouts in <see cref="Frame" /> were computed for, to reuse them if neither changed.</summary>
     private (Rect rect, float availableHeight, int build)? _laidOutFor;
 
-    private float _rootHeight;
     private VoidTree* _native = void_tree_new();
+
+    private float _rootHeight;
+
+    /// <summary>How many times the tree was built so far, so a caller can tell whether a call to Build did anything.</summary>
+    internal int BuildCount => _buildCount;
 
     /// <summary>Nodes in the most recently built frame.</summary>
     public int NodeCount => Frame.Count;
@@ -176,7 +178,7 @@ public unsafe class UITree : IDisposable
                 // Close the scroll views whose content ended before this node.
                 while (_openScrollViews.Count > 0 && i >= _openScrollViews[^1].end)
                 {
-                    Verse.Widgets.EndScrollView();
+                    Widgets.EndScrollView();
                     _openScrollViews.RemoveAt(_openScrollViews.Count - 1);
                 }
 
@@ -191,7 +193,7 @@ public unsafe class UITree : IDisposable
                 }
 
                 Frame.Draws[i]?.Invoke(rect);
-                if (debug) Verse.Widgets.DrawRectFast(rect, Color.red with { a = 0.25f });
+                if (debug) Widgets.DrawRectFast(rect, Color.red with { a = 0.25f });
 
                 if ((layout.flags & (NODE_SCROLL_X | NODE_SCROLL_Y)) != 0)
                 {
@@ -202,7 +204,7 @@ public unsafe class UITree : IDisposable
         }
         finally
         {
-            foreach (var (_, _) in _openScrollViews) Verse.Widgets.EndScrollView();
+            foreach (var (_, _) in _openScrollViews) Widgets.EndScrollView();
             _openScrollViews.Clear();
         }
     }
@@ -221,7 +223,7 @@ public unsafe class UITree : IDisposable
             scrollX ? layout.content_width : layout.width - layout.scrollbar_width,
             scrollY ? layout.content_height : layout.height - layout.scrollbar_height);
 
-        Verse.Widgets.BeginScrollView(rect, ref state.pos, viewRect);
+        Widgets.BeginScrollView(rect, ref state.pos, viewRect);
         state.VisibleRect = new Rect(state.pos.x, state.pos.y, rect.width - layout.scrollbar_width,
             rect.height - layout.scrollbar_height);
         return state;

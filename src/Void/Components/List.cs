@@ -98,7 +98,7 @@ public static partial class Components
                     for (var i = first; i <= last; i++)
                     {
                         var item = items[i];
-                        content.Div(row => drawItem(row, item), draw: rowDraw?.Invoke(item, i),
+                        content.Div(row => drawItem(row, item), rowDraw?.Invoke(item, i),
                             style: i == first ? firstRowStyle : rowStyle, id: itemKey?.Invoke(item) ?? $"i{i}");
                     }
                 }, style: ListContentStyles.Get((contentHeight, gapY)));

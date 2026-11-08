@@ -11,9 +11,9 @@ namespace Void.Native;
 internal sealed class FrameBuffer
 {
     private const int InitialCapacity = 64;
+    public LeafContext?[] Contexts = new LeafContext?[InitialCapacity];
 
     public int Count;
-    public LeafContext?[] Contexts = new LeafContext?[InitialCapacity];
     public Action<Rect>?[] Draws = new Action<Rect>?[InitialCapacity];
     public NodeOut[] Layouts = new NodeOut[InitialCapacity];
     public NodeRecord[] Records = new NodeRecord[InitialCapacity];

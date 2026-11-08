@@ -1,14 +1,13 @@
 using Providence.Components;
 using RimWorld;
 using RimWorld.Planet;
-using UnityEngine;
 using Verse;
 using Void;
-using Void.Components;
 
 namespace Providence;
 
-public abstract class SectionWorker_Links<T, K>(string header) : SectionWorker<T>(header, SectionCategory.Links) where T : class where K : class
+public abstract class SectionWorker_Links<T, K>(string header)
+    : SectionWorker<T>(header, SectionCategory.Links) where T : class where K : class
 {
     protected abstract IEnumerable<K> GetLinks(T t);
 
@@ -17,48 +16,85 @@ public abstract class SectionWorker_Links<T, K>(string header) : SectionWorker<T
         b.Div(b2 =>
         {
             foreach (var k in GetLinks(t)) b2.Hyperlink(k, _ => ctx.Navigate(k));
-        }, style: Void.Styles.Column());
+        }, style: Styles.Column());
     }
 }
-class GameSection_Maps() : SectionWorker_Links<Game, Map>("Maps")
+
+internal class GameSection_Maps() : SectionWorker_Links<Game, Map>("Maps")
 {
-    protected override IEnumerable<Map> GetLinks(Game g) => g.Maps;
+    protected override IEnumerable<Map> GetLinks(Game g)
+    {
+        return g.Maps;
+    }
 }
 
-class GameSection_Worlds() : SectionWorker_Links<Game, World>("Worlds")
+internal class GameSection_Worlds() : SectionWorker_Links<Game, World>("Worlds")
 {
-    protected override IEnumerable<World> GetLinks(Game g) => [g.World];
+    protected override IEnumerable<World> GetLinks(Game g)
+    {
+        return [g.World];
+    }
 }
 
-class MapSection_Pawns() : SectionWorker_Links<Map, Pawn>("Pawns")
+internal class MapSection_Pawns() : SectionWorker_Links<Map, Pawn>("Pawns")
 {
-    protected override IEnumerable<Pawn> GetLinks(Map m) => m.mapPawns.AllHumanlike;
+    protected override IEnumerable<Pawn> GetLinks(Map m)
+    {
+        return m.mapPawns.AllHumanlike;
+    }
 }
 
-class WorldSection_Pawns() : SectionWorker_Links<World, Pawn>("World pawns")
+internal class WorldSection_Pawns() : SectionWorker_Links<World, Pawn>("World pawns")
 {
-    protected override IEnumerable<Pawn> GetLinks(World w) => w.worldPawns.AllPawnsAliveOrDead;
+    protected override IEnumerable<Pawn> GetLinks(World w)
+    {
+        return w.worldPawns.AllPawnsAliveOrDead;
+    }
 }
 
-class WorldSection_Factions() : SectionWorker_Links<World, Faction>("Factions")
+internal class WorldSection_Factions() : SectionWorker_Links<World, Faction>("Factions")
 {
-    protected override IEnumerable<Faction> GetLinks(World w) => w.factionManager.AllFactions;
+    protected override IEnumerable<Faction> GetLinks(World w)
+    {
+        return w.factionManager.AllFactions;
+    }
 }
 
-class PawnSection_Inventory() : SectionWorker_Links<Pawn, Thing>("Inventory")
+internal class PawnSection_Inventory() : SectionWorker_Links<Pawn, Thing>("Inventory")
 {
-    public override bool ShowFor(object obj) => obj is Pawn p && p.kindDef.RaceProps.Humanlike;
-    protected override IEnumerable<Thing> GetLinks(Pawn p) => p.inventory?.innerContainer ?? [];
+    public override bool ShowFor(object obj)
+    {
+        return obj is Pawn p && p.kindDef.RaceProps.Humanlike;
+    }
+
+    protected override IEnumerable<Thing> GetLinks(Pawn p)
+    {
+        return p.inventory?.innerContainer ?? [];
+    }
 }
 
-class PawnSection_Equipment() : SectionWorker_Links<Pawn, Thing>("Equipment")
+internal class PawnSection_Equipment() : SectionWorker_Links<Pawn, Thing>("Equipment")
 {
-    public override bool ShowFor(object obj) => obj is Pawn p && p.kindDef.RaceProps.Humanlike;
-    protected override IEnumerable<Thing> GetLinks(Pawn p) => p.equipment?.AllEquipmentListForReading ?? [];
+    public override bool ShowFor(object obj)
+    {
+        return obj is Pawn p && p.kindDef.RaceProps.Humanlike;
+    }
+
+    protected override IEnumerable<Thing> GetLinks(Pawn p)
+    {
+        return p.equipment?.AllEquipmentListForReading ?? [];
+    }
 }
 
-class PawnSection_Apparel() : SectionWorker_Links<Pawn, Thing>("Apparel")
+internal class PawnSection_Apparel() : SectionWorker_Links<Pawn, Thing>("Apparel")
 {
-    public override bool ShowFor(object obj) => obj is Pawn p && p.kindDef.RaceProps.Humanlike;
-    protected override IEnumerable<Thing> GetLinks(Pawn p) => p.apparel?.WornApparel ?? [];
+    public override bool ShowFor(object obj)
+    {
+        return obj is Pawn p && p.kindDef.RaceProps.Humanlike;
+    }
+
+    protected override IEnumerable<Thing> GetLinks(Pawn p)
+    {
+        return p.apparel?.WornApparel ?? [];
+    }
 }

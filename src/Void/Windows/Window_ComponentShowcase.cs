@@ -1,10 +1,8 @@
 using System.Text.RegularExpressions;
 using LudeonTK;
-using RimWorld;
 using UnityEngine;
 using Verse;
 using Void.Components;
-using Void.Native;
 using static Void.Components.Components;
 using static Void.Styles;
 
@@ -13,21 +11,11 @@ namespace Void.Windows;
 /// <summary>
 ///     One tab per component, each showing its variants and states side by side.
 /// </summary>
-class Window_ComponentShowcase : Window
+internal class Window_ComponentShowcase : Window
 {
-    private enum Tab
-    {
-        Text,
-        Button,
-        Icon,
-        Input,
-        InputNumber,
-        Collapsible,
-        List,
-        Table
-    }
-
-    private sealed record Person(string Name, int Age, string Job);
+    private const string Paragraph =
+        "The quick brown fox jumps over the lazy dog while a second, much longer sentence keeps going so that the " +
+        "paragraph wraps onto several lines whenever the container is narrow.";
 
     // Shared by every section, so these stay shared instances. The styles used once are written inline.
     private static readonly Style RowStyle = Box().Flex().FlexWrap().ItemsCenter().Gap(GenUI.GapSmall);
@@ -48,20 +36,18 @@ class Window_ComponentShowcase : Window
     private static readonly Style WideInputStyle = Box().Width(320f);
     private static readonly Style ListBoxStyle = Box().Width(320f);
 
-    private const string Paragraph =
-        "The quick brown fox jumps over the lazy dog while a second, much longer sentence keeps going so that the " +
-        "paragraph wraps onto several lines whenever the container is narrow.";
-
     private static readonly TableColumn<Person>[] Columns =
     [
         TableColumn<Person>.Text("Name", p => p.Name, TableColumnWidth.Fill(2f)),
-        new TableColumn<Person>("Age", (cell, p) => cell.Text(p.Age.ToString(), NoWrapStyle))
+        new("Age", (cell, p) => cell.Text(p.Age.ToString(), NoWrapStyle))
         {
             Width = TableColumnWidth.Fixed(60f),
             Sort = TableColumn<Person>.By(p => p.Age)
         },
         TableColumn<Person>.Text("Job", p => p.Job)
     ];
+
+    private static readonly Regex DigitsOnly = new(@"^\d*$");
 
     private readonly List<string> _listItems = Enumerable.Range(1, 200).Select(i => $"Item {i}").ToList();
 
@@ -78,20 +64,20 @@ class Window_ComponentShowcase : Window
     private int _clicks;
     private bool _collapseA = true;
     private bool _collapseB;
-    private string _event = "nothing yet";
-    private int _negative = -3;
-    private int _number = 5;
-    private int _numberLarge = 42;
-    private int _numberSmall = 7;
-    private int _numberFrozen = 10;
-    private int _lastPicked = -1;
-    private string _limited = "max 8";
     private string _digits = "12345";
-    private string _plain = "Some text";
+    private string _event = "nothing yet";
     private string _ghost = "Ghost input";
     private string _large = "Large";
-    private string _small = "Small";
+    private int _lastPicked = -1;
+    private string _limited = "max 8";
+    private int _negative = -3;
+    private int _number = 5;
+    private int _numberFrozen = 10;
+    private int _numberLarge = 42;
+    private int _numberSmall = 7;
+    private string _plain = "Some text";
     private Person? _selected;
+    private string _small = "Small";
     private List<Person> _sorted;
     private TableSorting? _sorting;
     private Tab _tab = Tab.Text;
@@ -134,20 +120,20 @@ class Window_ComponentShowcase : Window
 
             // A fresh id per tab, so one tab's nodes and state never leak into another's.
             b.Div(page =>
-            {
-                switch (_tab)
                 {
-                    case Tab.Text: TextTab(page); break;
-                    case Tab.Button: ButtonTab(page); break;
-                    case Tab.Icon: IconTab(page); break;
-                    case Tab.Input: InputTab(page); break;
-                    case Tab.InputNumber: InputNumberTab(page); break;
-                    case Tab.Collapsible: CollapsibleTab(page); break;
-                    case Tab.List: ListTab(page); break;
-                    case Tab.Table: TableTab(page); break;
-                }
-            }, style: Column(GenUI.GapSmall).Flex1().MinHeight(0f).OverflowYScroll().PadY(GenUI.GapTiny)
-                .PadX(GenUI.GapSmall), id: $"page{_tab}");
+                    switch (_tab)
+                    {
+                        case Tab.Text: TextTab(page); break;
+                        case Tab.Button: ButtonTab(page); break;
+                        case Tab.Icon: IconTab(page); break;
+                        case Tab.Input: InputTab(page); break;
+                        case Tab.InputNumber: InputNumberTab(page); break;
+                        case Tab.Collapsible: CollapsibleTab(page); break;
+                        case Tab.List: ListTab(page); break;
+                        case Tab.Table: TableTab(page); break;
+                    }
+                }, style: Column(GenUI.GapSmall).Flex1().MinHeight(0f).OverflowYScroll().PadY(GenUI.GapTiny)
+                    .PadX(GenUI.GapSmall), id: $"page{_tab}");
         }, Column(GenUI.GapSmall).SizeFull());
 
         _tree.Draw(inRect);
@@ -215,14 +201,16 @@ class Window_ComponentShowcase : Window
             r.Button("With icon", icon, onClick: _ => Click("With icon"));
             r.Button(icon: icon, onClick: _ => Click("Icon only"));
             r.Button(icon: icon, variant: ComponentVariant.Ghost, onClick: _ => Click("Ghost icon only"));
-            r.Button("Tinted", icon, new Color(0.5f, 0.85f, 0.5f), onClick: _ => Click("Tinted"));
+            r.Button("Tinted", icon, new Color(0.5f, 0.85f, 0.5f), _ => Click("Tinted"));
         });
         Section(page, "Disabled", "No hover state, and the click is ignored.", r =>
         {
             r.Button("Disabled", disabled: true, onClick: _ => Click("Disabled"));
-            r.Button("Disabled ghost", variant: ComponentVariant.Ghost, disabled: true, onClick: _ => Click("Disabled"));
+            r.Button("Disabled ghost", variant: ComponentVariant.Ghost, disabled: true,
+                onClick: _ => Click("Disabled"));
         });
-        Section(page, "Block", "Fills the width of its parent.", r => r.Button("Block", block: true, onClick: _ => Click("Block")));
+        Section(page, "Block", "Fills the width of its parent.",
+            r => r.Button("Block", block: true, onClick: _ => Click("Block")));
         page.Text($"Last click: {_event}   total clicks: {_clicks}", HintStyle);
     }
 
@@ -265,8 +253,6 @@ class Window_ComponentShowcase : Window
         Section(page, "Style", "A wider field through Style.width.", r =>
             r.Input(_plain, v => _plain = v, style: WideInputStyle, id: "wide"));
     }
-
-    private static readonly Regex DigitsOnly = new(@"^\d*$");
 
     private void InputNumberTab(UIBranch page)
     {
@@ -340,7 +326,7 @@ class Window_ComponentShowcase : Window
         Section(page, "Empty", "", r => r.List(Array.Empty<string>(), (row, item) => row.Text(item), id: "empty"));
         Section(page, "Row background", "rowDraw paints zebra stripes behind the rows.", r =>
             r.List(_listItems.Take(6).ToList(), (row, item) => row.Text(item, ItemTextStyle), 24f, 6,
-                item => item, rowDraw: (_, i) => i % 2 == 1 ? Verse.Widgets.DrawLightHighlight : null,
+                item => item, rowDraw: (_, i) => i % 2 == 1 ? Widgets.DrawLightHighlight : null,
                 style: ListBoxStyle, id: "zebra"));
     }
 
@@ -372,4 +358,18 @@ class Window_ComponentShowcase : Window
         base.PostClose();
         _tree.Dispose();
     }
+
+    private enum Tab
+    {
+        Text,
+        Button,
+        Icon,
+        Input,
+        InputNumber,
+        Collapsible,
+        List,
+        Table
+    }
+
+    private sealed record Person(string Name, int Age, string Job);
 }

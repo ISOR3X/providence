@@ -2,68 +2,11 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using UnityEngine;
 using Verse;
-using Void.Native;
 
 namespace Void.Components;
 
 public static partial class Components
 {
-    /// <summary>
-    ///     Text buffer for numeric inputs. This allows us to type "5000" for it to be later clamped to 50 on blur.
-    /// </summary>
-    private sealed class InputNumberState
-    {
-        public string Buffer = "";
-
-        /// <summary>
-        ///     The value the buffer was last synced to. Only when the caller's value differs from this did it change
-        ///     from outside; a buffer that differs from the value is just being typed in, until it is committed.
-        /// </summary>
-        public int Seen;
-
-        public HoldRepeat Up;
-        public HoldRepeat Down;
-    }
-
-    /// <summary>
-    ///     Hold-repeat timing for a button: fires after an initial delay while held, then at a fixed interval.
-    /// </summary>
-    private struct HoldRepeat
-    {
-        private const float InitialDelay = 0.4f;
-        private const float Interval = 0.07f;
-
-        private float _heldSince;
-        private float _lastRepeat;
-
-        /// <summary>
-        ///     True once a repeat fired during the current hold, so the release must not also count as a click.
-        /// </summary>
-        public bool Repeated;
-
-        public bool Tick(bool held)
-        {
-            if (!held)
-            {
-                _heldSince = 0f;
-                return false;
-            }
-
-            var now = Time.realtimeSinceStartup;
-            if (_heldSince == 0f)
-            {
-                _heldSince = _lastRepeat = now;
-                Repeated = false;
-                return false;
-            }
-
-            if (now - _heldSince < InitialDelay || now - _lastRepeat < Interval) return false;
-            _lastRepeat = now;
-            Repeated = true;
-            return true;
-        }
-    }
-
     /// <summary>
     ///     A text button that fires on click and repeats while held.
     /// </summary>
@@ -209,6 +152,62 @@ public static partial class Components
                 // which is the correct outcome for a rejected commit.
                 onChange(clamped);
             }
+        }
+    }
+
+    /// <summary>
+    ///     Text buffer for numeric inputs. This allows us to type "5000" for it to be later clamped to 50 on blur.
+    /// </summary>
+    private sealed class InputNumberState
+    {
+        public string Buffer = "";
+        public HoldRepeat Down;
+
+        /// <summary>
+        ///     The value the buffer was last synced to. Only when the caller's value differs from this did it change
+        ///     from outside; a buffer that differs from the value is just being typed in, until it is committed.
+        /// </summary>
+        public int Seen;
+
+        public HoldRepeat Up;
+    }
+
+    /// <summary>
+    ///     Hold-repeat timing for a button: fires after an initial delay while held, then at a fixed interval.
+    /// </summary>
+    private struct HoldRepeat
+    {
+        private const float InitialDelay = 0.4f;
+        private const float Interval = 0.07f;
+
+        private float _heldSince;
+        private float _lastRepeat;
+
+        /// <summary>
+        ///     True once a repeat fired during the current hold, so the release must not also count as a click.
+        /// </summary>
+        public bool Repeated;
+
+        public bool Tick(bool held)
+        {
+            if (!held)
+            {
+                _heldSince = 0f;
+                return false;
+            }
+
+            var now = Time.realtimeSinceStartup;
+            if (_heldSince == 0f)
+            {
+                _heldSince = _lastRepeat = now;
+                Repeated = false;
+                return false;
+            }
+
+            if (now - _heldSince < InitialDelay || now - _lastRepeat < Interval) return false;
+            _lastRepeat = now;
+            Repeated = true;
+            return true;
         }
     }
 }

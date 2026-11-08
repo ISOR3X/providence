@@ -27,6 +27,10 @@ public static partial class Components
     /// </summary>
     private static readonly Dictionary<GameFont, GUIStyle> PlaceholderStyles = [];
 
+    private static readonly StyleCache<ComponentSize> InputStyles = new(size =>
+        Box().Width(DefaultInputWidth).Height(size == ComponentSize.Small ? 20f : UIUtility.ButtonHeight).Shrink(0f)
+            .Font(InputMetrics(size)));
+
     private static GUIStyle ResolvePlaceholderStyle()
     {
         var font = Verse.Text.Font;
@@ -39,10 +43,6 @@ public static partial class Components
         style.border = new RectOffset(0, 0, 0, 0);
         return PlaceholderStyles[font] = style;
     }
-
-    private static readonly StyleCache<ComponentSize> InputStyles = new(size =>
-        Box().Width(DefaultInputWidth).Height(size == ComponentSize.Small ? 20f : UIUtility.ButtonHeight).Shrink(0f)
-            .Font(InputMetrics(size)));
 
     /// <summary>
     ///     Makes a disabled field use up a control id like an enabled one does. IMGUI hands them out in call order and
@@ -99,10 +99,10 @@ public static partial class Components
         if (LockedTextFields.TryGetValue(font, out var locked)) return locked;
         locked = new GUIStyle(Verse.Text.CurTextFieldStyle);
         locked.focused = new GUIStyleState
-        { background = locked.normal.background, textColor = locked.normal.textColor };
+            { background = locked.normal.background, textColor = locked.normal.textColor };
         locked.hover = new GUIStyleState { background = locked.normal.background, textColor = locked.normal.textColor };
         locked.active = new GUIStyleState
-        { background = locked.normal.background, textColor = locked.normal.textColor };
+            { background = locked.normal.background, textColor = locked.normal.textColor };
         return LockedTextFields[font] = locked;
     }
 

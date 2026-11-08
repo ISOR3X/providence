@@ -4,7 +4,6 @@ using UnityEngine;
 using Verse;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
 
 namespace Void.Windows;
@@ -43,26 +42,26 @@ public class Window_Dev : Window
     private readonly List<DevRow> _rows = [];
 
     private readonly UITree _tree = new();
+    private float _buildKb;
+    private float _buildMs;
 
     private int _callbacksPerFrame;
     private bool _churn;
     private int _cols = 5;
+    private float _drawMs;
+    private int _gcAtReset;
     private ulong _lastCallbacks;
     private string _lastClicked = "nothing yet";
-    private float _drawMs;
-    private float _buildMs;
-    private float _buildKb;
-    private float _worstBuildMs;
-    private int _gcAtReset;
-    private bool _resetBuildStats = true;
-    private StyleMode _styleMode = StyleMode.Shared;
     private int _nextRowId;
+    private bool _resetBuildStats = true;
     private bool _resizeAnimation;
     private int _rowCount = 30;
-    private int _statsFrame = -1;
     private bool _stableIds = true;
+    private int _statsFrame = -1;
+    private StyleMode _styleMode = StyleMode.Shared;
     private string _text = "Type here: this text is measured again with every keystroke.";
     private int _typedNumber = 5;
+    private float _worstBuildMs;
     private int _wrapWidth = 360;
 
     public Window_Dev()
@@ -172,16 +171,16 @@ public class Window_Dev : Window
 
     private void DrawStats(Rect r)
     {
-        Verse.Widgets.DrawBoxSolid(r, new Color(0f, 0f, 0f, 0.35f));
+        Widgets.DrawBoxSolid(r, new Color(0f, 0f, 0f, 0.35f));
         using (new TextBlock(GameFont.Tiny, TextAnchor.UpperLeft, false))
         {
             var inner = r.ContractedBy(4f);
-            Verse.Widgets.Label(inner,
+            Widgets.Label(inner,
                 $"nodes {_tree.NodeCount}   laid out last frame: {(_tree.LastFrameLaidOut ? "yes" : "no")}   " +
                 $"measure callbacks last frame: {_callbacksPerFrame}   cache entries: {NativeMethods.void_measure_cache_len()}");
-            Verse.Widgets.Label(inner with { y = inner.y + 18f },
+            Widgets.Label(inner with { y = inner.y + 18f },
                 $"build {_buildMs:F2} ms   draw (incl. native frame) {_drawMs:F2} ms   (averaged over paints)");
-            Verse.Widgets.Label(inner with { y = inner.y + 36f },
+            Widgets.Label(inner with { y = inner.y + 36f },
                 $"styles: {_styleMode}   build allocs {_buildKb:F1} KB/frame   worst build {_worstBuildMs:F2} ms   " +
                 $"gen0 GCs since reset: {GC.CollectionCount(0) - _gcAtReset}   native styles: {StyleRegistry.Count}");
         }
@@ -211,15 +210,23 @@ public class Window_Dev : Window
         {
             c.Div(s =>
             {
-                s.Text("Open a row, change its number, then remove another one. With stable ids a row keeps its state; " +
-                       "with positional ids the state stays at its position instead.", HintStyle);
+                s.Text(
+                    "Open a row, change its number, then remove another one. With stable ids a row keeps its state; " +
+                    "with positional ids the state stays at its position instead.", HintStyle);
                 s.Div(buttons =>
                 {
                     buttons.Button("Add row", onClick: _ => _rows.Add(new DevRow(_nextRowId++)));
-                    buttons.Button("Remove first", onClick: _ => { if (_rows.Count > 0) _rows.RemoveAt(0); });
-                    buttons.Button("Remove last", onClick: _ => { if (_rows.Count > 0) _rows.RemoveAt(_rows.Count - 1); });
+                    buttons.Button("Remove first", onClick: _ =>
+                    {
+                        if (_rows.Count > 0) _rows.RemoveAt(0);
+                    });
+                    buttons.Button("Remove last", onClick: _ =>
+                    {
+                        if (_rows.Count > 0) _rows.RemoveAt(_rows.Count - 1);
+                    });
                     buttons.Button("Clear", onClick: _ => _rows.Clear());
-                    buttons.Button(_stableIds ? "Ids: stable" : "Ids: positional", onClick: _ => _stableIds = !_stableIds);
+                    buttons.Button(_stableIds ? "Ids: stable" : "Ids: positional",
+                        onClick: _ => _stableIds = !_stableIds);
                 }, style: ButtonRowStyle);
 
                 foreach (var row in _rows)
@@ -246,7 +253,7 @@ public class Window_Dev : Window
                        "the width comes back.", HintStyle);
                 s.InputNumber(_wrapWidth, v => _wrapWidth = v, 100, 700);
                 s.Div(box => box.Text(Paragraph), style: WidthStyles.Get(_wrapWidth),
-                    draw: r => Verse.Widgets.DrawBox(r));
+                    draw: r => Widgets.DrawBox(r));
             }, style: SectionStyle);
         });
     }
@@ -258,7 +265,8 @@ public class Window_Dev : Window
         {
             c.Div(s =>
             {
-                s.Text($"Scroll fast: rows are built and removed as they enter and leave the view. Last clicked: {_lastClicked}",
+                s.Text(
+                    $"Scroll fast: rows are built and removed as they enter and leave the view. Last clicked: {_lastClicked}",
                     HintStyle);
                 s.List(_items, (row, item) =>
                 {
@@ -277,7 +285,8 @@ public class Window_Dev : Window
             c.Div(s =>
             {
                 s.Text("Churn changes one cell on every frame (about 3 callbacks per frame). Resize alternates the " +
-                       "width by a few pixels (layout every frame, callbacks only while the cache is cold).", HintStyle);
+                       "width by a few pixels (layout every frame, callbacks only while the cache is cold).",
+                    HintStyle);
                 s.Div(controls =>
                 {
                     controls.InputNumber(_rowCount, v => _rowCount = v, 1, 300);

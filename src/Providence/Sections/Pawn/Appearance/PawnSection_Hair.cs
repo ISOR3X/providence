@@ -17,18 +17,20 @@ public class PawnSection_Hair() : SectionWorker<Pawn>("Hair", SectionCategory.Ap
     private const int RowsVisible = 10;
     private string _query = "";
 
-    public override bool ShowFor(object obj) =>
-        obj is Pawn { story: not null, style: not null } p && p.kindDef.RaceProps.Humanlike;
+    public override bool ShowFor(object obj)
+    {
+        return obj is Pawn { story: not null, style: not null } p && p.kindDef.RaceProps.Humanlike;
+    }
 
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         b.Div(root =>
         {
             root.Table(DefDatabase<HairDef>.AllDefsListForReading, GetColumns(t), RowHeight, RowsVisible,
-                rowKey: def => def.defName,
-                highlightRow: def => t.story.hairDef == def,
-                onRowClick: def => AppearanceUtility.TrySetHairFor(def, t),
-                onRowHover: (r, def) => UIUtility.DefIconPreview(r, def, t.story.HairColor),
+                def => def.defName,
+                def => t.story.hairDef == def,
+                def => AppearanceUtility.TrySetHairFor(def, t),
+                (r, def) => UIUtility.DefIconPreview(r, def, t.story.HairColor),
                 sortable: true,
                 searchText: def => def.LabelCap,
                 filter: _query, style: Box().Height(RowHeight * RowsVisible));

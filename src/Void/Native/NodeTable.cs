@@ -38,13 +38,13 @@ internal sealed class NodeTable
     /// <summary>How often each parent/sibling key pair was used this frame, to tell repeated siblings apart.</summary>
     private readonly Dictionary<(ulong parent, string sibling), int> _occurrences = [];
 
-    /// <summary>Indexed by key. Slots past <see cref="_used" /> have never been handed out.</summary>
-    private Slot[] _slots = new Slot[64];
-
     private int _build;
 
     /// <summary>How many different keys, other than the root, this build has asked for.</summary>
     private int _seen;
+
+    /// <summary>Indexed by key. Slots past <see cref="_used" /> have never been handed out.</summary>
+    private Slot[] _slots = new Slot[64];
 
     /// <summary>One more than the highest key ever handed out.</summary>
     private int _used = 1;

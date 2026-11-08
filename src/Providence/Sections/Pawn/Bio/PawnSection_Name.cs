@@ -8,7 +8,10 @@ using static Void.Styles;
 
 public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.General)
 {
-    public override bool ShowFor(object obj) => obj is Pawn { Faction: not null, Name: not null };
+    public override bool ShowFor(object obj)
+    {
+        return obj is Pawn { Faction: not null, Name: not null };
+    }
 
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
@@ -17,28 +20,39 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
             switch (t.Name)
             {
                 case NameTriple triple:
-                    {
-                        b2.LabeledWidget("First", b3 => b3.Input(triple.First, t => SetName(first: t), 12, CharacterCardUtility.ValidNameRegex), onHover: r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"));
-                        b2.LabeledWidget("Nick", b3 => b3.Input(triple.NickSet ? triple.Nick : "", t => SetName(nick: t), 16, CharacterCardUtility.ValidNameRegex, placeholder: triple.Nick), onHover: r => TooltipHandler.TipRegionByKey(r, "ShortIdentifierDesc"));
-                        b2.LabeledWidget("Last", b3 => b3.Input(triple.Last, t => SetName(last: t), 12, CharacterCardUtility.ValidNameRegex), onHover: r => TooltipHandler.TipRegionByKey(r, "LastNameDesc"));
-                        break;
-                    }
+                {
+                    b2.LabeledWidget("First",
+                        b3 => b3.Input(triple.First, t => SetName(t), 12, CharacterCardUtility.ValidNameRegex),
+                        r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"));
+                    b2.LabeledWidget("Nick",
+                        b3 => b3.Input(triple.NickSet ? triple.Nick : "", t => SetName(nick: t), 16,
+                            CharacterCardUtility.ValidNameRegex, placeholder: triple.Nick),
+                        r => TooltipHandler.TipRegionByKey(r, "ShortIdentifierDesc"));
+                    b2.LabeledWidget("Last",
+                        b3 => b3.Input(triple.Last, t => SetName(last: t), 12, CharacterCardUtility.ValidNameRegex),
+                        r => TooltipHandler.TipRegionByKey(r, "LastNameDesc"));
+                    break;
+                }
                 case NameSingle single:
-                    b2.LabeledWidget("First", b3 => b3.Input(single.Name, txt => t.Name = new NameSingle(txt), 12, CharacterCardUtility.ValidNameRegex), onHover: r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"));
+                    b2.LabeledWidget("First",
+                        b3 => b3.Input(single.Name, txt => t.Name = new NameSingle(txt), 12,
+                            CharacterCardUtility.ValidNameRegex),
+                        r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"));
                     break;
                 default:
                     b2.Text(t.Name.ToStringFull);
                     break;
             }
 
-            if (t.story is { } story) b2.LabeledWidget("Title", b3 => b3.Input(story.title ?? "", txt => story.Title = txt, 16, placeholder: story.TitleCap, style: Box().Width(128f + 32f)));
+            if (t.story is { } story)
+                b2.LabeledWidget("Title",
+                    b3 => b3.Input(story.title ?? "", txt => story.Title = txt, 16, placeholder: story.TitleCap,
+                        style: Box().Width(128f + 32f)));
 
 
-            b2.Button("Name generator", variant: ComponentVariant.Soft, size: ComponentSize.Small, onClick: r =>
-            {
-                Find.WindowStack.Add(new Window_NameGenerator(t, ctx.Window));
-            }, style: Box().SelfStart().MarginTop(GenUI.GapSmall));
-
+            b2.Button("Name generator", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                onClick: r => { Find.WindowStack.Add(new Window_NameGenerator(t, ctx.Window)); },
+                style: Box().SelfStart().MarginTop(GenUI.GapSmall));
         }, style: Column(GenUI.GapTiny));
 
         return;

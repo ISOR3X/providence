@@ -19,7 +19,11 @@ public static unsafe partial class NativeMethods
         var length = void_last_error(null, 0);
         if (length == 0) return "";
         var buffer = new byte[length];
-        fixed (byte* p = buffer) void_last_error(p, length);
+        fixed (byte* p = buffer)
+        {
+            void_last_error(p, length);
+        }
+
         return Encoding.UTF8.GetString(buffer);
     }
 

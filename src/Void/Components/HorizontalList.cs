@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
-using Verse;
 using static Void.Styles;
 
 namespace Void.Components;
@@ -15,61 +14,6 @@ public static partial class Components
 
     private static readonly StyleCache<float> HorizontalListViewportStyles = new(width =>
         Box().HeightFull().Width(width).Shrink(0f).OverflowYHidden().OverflowXScroll());
-
-    /// <summary>
-    ///     Lets whoever owns a <see cref="HorizontalList{T}" /> move it by items. The list fills it in as it builds, so it
-    ///     describes the previous frame's layout, and does nothing until the list has been drawn once.
-    /// </summary>
-    public sealed class HorizontalListHandle
-    {
-        internal ScrollState? Scroll;
-        internal float Step;
-        internal float MaxScroll;
-        internal float ItemWidth;
-        internal float View;
-
-        /// <summary>
-        ///     Whatever the owner wants to remember between frames; the carousel keeps the index it last scrolled to here.
-        /// </summary>
-        public int? LastRevealed;
-
-        /// <summary>
-        ///     Whether the list has been drawn yet, so it can be scrolled.
-        /// </summary>
-        public bool IsReady => Scroll != null && Step > 0f;
-
-        /// <summary>
-        ///     Scrolls the least amount that brings item <paramref name="index" /> fully into view. Returns false if
-        ///     the list cannot be scrolled yet.
-        /// </summary>
-        public bool ScrollIntoView(int index)
-        {
-            if (Scroll is not { } s || Step <= 0f) return false;
-
-            var start = index * Step;
-            var end = start + ItemWidth;
-            var x = s.pos.x;
-            if (start < x) x = start;
-            else if (end > x + View) x = end - View;
-
-            s.pos.x = Mathf.Clamp(x, 0f, Mathf.Max(0f, MaxScroll));
-            return true;
-        }
-
-        public bool CanScrollBack => Scroll is { } s && s.pos.x > 0.5f;
-
-        public bool CanScrollForward => Scroll is { } s && s.pos.x < MaxScroll - 0.5f;
-
-        /// <summary>
-        ///     Scrolls by <paramref name="items" /> items (negative goes back), landing on an item boundary.
-        /// </summary>
-        public void ScrollBy(int items)
-        {
-            if (Scroll is not { } s || Step <= 0f) return;
-            var target = (Mathf.Round(s.pos.x / Step) + items) * Step;
-            s.pos.x = Mathf.Clamp(target, 0f, Mathf.Max(0f, MaxScroll));
-        }
-    }
 
     extension(UIBranch branch)
     {
@@ -155,11 +99,67 @@ public static partial class Components
                     for (var i = first; i <= last; i++)
                     {
                         var item = items[i];
-                        content.Div(cell => drawItem(cell, item), draw: itemDraw?.Invoke(item, i),
+                        content.Div(cell => drawItem(cell, item), itemDraw?.Invoke(item, i),
                             style: i == first ? firstItemStyle : itemStyle, id: itemKey?.Invoke(item) ?? $"i{i}");
                     }
                 }, style: HorizontalListContentStyles.Get((contentWidth, gapX)));
             }, style: (style ?? new Style()).Merge(HorizontalListViewportStyles.Get(viewportWidth)), id: key);
+        }
+    }
+
+    /// <summary>
+    ///     Lets whoever owns a <see cref="HorizontalList{T}" /> move it by items. The list fills it in as it builds, so it
+    ///     describes the previous frame's layout, and does nothing until the list has been drawn once.
+    /// </summary>
+    public sealed class HorizontalListHandle
+    {
+        internal float ItemWidth;
+
+        /// <summary>
+        ///     Whatever the owner wants to remember between frames; the carousel keeps the index it last scrolled to here.
+        /// </summary>
+        public int? LastRevealed;
+
+        internal float MaxScroll;
+        internal ScrollState? Scroll;
+        internal float Step;
+        internal float View;
+
+        /// <summary>
+        ///     Whether the list has been drawn yet, so it can be scrolled.
+        /// </summary>
+        public bool IsReady => Scroll != null && Step > 0f;
+
+        public bool CanScrollBack => Scroll is { } s && s.pos.x > 0.5f;
+
+        public bool CanScrollForward => Scroll is { } s && s.pos.x < MaxScroll - 0.5f;
+
+        /// <summary>
+        ///     Scrolls the least amount that brings item <paramref name="index" /> fully into view. Returns false if
+        ///     the list cannot be scrolled yet.
+        /// </summary>
+        public bool ScrollIntoView(int index)
+        {
+            if (Scroll is not { } s || Step <= 0f) return false;
+
+            var start = index * Step;
+            var end = start + ItemWidth;
+            var x = s.pos.x;
+            if (start < x) x = start;
+            else if (end > x + View) x = end - View;
+
+            s.pos.x = Mathf.Clamp(x, 0f, Mathf.Max(0f, MaxScroll));
+            return true;
+        }
+
+        /// <summary>
+        ///     Scrolls by <paramref name="items" /> items (negative goes back), landing on an item boundary.
+        /// </summary>
+        public void ScrollBy(int items)
+        {
+            if (Scroll is not { } s || Step <= 0f) return;
+            var target = (Mathf.Round(s.pos.x / Step) + items) * Step;
+            s.pos.x = Mathf.Clamp(target, 0f, Mathf.Max(0f, MaxScroll));
         }
     }
 }

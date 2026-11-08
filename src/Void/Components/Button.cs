@@ -9,7 +9,6 @@ namespace Void.Components;
 
 public static partial class Components
 {
-
     // Cache base styles to that they are not created newly on every button call.
     // Note that these return mutable values and should therefore not be modified.
     private static readonly StyleCache<(ComponentSize size, bool block, bool iconOnly)> ButtonStyles = new(k =>
@@ -40,33 +39,10 @@ public static partial class Components
         if (hovered)
         {
             atlas = Widgets.ButtonBGAtlasMouseover;
-            if (UnityEngine.Input.GetMouseButton(0)) atlas = Verse.Widgets.ButtonBGAtlasClick;
+            if (UnityEngine.Input.GetMouseButton(0)) atlas = Widgets.ButtonBGAtlasClick;
         }
 
         Widgets.DrawAtlas(rect, atlas);
-    }
-
-    /// <summary>
-    ///     Fixed sizing for one <see cref="ComponentSize" /> of button.
-    ///     This ensures consistent styling.
-    /// </summary>
-    private readonly record struct ButtonMetrics(
-        float Padding,
-        float Height,
-        float IconGap,
-        GameFont Font)
-    {
-        public static ButtonMetrics For(ComponentSize size)
-        {
-            return size switch
-            {
-                ComponentSize.Small => new ButtonMetrics(12f, 20f, 4f, GameFont.Tiny),
-                ComponentSize.Default => new ButtonMetrics(GenUI.GapLabel, UIUtility.ButtonHeight, 6f,
-                    GameFont.Small),
-                ComponentSize.Large => new ButtonMetrics(52f, Widgets.BackButtonHeight, 6f, GameFont.Small),
-                _ => throw new ArgumentOutOfRangeException(nameof(size), size, null)
-            };
-        }
     }
 
     extension(UIBranch branch)
@@ -108,6 +84,29 @@ public static partial class Components
                 if (label != null)
                     b.Text(label, ButtonLabelStyles.Get((size, textColor)));
             }, style: mergedStyle, id: key);
+        }
+    }
+
+    /// <summary>
+    ///     Fixed sizing for one <see cref="ComponentSize" /> of button.
+    ///     This ensures consistent styling.
+    /// </summary>
+    private readonly record struct ButtonMetrics(
+        float Padding,
+        float Height,
+        float IconGap,
+        GameFont Font)
+    {
+        public static ButtonMetrics For(ComponentSize size)
+        {
+            return size switch
+            {
+                ComponentSize.Small => new ButtonMetrics(12f, 20f, 4f, GameFont.Tiny),
+                ComponentSize.Default => new ButtonMetrics(GenUI.GapLabel, UIUtility.ButtonHeight, 6f,
+                    GameFont.Small),
+                ComponentSize.Large => new ButtonMetrics(52f, Widgets.BackButtonHeight, 6f, GameFont.Small),
+                _ => throw new ArgumentOutOfRangeException(nameof(size), size, null)
+            };
         }
     }
 }

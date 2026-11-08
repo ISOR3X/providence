@@ -78,7 +78,7 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
     {
         var selected = category != null ? !_disabledOptions.Contains(category) : !_noneDisabled;
         var previous = selected;
-        Verse.Widgets.CheckboxLabeled(rect, category != null ? _searchProjection(category) : "None", ref selected);
+        Widgets.CheckboxLabeled(rect, category != null ? _searchProjection(category) : "None", ref selected);
 
         if (previous == selected) return;
         if (category == null)

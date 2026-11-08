@@ -7,7 +7,8 @@ namespace Void.Native;
 /// <summary>
 ///     Measures the content of leaves for the native side. Nodes carry a hash of their <see cref="LeafContext" />
 ///     (<see cref="LeafContext.MeasureHash" />), and the native side caches sizes per hash, only calling
-///     <see cref="Measure(uint, MeasureMode, float, MeasureSize*)" /> for a mode and width it has not seen for that content.
+///     <see cref="Measure(uint, MeasureMode, float, MeasureSize*)" /> for a mode and width it has not seen for that
+///     content.
 ///     Nothing is registered or released: the callback finds the content by the index of the record in the frame that
 ///     is being laid out.
 /// </summary>
@@ -53,7 +54,7 @@ internal static unsafe class Measurer
     }
 
     /// <summary>
-    /// Measuring logic. Based on LeafContext and other parameters, return the size needed to display the context.
+    ///     Measuring logic. Based on LeafContext and other parameters, return the size needed to display the context.
     /// </summary>
     private static Vector2 Measure(LeafContext context, MeasureMode mode, float width)
     {
@@ -73,15 +74,15 @@ internal static unsafe class Measurer
                 case MeasureMode.Exact:
                     return new Vector2(width, Text.CalcHeight(text, width));
                 case MeasureMode.FitContent:
-                    {
-                        var w = Mathf.Min(width, size.x);
-                        return new Vector2(w, Text.CalcHeight(text, w));
-                    }
+                {
+                    var w = Mathf.Min(width, size.x);
+                    return new Vector2(w, Text.CalcHeight(text, w));
+                }
                 case MeasureMode.MinContent:
-                    {
-                        var w = text.Split(' ').Select(word => Text.CalcSize(word).x).Prepend(0f).Max();
-                        return new Vector2(w, Text.CalcHeight(text, w));
-                    }
+                {
+                    var w = text.Split(' ').Select(word => Text.CalcSize(word).x).Prepend(0f).Max();
+                    return new Vector2(w, Text.CalcHeight(text, w));
+                }
                 default:
                     return size;
             }

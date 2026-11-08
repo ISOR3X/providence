@@ -13,12 +13,35 @@ public partial struct TaffyDimension : IEquatable<TaffyDimension>
 
     public TaffyUnit Unit => (TaffyUnit)unit;
 
-    public bool Equals(TaffyDimension other) => value.Equals(other.value) && unit == other.unit;
-    public override bool Equals(object? obj) => obj is TaffyDimension other && Equals(other);
-    public override int GetHashCode() => HashCode.Combine(value, unit);
-    public static bool operator ==(TaffyDimension a, TaffyDimension b) => a.Equals(b);
-    public static bool operator !=(TaffyDimension a, TaffyDimension b) => !a.Equals(b);
-    public static implicit operator TaffyDimension(float f) => new(f, TaffyUnit.Length);
+    public bool Equals(TaffyDimension other)
+    {
+        return value.Equals(other.value) && unit == other.unit;
+    }
+
+    public override bool Equals(object? obj)
+    {
+        return obj is TaffyDimension other && Equals(other);
+    }
+
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(value, unit);
+    }
+
+    public static bool operator ==(TaffyDimension a, TaffyDimension b)
+    {
+        return a.Equals(b);
+    }
+
+    public static bool operator !=(TaffyDimension a, TaffyDimension b)
+    {
+        return !a.Equals(b);
+    }
+
+    public static implicit operator TaffyDimension(float f)
+    {
+        return new TaffyDimension(f, TaffyUnit.Length);
+    }
 }
 
 public partial struct TaffyTrackSizingFunction : IEquatable<TaffyTrackSizingFunction>
@@ -29,9 +52,20 @@ public partial struct TaffyTrackSizingFunction : IEquatable<TaffyTrackSizingFunc
         this.max = max;
     }
 
-    public bool Equals(TaffyTrackSizingFunction other) => min == other.min && max == other.max;
-    public override bool Equals(object? obj) => obj is TaffyTrackSizingFunction other && Equals(other);
-    public override int GetHashCode() => HashCode.Combine(min, max);
+    public bool Equals(TaffyTrackSizingFunction other)
+    {
+        return min == other.min && max == other.max;
+    }
+
+    public override bool Equals(object? obj)
+    {
+        return obj is TaffyTrackSizingFunction other && Equals(other);
+    }
+
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(min, max);
+    }
 }
 
 public partial struct TaffyGridPlacement
@@ -64,7 +98,10 @@ public partial struct TaffyAxes
     }
 
     /// <summary>The same length on both axes.</summary>
-    public static implicit operator TaffyAxes(float all) => new(all);
+    public static implicit operator TaffyAxes(float all)
+    {
+        return new TaffyAxes(all);
+    }
 }
 
 /// <summary>
@@ -91,32 +128,81 @@ public partial struct TaffyEdges
     }
 
     /// <summary>The same length on every edge.</summary>
-    public static implicit operator TaffyEdges(float all) => new(all);
+    public static implicit operator TaffyEdges(float all)
+    {
+        return new TaffyEdges(all);
+    }
 }
 
 public static class Dimension
 {
-    public static TaffyDimension Px(float value) => new(value, TaffyUnit.Length);
+    public static TaffyDimension Px(float value)
+    {
+        return new TaffyDimension(value, TaffyUnit.Length);
+    }
 
     /// <param name="value">A fraction: 1 is 100%.</param>
-    public static TaffyDimension Percent(float value) => new(value, TaffyUnit.Percent);
+    public static TaffyDimension Percent(float value)
+    {
+        return new TaffyDimension(value, TaffyUnit.Percent);
+    }
 
-    public static TaffyDimension Auto() => new(0f, TaffyUnit.Auto);
-    public static TaffyDimension MinContent() => new(0f, TaffyUnit.MinContent);
-    public static TaffyDimension MaxContent() => new(0f, TaffyUnit.MaxContent);
-    public static TaffyDimension Fr(float value = 1f) => new(value, TaffyUnit.Fr);
+    public static TaffyDimension Auto()
+    {
+        return new TaffyDimension(0f, TaffyUnit.Auto);
+    }
+
+    public static TaffyDimension MinContent()
+    {
+        return new TaffyDimension(0f, TaffyUnit.MinContent);
+    }
+
+    public static TaffyDimension MaxContent()
+    {
+        return new TaffyDimension(0f, TaffyUnit.MaxContent);
+    }
+
+    public static TaffyDimension Fr(float value = 1f)
+    {
+        return new TaffyDimension(value, TaffyUnit.Fr);
+    }
 }
 
 public static class TrackSizingFunction
 {
-    public static TaffyTrackSizingFunction Px(float value) => new(Dimension.Px(value), Dimension.Px(value));
-    public static TaffyTrackSizingFunction Percent(float value) => new(Dimension.Percent(value), Dimension.Percent(value));
+    public static TaffyTrackSizingFunction Px(float value)
+    {
+        return new TaffyTrackSizingFunction(Dimension.Px(value), Dimension.Px(value));
+    }
+
+    public static TaffyTrackSizingFunction Percent(float value)
+    {
+        return new TaffyTrackSizingFunction(Dimension.Percent(value), Dimension.Percent(value));
+    }
 
     /// <summary>A flexible track, <c>minmax(auto, Nfr)</c> as in CSS.</summary>
-    public static TaffyTrackSizingFunction Fr(float value = 1f) => new(Dimension.Auto(), Dimension.Fr(value));
+    public static TaffyTrackSizingFunction Fr(float value = 1f)
+    {
+        return new TaffyTrackSizingFunction(Dimension.Auto(), Dimension.Fr(value));
+    }
 
-    public static TaffyTrackSizingFunction AutoTrack() => new(Dimension.Auto(), Dimension.Auto());
-    public static TaffyTrackSizingFunction MinContent() => new(Dimension.MinContent(), Dimension.MinContent());
-    public static TaffyTrackSizingFunction MaxContent() => new(Dimension.MaxContent(), Dimension.MaxContent());
-    public static TaffyTrackSizingFunction MinMax(TaffyDimension min, TaffyDimension max) => new(min, max);
+    public static TaffyTrackSizingFunction AutoTrack()
+    {
+        return new TaffyTrackSizingFunction(Dimension.Auto(), Dimension.Auto());
+    }
+
+    public static TaffyTrackSizingFunction MinContent()
+    {
+        return new TaffyTrackSizingFunction(Dimension.MinContent(), Dimension.MinContent());
+    }
+
+    public static TaffyTrackSizingFunction MaxContent()
+    {
+        return new TaffyTrackSizingFunction(Dimension.MaxContent(), Dimension.MaxContent());
+    }
+
+    public static TaffyTrackSizingFunction MinMax(TaffyDimension min, TaffyDimension max)
+    {
+        return new TaffyTrackSizingFunction(min, max);
+    }
 }

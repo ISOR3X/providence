@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
-using Void.Native;
 
 namespace Void.Components;
 
@@ -23,7 +22,7 @@ public static partial class Components
                 using (new GUIColor(style?.color ?? Color.white))
                 using (new TextBlock(fontSize, align, wrap))
                 {
-                    Verse.Widgets.Label(r, wrap ? text : text.Truncate(r.width));
+                    Widgets.Label(r, wrap ? text : text.Truncate(r.width));
                 }
             }
 

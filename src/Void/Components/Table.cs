@@ -2,7 +2,6 @@ using System.Runtime.CompilerServices;
 using RimWorld;
 using UnityEngine;
 using Verse;
-using Verse.Sound;
 using Void.Native;
 using static Void.Styles;
 
@@ -10,6 +9,13 @@ namespace Void.Components;
 
 public static partial class Components
 {
+    public enum TableSortDirection
+    {
+        None,
+        Ascending,
+        Descending
+    }
+
     private const float TableHeaderHeight = UIUtility.ButtonHeight;
     private static readonly Style TableHeaderTextStyle = Box().Anchor(TextAnchor.MiddleLeft).NoWrap().MinWidth(0f);
 
@@ -60,201 +66,6 @@ public static partial class Components
     {
         for (var i = TableCellIds.Count; i <= column; i++) TableCellIds.Add("c" + i);
         return TableCellIds[column];
-    }
-
-    /// <summary>
-    ///     How wide a column is. Every column declares it, so the header and every row, which are laid out on their own,
-    ///     line up without measuring each other, and nothing moves as rows scroll in.
-    /// </summary>
-    public readonly record struct TableColumnWidth(float Px, float Grow)
-    {
-        /// <summary>
-        ///     A fixed width in pixels.
-        /// </summary>
-        public static TableColumnWidth Fixed(float px) => new(px, 0f);
-
-        /// <summary>
-        ///     A share of the space left over by the fixed columns, in proportion to <paramref name="grow" />.
-        /// </summary>
-        public static TableColumnWidth Fill(float grow = 1f) => new(0f, grow);
-    }
-
-    /// <summary>
-    ///     A table column. Build columns once and keep them (a static field, say): the styles are made on first use
-    ///     and reused every frame.
-    /// </summary>
-    public sealed record TableColumn<TRow>(string Header, Action<UIBranch, TRow> Cell)
-    {
-        public TableColumnWidth Width { get; init; } = TableColumnWidth.Fill();
-
-        /// <summary>
-        ///     Merged over the cell's base. Used for the header cell too, so alignment carries over.
-        /// </summary>
-        public Style? Style { get; init; }
-
-        /// <summary>
-        ///     How to order rows by this column. With it, and a table given <c>onSortingChange</c>, the header
-        ///     sorts. The table only shows and reports the sorting: order the rows with
-        ///     <see cref="TableSorting.Apply{TRow}" />.
-        /// </summary>
-        public Comparison<TRow>? Sort { get; init; }
-
-        /// <summary>
-        ///     Draws the header's content in place of the plain label, or of the default sorting header.
-        /// </summary>
-        public Action<UIBranch, TableHeader> DrawHeader { get; init; } = TableHeader.DrawDefaultTableHeader;
-
-        // These two are deliberately not a generic By<TKey>. EditCompileReload (Debug builds) emits a broken
-        // ECR.Ptrs field reference for a generic method inside a generic type, and Mono hard-crashes when it
-        // first compiles it. Boxing a key costs nothing here: rows are only sorted when the view is rebuilt.
-
-        private static readonly Style TextCellStyle = Box().NoWrap().MinWidth(0f);
-
-        /// <summary>
-        ///     A column of plain text on one line, sorted by that text.
-        /// </summary>
-        public static TableColumn<TRow> Text(string header, Func<TRow, string> getText,
-            TableColumnWidth? width = null, Color? color = null,
-            StringComparison comparison = StringComparison.OrdinalIgnoreCase)
-        {
-            var style = color == null ? TextCellStyle : Box().TextColor(color).Merge(TextCellStyle);
-            return new TableColumn<TRow>(header, (cell, row) => cell.Text(getText(row), style))
-            {
-                Width = width ?? TableColumnWidth.Fill(),
-                Sort = ByText(getText, comparison)
-            };
-        }
-
-        /// <summary>
-        ///     Builds a <see cref="Sort" /> from a key. Any <see cref="IComparable" /> works, nulls first.
-        ///     Use <see cref="ByText" /> for strings, which sorts by an explicit string comparison.
-        /// </summary>
-        public static Comparison<TRow> By(Func<TRow, IComparable?> key)
-        {
-            return (a, b) =>
-            {
-                var x = key(a);
-                var y = key(b);
-                if (x == null) return y == null ? 0 : -1;
-                return y == null ? 1 : x.CompareTo(y);
-            };
-        }
-
-        /// <summary>
-        ///     Builds a <see cref="Sort" /> from a text key, case-insensitive unless told otherwise.
-        /// </summary>
-        public static Comparison<TRow> ByText(Func<TRow, string?> key,
-            StringComparison comparison = StringComparison.OrdinalIgnoreCase)
-        {
-            return (a, b) => string.Compare(key(a), key(b), comparison);
-        }
-    }
-
-    /// <summary>
-    ///     The column rows are sorted by (its index) and the direction. The caller owns it, like
-    ///     <c>v-model:sorting</c>: the table shows it in the headers and reports changes, but never sorts.
-    /// </summary>
-    public readonly record struct TableSorting(int Column, bool Descending)
-    {
-        /// <summary>
-        ///     <paramref name="rows" /> as a new list in this order, stable. Call it where the view is rebuilt
-        ///     (after filtering, say), not every frame.
-        /// </summary>
-        public List<TRow> Apply<TRow>(IEnumerable<TRow> rows, IReadOnlyList<TableColumn<TRow>> columns)
-        {
-            if (columns[Column].Sort is not { } sort) return [.. rows];
-
-            var comparer = Comparer<TRow>.Create(sort);
-            return Descending ? [.. rows.OrderByDescending(r => r, comparer)] : [.. rows.OrderBy(r => r, comparer)];
-        }
-    }
-
-    public enum TableSortDirection
-    {
-        None,
-        Ascending,
-        Descending
-    }
-
-    /// <summary>
-    ///     What a column's <see cref="TableColumn{TRow}.DrawHeader" /> sees: its label, whether and how it is
-    ///     sorted, and a way to sort. Made fresh every frame, so the column itself stays a static definition.
-    /// </summary>
-    public readonly struct TableHeader(string label, int column, TableSorting? sorting,
-        Action<TableSorting?>? onSortingChange)
-    {
-        public string Label => label;
-
-        /// <summary>
-        ///     Whether clicking sorts: the column has a sort and the table was given <c>onSortingChange</c>.
-        /// </summary>
-        public bool Sortable => onSortingChange != null;
-
-        public TableSortDirection Sorted =>
-            sorting is { } s && s.Column == column
-                ? s.Descending ? TableSortDirection.Descending : TableSortDirection.Ascending
-                : TableSortDirection.None;
-
-        /// <summary>
-        ///     Cycles ascending, descending, off (descending, ascending, off when <paramref name="descendingFirst" />).
-        ///     A click on another column starts a new cycle.
-        /// </summary>
-        public void ToggleSorting(bool descendingFirst = false)
-        {
-            if (onSortingChange == null) return;
-
-            if (sorting is not { } s || s.Column != column)
-                onSortingChange(new TableSorting(column, descendingFirst));
-            else
-                onSortingChange(s.Descending == descendingFirst ? new TableSorting(column, !descendingFirst) : null);
-        }
-
-        public static void DrawDefaultTableHeader(UIBranch cell, TableHeader header)
-        {
-            string icon = null!;
-            if (header.Sorted != TableSortDirection.None)
-                icon = header.Sorted == TableSortDirection.Descending ? " ▼" : " ▲";
-            cell.Button(label: header.Label + icon, onClick: _ => header.ToggleSorting(), variant: ComponentVariant.Ghost, disabled: !header.Sortable, style: SortableHeaderStyle);
-        }
-    }
-
-    /// <summary>
-    ///     What a table keeps between frames when the caller does not: its own sorting, and the rows as sorted and
-    ///     filtered. The view is only rebuilt when something it depends on changes.
-    /// </summary>
-    private sealed class TableState<TRow>
-    {
-        private int _count;
-        private string? _filter;
-        private IReadOnlyList<TRow>? _source;
-        private bool _sortedHere;
-        private TableSorting? _sorting;
-        private IReadOnlyList<TRow>? _view;
-
-        public TableSorting? Sorting;
-
-        public IReadOnlyList<TRow> GetView(IReadOnlyList<TableColumn<TRow>> columns, IReadOnlyList<TRow> rows,
-            TableSorting? sorting, bool sortHere, Func<TRow, string?>? searchText, string? filter)
-        {
-            // `rows` is compared by reference: to change the rows, pass a new list.
-            if (_view != null && ReferenceEquals(_source, rows) && _count == rows.Count && _sorting == sorting
-                && _sortedHere == sortHere && _filter == filter)
-                return _view;
-
-            IEnumerable<TRow> passing = rows;
-            var filtered = searchText != null && !filter.NullOrEmpty();
-            if (filtered)
-                passing = passing.Where(row =>
-                    searchText!(row)?.IndexOf(filter!, StringComparison.OrdinalIgnoreCase) >= 0);
-
-            _view = sortHere && sorting is { } s ? s.Apply(passing, columns) : filtered ? [.. passing] : rows;
-            _source = rows;
-            _count = rows.Count;
-            _sorting = sorting;
-            _sortedHere = sortHere;
-            _filter = filter;
-            return _view;
-        }
     }
 
     extension(UIBranch branch)
@@ -342,7 +153,7 @@ public static partial class Components
                             header.Div(cell => column.DrawHeader(cell, info),
                                 style: GetTableCellStyle(column), id: TableCellId(c));
                         }
-                    }, draw: r => Verse.Widgets.DrawLineHorizontal(r.x, r.yMax, r.width, PawnTable.BorderColor),
+                    }, r => Widgets.DrawLineHorizontal(r.x, r.yMax, r.width, PawnTable.BorderColor),
                     style: TableHeaderStyles.Get(scrolls));
 
                 table.List(view, (row, item) =>
@@ -366,14 +177,210 @@ public static partial class Components
     private static void DrawTableRow<TRow>(Rect r, int index, TRow item,
         Func<TRow, bool>? highlightRow, Action<TRow>? onRowClick, Action<Rect, TRow>? onRowHover)
     {
-        if (highlightRow?.Invoke(item) ?? false) Verse.Widgets.DrawHighlightSelected(r);
-        else if (index % 2 == 1) Verse.Widgets.DrawLightHighlight(r);
+        if (highlightRow?.Invoke(item) ?? false) Widgets.DrawHighlightSelected(r);
+        else if (index % 2 == 1) Widgets.DrawLightHighlight(r);
 
-        Verse.Widgets.DrawHighlightIfMouseover(r);
+        Widgets.DrawHighlightIfMouseover(r);
         if (!Mouse.IsOver(r)) return;
 
         onRowHover?.Invoke(r, item);
         if (onRowClick != null && Event.current.type == EventType.MouseDown && Event.current.button == 0)
             onRowClick(item);
+    }
+
+    /// <summary>
+    ///     How wide a column is. Every column declares it, so the header and every row, which are laid out on their own,
+    ///     line up without measuring each other, and nothing moves as rows scroll in.
+    /// </summary>
+    public readonly record struct TableColumnWidth(float Px, float Grow)
+    {
+        /// <summary>
+        ///     A fixed width in pixels.
+        /// </summary>
+        public static TableColumnWidth Fixed(float px)
+        {
+            return new TableColumnWidth(px, 0f);
+        }
+
+        /// <summary>
+        ///     A share of the space left over by the fixed columns, in proportion to <paramref name="grow" />.
+        /// </summary>
+        public static TableColumnWidth Fill(float grow = 1f)
+        {
+            return new TableColumnWidth(0f, grow);
+        }
+    }
+
+    /// <summary>
+    ///     A table column. Build columns once and keep them (a static field, say): the styles are made on first use
+    ///     and reused every frame.
+    /// </summary>
+    public sealed record TableColumn<TRow>(string Header, Action<UIBranch, TRow> Cell)
+    {
+        // These two are deliberately not a generic By<TKey>. EditCompileReload (Debug builds) emits a broken
+        // ECR.Ptrs field reference for a generic method inside a generic type, and Mono hard-crashes when it
+        // first compiles it. Boxing a key costs nothing here: rows are only sorted when the view is rebuilt.
+
+        private static readonly Style TextCellStyle = Box().NoWrap().MinWidth(0f);
+        public TableColumnWidth Width { get; init; } = TableColumnWidth.Fill();
+
+        /// <summary>
+        ///     Merged over the cell's base. Used for the header cell too, so alignment carries over.
+        /// </summary>
+        public Style? Style { get; init; }
+
+        /// <summary>
+        ///     How to order rows by this column. With it, and a table given <c>onSortingChange</c>, the header
+        ///     sorts. The table only shows and reports the sorting: order the rows with
+        ///     <see cref="TableSorting.Apply{TRow}" />.
+        /// </summary>
+        public Comparison<TRow>? Sort { get; init; }
+
+        /// <summary>
+        ///     Draws the header's content in place of the plain label, or of the default sorting header.
+        /// </summary>
+        public Action<UIBranch, TableHeader> DrawHeader { get; init; } = TableHeader.DrawDefaultTableHeader;
+
+        /// <summary>
+        ///     A column of plain text on one line, sorted by that text.
+        /// </summary>
+        public static TableColumn<TRow> Text(string header, Func<TRow, string> getText,
+            TableColumnWidth? width = null, Color? color = null,
+            StringComparison comparison = StringComparison.OrdinalIgnoreCase)
+        {
+            var style = color == null ? TextCellStyle : Box().TextColor(color).Merge(TextCellStyle);
+            return new TableColumn<TRow>(header, (cell, row) => cell.Text(getText(row), style))
+            {
+                Width = width ?? TableColumnWidth.Fill(),
+                Sort = ByText(getText, comparison)
+            };
+        }
+
+        /// <summary>
+        ///     Builds a <see cref="Sort" /> from a key. Any <see cref="IComparable" /> works, nulls first.
+        ///     Use <see cref="ByText" /> for strings, which sorts by an explicit string comparison.
+        /// </summary>
+        public static Comparison<TRow> By(Func<TRow, IComparable?> key)
+        {
+            return (a, b) =>
+            {
+                var x = key(a);
+                var y = key(b);
+                if (x == null) return y == null ? 0 : -1;
+                return y == null ? 1 : x.CompareTo(y);
+            };
+        }
+
+        /// <summary>
+        ///     Builds a <see cref="Sort" /> from a text key, case-insensitive unless told otherwise.
+        /// </summary>
+        public static Comparison<TRow> ByText(Func<TRow, string?> key,
+            StringComparison comparison = StringComparison.OrdinalIgnoreCase)
+        {
+            return (a, b) => string.Compare(key(a), key(b), comparison);
+        }
+    }
+
+    /// <summary>
+    ///     The column rows are sorted by (its index) and the direction. The caller owns it, like
+    ///     <c>v-model:sorting</c>: the table shows it in the headers and reports changes, but never sorts.
+    /// </summary>
+    public readonly record struct TableSorting(int Column, bool Descending)
+    {
+        /// <summary>
+        ///     <paramref name="rows" /> as a new list in this order, stable. Call it where the view is rebuilt
+        ///     (after filtering, say), not every frame.
+        /// </summary>
+        public List<TRow> Apply<TRow>(IEnumerable<TRow> rows, IReadOnlyList<TableColumn<TRow>> columns)
+        {
+            if (columns[Column].Sort is not { } sort) return [.. rows];
+
+            var comparer = Comparer<TRow>.Create(sort);
+            return Descending ? [.. rows.OrderByDescending(r => r, comparer)] : [.. rows.OrderBy(r => r, comparer)];
+        }
+    }
+
+    /// <summary>
+    ///     What a column's <see cref="TableColumn{TRow}.DrawHeader" /> sees: its label, whether and how it is
+    ///     sorted, and a way to sort. Made fresh every frame, so the column itself stays a static definition.
+    /// </summary>
+    public readonly struct TableHeader(
+        string label,
+        int column,
+        TableSorting? sorting,
+        Action<TableSorting?>? onSortingChange)
+    {
+        public string Label => label;
+
+        /// <summary>
+        ///     Whether clicking sorts: the column has a sort and the table was given <c>onSortingChange</c>.
+        /// </summary>
+        public bool Sortable => onSortingChange != null;
+
+        public TableSortDirection Sorted =>
+            sorting is { } s && s.Column == column
+                ? s.Descending ? TableSortDirection.Descending : TableSortDirection.Ascending
+                : TableSortDirection.None;
+
+        /// <summary>
+        ///     Cycles ascending, descending, off (descending, ascending, off when <paramref name="descendingFirst" />).
+        ///     A click on another column starts a new cycle.
+        /// </summary>
+        public void ToggleSorting(bool descendingFirst = false)
+        {
+            if (onSortingChange == null) return;
+
+            if (sorting is not { } s || s.Column != column)
+                onSortingChange(new TableSorting(column, descendingFirst));
+            else
+                onSortingChange(s.Descending == descendingFirst ? new TableSorting(column, !descendingFirst) : null);
+        }
+
+        public static void DrawDefaultTableHeader(UIBranch cell, TableHeader header)
+        {
+            string icon = null!;
+            if (header.Sorted != TableSortDirection.None)
+                icon = header.Sorted == TableSortDirection.Descending ? " ▼" : " ▲";
+            cell.Button(header.Label + icon, onClick: _ => header.ToggleSorting(), variant: ComponentVariant.Ghost,
+                disabled: !header.Sortable, style: SortableHeaderStyle);
+        }
+    }
+
+    /// <summary>
+    ///     What a table keeps between frames when the caller does not: its own sorting, and the rows as sorted and
+    ///     filtered. The view is only rebuilt when something it depends on changes.
+    /// </summary>
+    private sealed class TableState<TRow>
+    {
+        public TableSorting? Sorting;
+        private int _count;
+        private string? _filter;
+        private bool _sortedHere;
+        private TableSorting? _sorting;
+        private IReadOnlyList<TRow>? _source;
+        private IReadOnlyList<TRow>? _view;
+
+        public IReadOnlyList<TRow> GetView(IReadOnlyList<TableColumn<TRow>> columns, IReadOnlyList<TRow> rows,
+            TableSorting? sorting, bool sortHere, Func<TRow, string?>? searchText, string? filter)
+        {
+            // `rows` is compared by reference: to change the rows, pass a new list.
+            if (_view != null && ReferenceEquals(_source, rows) && _count == rows.Count && _sorting == sorting
+                && _sortedHere == sortHere && _filter == filter)
+                return _view;
+
+            IEnumerable<TRow> passing = rows;
+            var filtered = searchText != null && !filter.NullOrEmpty();
+            if (filtered)
+                passing = passing.Where(row =>
+                    searchText!(row)?.IndexOf(filter!, StringComparison.OrdinalIgnoreCase) >= 0);
+
+            _view = sortHere && sorting is { } s ? s.Apply(passing, columns) : filtered ? [.. passing] : rows;
+            _source = rows;
+            _count = rows.Count;
+            _sorting = sorting;
+            _sortedHere = sortHere;
+            _filter = filter;
+            return _view;
+        }
     }
 }

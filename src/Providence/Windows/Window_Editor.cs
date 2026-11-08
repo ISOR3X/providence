@@ -8,35 +8,14 @@ using Void;
 using Void.Components;
 using static Void.Styles;
 
-class Window_Editor : DevWindow, IEditorContext
+internal class Window_Editor : DevWindow, IEditorContext
 {
-    [DebugAction("Providence", "Open editor", allowedGameStates = AllowedGameStates.Invalid)]
-    public static void Open()
-    {
-        if (Find.WindowStack.IsOpen<Window_Editor>()) Find.WindowStack.TryRemove(typeof(Window_Editor));
-        else Find.WindowStack.Add(new Window_Editor());
-    }
-
-    public override Vector2 InitialSize => Page.StandardSize;
-
-    protected override string Title => "Editor";
-
     /// <summary>
-    /// So we can pass the window instance easily to sections and such.
+    ///     WeakReference so when an object is dropped no exception is raised and instead we can safely handle it.
     /// </summary>
-    public Window Window => this;
+    private static readonly System.WeakReference<object> _editable = new(null!);
 
-    /// <summary>
-    /// WeakReference so when an object is dropped no exception is raised and instead we can safely handle it.
-    /// </summary>
-    static readonly System.WeakReference<object> _editable = new(null!);
-    static readonly HistoryStack _hist = new();
-
-    public void Navigate(object to)
-    {
-        _editable.SetTarget(to);
-        _hist.Push(to);
-    }
+    private static readonly HistoryStack _hist = new();
 
     public Window_Editor()
     {
@@ -49,6 +28,28 @@ class Window_Editor : DevWindow, IEditorContext
     public Window_Editor(object target) : this()
     {
         Navigate(target);
+    }
+
+    public override Vector2 InitialSize => Page.StandardSize;
+
+    protected override string Title => "Editor";
+
+    /// <summary>
+    ///     So we can pass the window instance easily to sections and such.
+    /// </summary>
+    public Window Window => this;
+
+    public void Navigate(object to)
+    {
+        _editable.SetTarget(to);
+        _hist.Push(to);
+    }
+
+    [DebugAction("Providence", "Open editor", allowedGameStates = AllowedGameStates.Invalid)]
+    public static void Open()
+    {
+        if (Find.WindowStack.IsOpen<Window_Editor>()) Find.WindowStack.TryRemove(typeof(Window_Editor));
+        else Find.WindowStack.Add(new Window_Editor());
     }
 
     public override void DoWindowContents(UIBranch b)
@@ -70,7 +71,7 @@ class Window_Editor : DevWindow, IEditorContext
         {
             foreach (var (i, worker) in SectionWorker.ForCategorised(t).SelectMany(g => g).Index())
             {
-                b2.Heading(worker.Label, first: i == 0);
+                b2.Heading(worker.Label, i == 0);
                 worker.DrawSectionContents(b2, t, this);
             }
         }, style: Column().OverflowYScroll().Flex1().MinHeight(0f));
@@ -83,7 +84,7 @@ class Window_Editor : DevWindow, IEditorContext
             foreach (var g in SectionWorker.ForCategorised(t))
             {
                 b2.Text(g.Key.Label);
-                foreach (var sw in g) b2.Text(sw.Label, style: Box().MarginLeft(GenUI.GapSmall));
+                foreach (var sw in g) b2.Text(sw.Label, Box().MarginLeft(GenUI.GapSmall));
             }
         }, style: Column().OverflowYScroll().Width(162f).FlexNone().MinHeight(0f));
     }
@@ -98,7 +99,7 @@ class Window_Editor : DevWindow, IEditorContext
                 b2.Div(draw: r => Widgets.ThingIcon(r, thing),
                     style: Box().Size(GenUI.SmallIconSize, GenUI.SmallIconSize).SelfCenter().Shrink(0f));
             else
-                b2.Icon(icon ?? Widgets.PlaceholderIconTex, color, size: ComponentSize.Large);
+                b2.Icon(icon ?? Widgets.PlaceholderIconTex, color, ComponentSize.Large);
             b2.Text(CrumbInfo.Label(t), Box().Font(GameFont.Medium));
         }, style: Row(GenUI.GapTiny));
     }
@@ -113,10 +114,11 @@ class Window_Editor : DevWindow, IEditorContext
                 if (p != null) _editable.SetTarget(p);
             }, disabled: !_hist.CanGoBack, variant: ComponentVariant.Soft, size: ComponentSize.Small);
             b2.Button("▶", onClick: _ =>
-            {
-                var p = _hist.Forward();
-                if (p != null) _editable.SetTarget(p);
-            }, disabled: !_hist.CanGoForward, variant: ComponentVariant.Soft, size: ComponentSize.Small, style: Box().MarginRight(GenUI.GapSmall));
+                {
+                    var p = _hist.Forward();
+                    if (p != null) _editable.SetTarget(p);
+                }, disabled: !_hist.CanGoForward, variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                style: Box().MarginRight(GenUI.GapSmall));
 
             var chain = CrumbInfo.Ancestry(t).Reverse().Append(t);
             foreach (var (idx, e) in chain.Index())
@@ -132,9 +134,11 @@ class Window_Editor : DevWindow, IEditorContext
                             var label = CrumbInfo.Label(s);
                             var (icon, color) = CrumbInfo.Icon(s, 24f);
                             opts.Add(s is Thing thing
-                                ? new FloatMenuOption(label, () => Navigate(s), iconThing: thing, iconColor: Color.white)
-                                : new FloatMenuOption(label, () => Navigate(s), iconTex: icon as Texture2D ?? Widgets.PlaceholderIconTex, iconColor: color));
+                                ? new FloatMenuOption(label, () => Navigate(s), thing, Color.white)
+                                : new FloatMenuOption(label, () => Navigate(s),
+                                    icon as Texture2D ?? Widgets.PlaceholderIconTex, color));
                         }
+
                         Find.WindowStack.Add(new FloatMenu(opts));
                     }, variant: ComponentVariant.Soft, size: ComponentSize.Small);
 
@@ -143,7 +147,6 @@ class Window_Editor : DevWindow, IEditorContext
                     if (e != t) Navigate(e);
                 }, variant: ComponentVariant.Soft, size: ComponentSize.Small);
             }
-
         }, style: Box().Gap(GenUI.GapTiny));
     }
 }

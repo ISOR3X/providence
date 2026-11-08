@@ -1,6 +1,5 @@
 using UnityEngine;
 using Verse;
-using Void.Native;
 
 namespace Void.Components;
 
@@ -11,7 +10,6 @@ public enum ComponentColor
     Primary = 0,
     Success = 1
 }
-
 
 public static class ComponentColorExtension
 {
