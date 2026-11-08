@@ -36,7 +36,7 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
 
             b2.Button("Name generator", variant: ComponentVariant.Soft, size: ComponentSize.Small, onClick: r =>
             {
-                Popover.Open(new Popover_NamePawn(ctx.Window, r, t));
+                Find.WindowStack.Add(new Window_NameGenerator(t, ctx.Window));
             }, style: Box().SelfStart().MarginTop(GenUI.GapSmall));
 
         }, style: Column(GenUI.GapTiny));

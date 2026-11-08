@@ -10,9 +10,10 @@ using static Void.Styles;
 namespace Providence;
 
 /// <summary>Generates a new name for a pawn.</summary>
-public class Popover_NamePawn(Pawn pawn) : DevWindow
+public class Window_NameGenerator(Pawn pawn, Window owner) : OwnedWindow(owner)
 {
     public override Vector2 InitialSize => new(500, 170);
+    protected override string Title => "Name generator";
 
     private static bool _forceNoNick;
     private static bool _keepLastName;
@@ -27,6 +28,7 @@ public class Popover_NamePawn(Pawn pawn) : DevWindow
     protected override Style ContentStyle => Grid(GenUI.GapTiny)
         .GridCols(TrackSizingFunction.MinMax(Dimension.Px(0f), Dimension.Fr()), TrackSizingFunction.MinMax(Dimension.Px(0f), Dimension.Fr()))
         .GapX(GenUI.Gap);
+
 
     public override void DoWindowContents(UIBranch b)
     {

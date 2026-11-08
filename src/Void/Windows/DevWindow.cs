@@ -74,7 +74,7 @@ public abstract class DevWindow : Window
         var windows = Find.WindowStack.Windows;
         for (var i = windows.Count - 1; i >= 0; i--)
         {
-            if (windows[i] is ImmediateWindow or FloatMenu or Popover) continue;
+            if (windows[i] is ImmediateWindow or FloatMenu) continue;
             return windows[i] == this;
         }
 
