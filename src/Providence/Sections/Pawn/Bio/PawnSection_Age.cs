@@ -25,7 +25,7 @@ public class PawnSection_Age() : SectionWorker<Pawn>("Age", SectionCategory.Gene
             b2.LabeledWidget("Chronological",
                 b3 => b3.InputNumber(tracker.AgeChronologicalYears, t => SetAge(chrono: t)),
                 r => TooltipHandler.TipRegion(r, t.ageTracker.AgeTooltipString));
-        }, style: Column(GenUI.GapSmall));
+        }, style: Column(GenUI.GapTiny));
 
 
         void SetAge(int? bio = null, int? chrono = null)

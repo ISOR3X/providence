@@ -39,7 +39,7 @@ public class PawnSection_Hair() : SectionWorker<Pawn>("Hair", SectionCategory.Ap
 
             b2.Div(b3 =>
             {
-                b3.Button("◥", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                b3.Button("Browse...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                     onClick: _ => OpenGrid(t, ctx));
                 b3.Input(_query, v => _query = v, placeholder: "Search", style: Box().Width(180f).MarginLeft(Dimension.Auto()));
             }, style: Row(GenUI.GapTiny).WidthFull());

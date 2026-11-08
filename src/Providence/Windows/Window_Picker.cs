@@ -14,7 +14,7 @@ namespace Providence;
 ///     A window to pick a row from a collection: <see cref="RowFilter{TRow}" />s on the left and, next to them, the
 ///     content (drawn by the subclass) with under it a toolbar (the subclass's controls at the left, the search box
 ///     at the right). Under all of that, across the whole window, a details strip for the selected row, and a footer
-///     with the number of rows shown and Reset and Apply. Closing the window any other way counts as cancelling.
+///     with the number of rows shown and Apply. Closing the window without Apply counts as cancelling.
 ///     <para>
 ///         The window owns the filters, the search query and the selection. Filters and search together narrow the
 ///         rows to <c>view</c>, which is what the subclass is given to draw.
@@ -39,7 +39,7 @@ namespace Providence;
 /// <param name="onPreview">Called with a row when it is clicked, to show its effect before Apply.</param>
 /// <param name="onApply">Called with the selected row when Apply is clicked, which needs a selection.</param>
 /// <param name="onRevert">
-///     Called to undo what <paramref name="onPreview" /> did: on Reset, and when the window closes without Apply.
+///     Called to undo what <paramref name="onPreview" /> did, when the window closes without Apply.
 /// </param>
 /// <param name="closeOnApply">Whether the window closes when Apply is clicked.</param>
 public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, string title,
@@ -146,24 +146,13 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
         root.Div(bar =>
         {
             bar.Text($"{_view.Count} of {rows.Count}".Colorize(ColoredText.SubtleGrayColor));
-
-            bar.Div(buttons =>
+            bar.Button("Apply", size: ComponentSize.Large, disabled: !_hasSelection, onClick: _ =>
             {
-                // Reset puts the original back and drops the selection, but keeps the window open.
-                buttons.Button("Reset", variant: ComponentVariant.Soft, disabled: !_hasSelection, onClick: _ =>
-                {
-                    _hasSelection = false;
-                    _selected = default;
-                    onRevert?.Invoke();
-                });
-                buttons.Button("Apply", disabled: !_hasSelection, onClick: _ =>
-                {
-                    if (!_hasSelection) return;
-                    _applied = true;
-                    onApply?.Invoke(_selected!);
-                    if (closeOnApply) Close();
-                });
-            }, style: Row(GenUI.GapTiny).MarginLeft(Dimension.Auto()).FlexNone());
+                if (!_hasSelection) return;
+                _applied = true;
+                onApply?.Invoke(_selected!);
+                if (closeOnApply) Close();
+            }, style: Box().MarginLeft(Dimension.Auto()).FlexNone());
         }, style: Row(GenUI.Gap).ItemsCenter().WidthFull().FlexNone());
     }
 

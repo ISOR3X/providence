@@ -47,10 +47,10 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
             if (t.story is { } story)
                 b2.LabeledWidget("Title",
                     b3 => b3.Input(story.title ?? "", txt => story.Title = txt, 16, placeholder: story.TitleCap,
-                        style: Box().Width(128f + 32f)));
+                        style: Box().Width(160f)));
 
 
-            b2.Button("Name generator", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+            b2.Button("Name generator...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: r => { Find.WindowStack.Add(new Window_NameGenerator(t, ctx.Window)); },
                 style: Box().SelfStart().MarginTop(GenUI.GapSmall));
         }, style: Column(GenUI.GapTiny));
