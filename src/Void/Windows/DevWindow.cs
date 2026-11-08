@@ -88,6 +88,7 @@ public abstract class DevWindow : Window
         b.Div(b2 =>
         {
             DoTitleBarButtons(b2);
+            b2.Button(_maximized ? "▣" : "□", onClick: _ => Resize(), variant: ComponentVariant.Ghost, size: ComponentSize.Small);
             b2.Button("×", onClick: _ => Close(), variant: ComponentVariant.Ghost, size: ComponentSize.Small);
         }, draw: r =>
         {
@@ -97,10 +98,27 @@ public abstract class DevWindow : Window
         }, style: Row(GenUI.GapTiny).Height(30f).WidthFull().JustifyEnd().ItemsCenter().Padding(GenUI.GapTiny).FlexNone());
     }
 
+    private bool _maximized;
+    private Rect _restoreRect;
+
+    /// <summary>Toggles between filling the screen and the size/position the window had before.</summary>
+    private void Resize()
+    {
+        if (_maximized)
+        {
+            windowRect = _restoreRect;
+            _maximized = false;
+            return;
+        }
+
+        _restoreRect = windowRect;
+        windowRect = new(0f, 0f, UI.screenWidth, UI.screenHeight);
+        _maximized = true;
+    }
+
     public override void PostClose()
     {
         base.PostClose();
-
         _tree.Dispose();
     }
 }
