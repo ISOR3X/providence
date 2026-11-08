@@ -34,9 +34,9 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
             if (t.story is { } story) b2.LabeledWidget("Title", b3 => b3.Input(story.title ?? "", txt => story.Title = txt, 16, placeholder: story.TitleCap, style: Box().Width(128f + 32f)));
 
 
-            b2.Button("Name generator", icon: TexButton.Rename, variant: ComponentVariant.Soft, size: ComponentSize.Small, onClick: r =>
+            b2.Button("Name generator", variant: ComponentVariant.Soft, size: ComponentSize.Small, onClick: r =>
             {
-                Messages.Message("Not implemented yet", MessageTypeDefOf.RejectInput);
+                Popover.Open(new Popover_NamePawn(ctx.Window, r, t));
             }, style: Box().SelfStart().MarginTop(GenUI.GapSmall));
 
         }, style: Column(GenUI.GapTiny));

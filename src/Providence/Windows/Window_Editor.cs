@@ -22,6 +22,11 @@ class Window_Editor : DevWindow, IEditorContext
     protected override string Title => "Editor";
 
     /// <summary>
+    /// So we can pass the window instance easily to sections and such.
+    /// </summary>
+    public Window Window => this;
+
+    /// <summary>
     /// WeakReference so when an object is dropped no exception is raised and instead we can safely handle it.
     /// </summary>
     static readonly System.WeakReference<object> _editable = new(null!);

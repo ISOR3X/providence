@@ -104,7 +104,7 @@ public static class Dimension
     public static TaffyDimension Auto() => new(0f, TaffyUnit.Auto);
     public static TaffyDimension MinContent() => new(0f, TaffyUnit.MinContent);
     public static TaffyDimension MaxContent() => new(0f, TaffyUnit.MaxContent);
-    public static TaffyDimension Fr(float value) => new(value, TaffyUnit.Fr);
+    public static TaffyDimension Fr(float value = 1f) => new(value, TaffyUnit.Fr);
 }
 
 public static class TrackSizingFunction
@@ -113,7 +113,7 @@ public static class TrackSizingFunction
     public static TaffyTrackSizingFunction Percent(float value) => new(Dimension.Percent(value), Dimension.Percent(value));
 
     /// <summary>A flexible track, <c>minmax(auto, Nfr)</c> as in CSS.</summary>
-    public static TaffyTrackSizingFunction Fr(float value) => new(Dimension.Auto(), Dimension.Fr(value));
+    public static TaffyTrackSizingFunction Fr(float value = 1f) => new(Dimension.Auto(), Dimension.Fr(value));
 
     public static TaffyTrackSizingFunction AutoTrack() => new(Dimension.Auto(), Dimension.Auto());
     public static TaffyTrackSizingFunction MinContent() => new(Dimension.MinContent(), Dimension.MinContent());

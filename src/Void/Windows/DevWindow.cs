@@ -16,7 +16,29 @@ public abstract class DevWindow : Window
     public override float Margin => 0f;
     public override bool IsDebug => true;
 
+    /// <summary>Whether the title bar (with its close button) is drawn. Popovers turn it off.</summary>
+    protected virtual bool ShowTitleBar => true;
+
+    /// <summary>
+    ///     Whether <see cref="contentHeight" /> is measured. That lays the content out with no height limit, so anything that
+    ///     fills the window (<c>Flex1</c>, <c>SizeFull</c>) shrinks to its content instead: leave it off for windows that
+    ///     fill their size.
+    /// </summary>
+    protected virtual bool FitToContent => false;
+
     protected readonly UITree _tree = new();
+
+    /// <summary>
+    ///     Style of the div the window's contents are added to. Whatever it sets replaces the default (a padded column that
+    ///     takes the space left under the title bar); whatever it leaves unset keeps the default. A window with a title bar
+    ///     should keep <c>Flex1().MinHeight(0f)</c>, or its content runs off the bottom.
+    /// </summary>
+    protected virtual Style? ContentStyle => null;
+
+    private static Style DefaultContentStyle => Column(GenUI.GapSmall).WidthFull().Flex1().MinHeight(0f).Padding(GenUI.GapSmall);
+
+    /// <summary>The height the content needed, last time it was drawn. Only measured with <see cref="FitToContent" />.</summary>
+    protected float contentHeight;
 
     protected DevWindow()
     {
@@ -34,15 +56,12 @@ public abstract class DevWindow : Window
 
         _tree.Build(b =>
         {
-            DrawTitleBar(b, isFocused);
-            b.Div(b2 =>
-            {
-                DoWindowContents(b2);
-                // Takes what the title bar leaves. SizeFull would make it as tall as the whole window, on top of the title
-                // bar, so everything inside would run off the bottom.
-            }, style: Column(GenUI.GapSmall).WidthFull().Flex1().MinHeight(0f).Padding(GenUI.GapSmall));
+            if (ShowTitleBar) DrawTitleBar(b, isFocused);
+            // The window's own style wins; the default fills in whatever it leaves unset.
+            b.Div(DoWindowContents, style: ContentStyle?.Merge(DefaultContentStyle) ?? DefaultContentStyle);
         }, style: Column().SizeFull());
-        _tree.Draw(inRect);
+        if (FitToContent) contentHeight = _tree.DrawMeasured(inRect);
+        else _tree.Draw(inRect);
     }
 
     abstract public void DoWindowContents(UIBranch b);
@@ -55,7 +74,7 @@ public abstract class DevWindow : Window
         var windows = Find.WindowStack.Windows;
         for (var i = windows.Count - 1; i >= 0; i--)
         {
-            if (windows[i] is ImmediateWindow or FloatMenu) continue;
+            if (windows[i] is ImmediateWindow or FloatMenu or Popover) continue;
             return windows[i] == this;
         }
 

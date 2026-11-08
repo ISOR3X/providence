@@ -1,7 +1,7 @@
 using Verse;
 using Void;
 
-namespace Providence;
+namespace Void;
 
 public abstract class OwnedWindow : DevWindow
 {

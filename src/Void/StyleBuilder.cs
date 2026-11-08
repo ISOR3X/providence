@@ -26,6 +26,14 @@ public static class Styles
         return new Style { display = TaffyDisplay.Flex, flexDirection = TaffyFlexDirection.Column, gap = gap };
     }
 
+    /// <summary>
+    ///     A grid container. Give it columns with <see cref="StyleBuilder.GridCols" />; children fill the cells row by row.
+    /// </summary>
+    public static Style Grid(TaffyAxes? gap = null)
+    {
+        return new Style { display = TaffyDisplay.Grid, gap = gap };
+    }
+
     /// <summary>An empty style, for a node that only needs a size, a margin or the like.</summary>
     public static Style Box()
     {
@@ -86,6 +94,56 @@ public static class StyleBuilder
     public static Style Shrink(this Style s, float shrink = 1f) { s.flexShrink = shrink; return s; }
     public static Style FlexBasis(this Style s, TaffyDimension basis) { s.flexBasis = basis; return s; }
     public static Style FlexWrap(this Style s) { s.flexWrap = TaffyFlexWrap.Wrap; return s; }
+
+    // Grid. Tracks come from <see cref="TrackSizingFunction" />: GridCols(Fr(1), Fr(2)), GridCols(AutoTrack(), Px(120f)).
+    // The arrays are kept by the style, so do not change them afterwards.
+    public static Style GridCols(this Style s, params TaffyTrackSizingFunction[] columns) { s.gridTemplateColumns = columns; return s; }
+    public static Style GridRows(this Style s, params TaffyTrackSizingFunction[] rows) { s.gridTemplateRows = rows; return s; }
+
+    // Grid placement of the node itself, named after Tailwind's col-span-N / col-span-full. The node is placed
+    // automatically and takes up more than one cell.
+
+    /// <summary>Spans <paramref name="span" /> columns, like CSS <c>grid-column: span N</c>.</summary>
+    public static Style ColSpan(this Style s, int span)
+    {
+        s.gridColumn = new TaffyGridPlacement(span: ToSpan(span));
+        return s;
+    }
+
+    /// <summary>
+    ///     Spans every column of the explicit grid, like Tailwind's <c>col-span-full</c> (<c>grid-column: 1 / -1</c>). The
+    ///     parent needs <see cref="GridCols" />: columns that grid makes up by itself are not counted.
+    /// </summary>
+    public static Style ColSpanFull(this Style s)
+    {
+        s.gridColumn = new TaffyGridPlacement(start: 1, end: -1);
+        return s;
+    }
+
+    /// <summary>Spans <paramref name="span" /> rows, like CSS <c>grid-row: span N</c>.</summary>
+    public static Style RowSpan(this Style s, int span)
+    {
+        s.gridRow = new TaffyGridPlacement(span: ToSpan(span));
+        return s;
+    }
+
+    /// <summary>
+    ///     Spans every row of the explicit grid, like Tailwind's <c>row-span-full</c>. The parent needs
+    ///     <see cref="GridRows" />.
+    /// </summary>
+    public static Style RowSpanFull(this Style s) { s.gridRow = new TaffyGridPlacement(start: 1, end: -1); return s; }
+
+    private static ushort ToSpan(int span)
+    {
+        if (span is < 1 or > ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(span), span, "A span is at least 1.");
+        return (ushort)span;
+    }
+
+    // Alignment of the children inside their grid cells on the inline axis (the cross axis is ItemsStart and the like).
+    public static Style JustifyItems(this Style s, TaffyAlignItems align) { s.justifyItems = align; return s; }
+    public static Style JustifyItemsStart(this Style s) { s.justifyItems = TaffyAlignItems.FlexStart; return s; }
+    public static Style JustifyItemsCenter(this Style s) { s.justifyItems = TaffyAlignItems.Center; return s; }
+    public static Style JustifyItemsEnd(this Style s) { s.justifyItems = TaffyAlignItems.FlexEnd; return s; }
 
     // Gap.
     public static Style Gap(this Style s, TaffyAxes gap) { s.gap = gap; return s; }

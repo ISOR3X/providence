@@ -1,6 +1,8 @@
 using System.Runtime.CompilerServices;
+using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.Sound;
 using static Void.Styles;
 
 namespace Void.Components;
@@ -69,7 +71,6 @@ public static partial class Components
 
     extension(UIBranch branch)
     {
-        // TODO: Sound on click
         public UINode Button(string? label = null, Texture? icon = null,
             Color? iconColor = null, Action<Rect>? onClick = null, Action<Rect>? onHover = null,
             bool block = false, bool disabled = false, ComponentSize size = ComponentSize.Default,
@@ -95,7 +96,11 @@ public static partial class Components
                 if (onHover != null && Mouse.IsOver(r))
                     onHover(r);
 
-                if (clicked && !disabled) onClick?.Invoke(r);
+                if (clicked && !disabled)
+                {
+                    SoundDefOf.Tick_High.PlayOneShotOnCamera();
+                    onClick?.Invoke(r);
+                }
             }, builder: b =>
             {
                 if (icon != null)

@@ -10,7 +10,7 @@ namespace Providence.Components;
 
 public static class ComponentLabeledWidget
 {
-    public static UINode LabeledWidget(this UIBranch b, string label, Action<UIBranch> builder, Action<Rect>? onHover = null, Style? style = null, string? id = null, [CallerFilePath] string? file = null,
+    public static UINode LabeledWidget(this UIBranch b, string label, Action<UIBranch> builder, Action<Rect>? onHover = null, Style? style = null, float labelWidth = 100f, string? id = null, [CallerFilePath] string? file = null,
     [CallerLineNumber] int line = 0)
     {
         var key = UIBranch.ResolveKey(id, file, line);
@@ -18,7 +18,7 @@ public static class ComponentLabeledWidget
         var mergedStyle = style == null ? widgetStyle : style.Merge(widgetStyle);
         return b.Div(b2 =>
         {
-            b2.Text(label, style: Box().Width(100f));
+            b2.Text(label, style: Box().Width(labelWidth));
             builder(b2);
         }, draw: r =>
         {
