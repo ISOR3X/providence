@@ -23,6 +23,7 @@ namespace Providence;
 ///     <paramref name="Items" />, which is fine for short lists; big ones should answer it directly.
 /// </param>
 /// <param name="Icon">A def to take the row's icon from, for the groups that stand for one.</param>
+/// <param name="Filter">The explorer filter that hides this group, if any; null for groups that always show.</param>
 public sealed record ExplorerGroup(
     object Owner,
     string Id,
@@ -30,7 +31,8 @@ public sealed record ExplorerGroup(
     Func<int> Count,
     Func<IEnumerable<object>> Items,
     Func<object, bool>? Contains = null,
-    ThingDef? Icon = null)
+    ThingDef? Icon = null,
+    ExplorerFilter? Filter = null)
 {
     public bool Holds(object o)
     {
@@ -51,9 +53,10 @@ public sealed record ExplorerGroup(
                 break;
             case World w:
                 yield return new ExplorerGroup(w, "Factions", "Factions", () => w.factionManager.AllFactions.Count(),
-                    () => w.factionManager.AllFactions);
+                    () => w.factionManager.AllFactions, Filter: ExplorerFilter.Factions);
                 yield return new ExplorerGroup(w, "WorldPawns", "World pawns",
-                    () => w.worldPawns.AllPawnsAliveOrDead.Count, () => w.worldPawns.AllPawnsAliveOrDead);
+                    () => w.worldPawns.AllPawnsAliveOrDead.Count, () => w.worldPawns.AllPawnsAliveOrDead,
+                    Filter: ExplorerFilter.WorldPawns);
                 break;
             case Map m:
                 foreach (var group in MapPawnGroups(m)) yield return group;
@@ -76,23 +79,25 @@ public sealed record ExplorerGroup(
     private static IEnumerable<ExplorerGroup> MapPawnGroups(Map m)
     {
         var mp = m.mapPawns;
-        yield return Pawns(m, "Colonists", () => mp.FreeColonistsSpawned);
-        yield return Pawns(m, "Prisoners", () => mp.PrisonersOfColonySpawned);
-        if (ModsConfig.IdeologyActive) yield return Pawns(m, "Slaves", () => mp.SlavesOfColonySpawned);
-        yield return Pawns(m, "Animals", () => mp.AllPawnsSpawned.Where(p => p.RaceProps.Animal));
-        yield return Pawns(m, "Mechanoids", () => mp.AllPawnsSpawned.Where(p => p.RaceProps.IsMechanoid));
+        const ExplorerFilter people = ExplorerFilter.Pawns;
+        yield return Pawns(m, "Colonists", people, () => mp.FreeColonistsSpawned);
+        yield return Pawns(m, "Prisoners", people, () => mp.PrisonersOfColonySpawned);
+        if (ModsConfig.IdeologyActive) yield return Pawns(m, "Slaves", people, () => mp.SlavesOfColonySpawned);
+        yield return Pawns(m, "Animals", ExplorerFilter.Animals, () => mp.AllPawnsSpawned.Where(p => p.RaceProps.Animal));
+        yield return Pawns(m, "Mechanoids", ExplorerFilter.Mechanoids,
+            () => mp.AllPawnsSpawned.Where(p => p.RaceProps.IsMechanoid));
         // Whatever the groups above leave out: visitors, traders, raiders, entities, ghouls.
-        yield return Pawns(m, "Other pawns", () => mp.AllPawnsSpawned.Where(p =>
+        yield return Pawns(m, "Other pawns", people, () => mp.AllPawnsSpawned.Where(p =>
             !p.RaceProps.Animal && !p.RaceProps.IsMechanoid && !mp.FreeColonistsSpawned.Contains(p) &&
             !mp.PrisonersOfColonySpawned.Contains(p) && !mp.SlavesOfColonySpawned.Contains(p)));
         // In caskets, pods, shuttles and the like: on the map, but not spawned.
-        yield return Pawns(m, "Unspawned pawns", () => mp.AllPawnsUnspawned);
+        yield return Pawns(m, "Unspawned pawns", people, () => mp.AllPawnsUnspawned);
     }
 
-    private static ExplorerGroup Pawns(Map m, string label, Func<IEnumerable<Pawn>> pawns)
+    private static ExplorerGroup Pawns(Map m, string label, ExplorerFilter filter, Func<IEnumerable<Pawn>> pawns)
     {
         return new ExplorerGroup(m, label, label, () => pawns().Count(), pawns,
-            o => o is Pawn p && pawns().Contains(p));
+            o => o is Pawn p && pawns().Contains(p), Filter: filter);
     }
 
     // Map things. A group per kind of thing, and in it a group per def, so no list is ever thousands long. The defs
@@ -108,7 +113,8 @@ public sealed record ExplorerGroup(
             yield return new ExplorerGroup(m, id, ThingIndex.Label(kind),
                 () => index.DefsOf(kind).Sum(d => Things(m, d).Count),
                 () => index.DefsOf(kind).Select(d => DefGroup(m, id, d)),
-                o => o is Thing { Spawned: true } t && t.Map == m && ThingIndex.KindOf(t.def) == kind);
+                o => o is Thing { Spawned: true } t && t.Map == m && ThingIndex.KindOf(t.def) == kind,
+                Filter: ThingIndex.FilterOf(kind));
         }
     }
 
@@ -127,6 +133,23 @@ public sealed record ExplorerGroup(
     {
         return m.listerThings.ThingsMatching(ThingRequest.ForDef(def));
     }
+}
+
+/// <summary>What the explorer's filter menu can hide, each standing for one or more kinds of group.</summary>
+public enum ExplorerFilter
+{
+    /// <summary>Colonists, prisoners, slaves, other and unspawned pawns.</summary>
+    Pawns,
+    Animals,
+    Mechanoids,
+    Buildings,
+    Items,
+    Plants,
+    Corpses,
+    Filth,
+    OtherThings,
+    Factions,
+    WorldPawns
 }
 
 /// <summary>
@@ -170,6 +193,19 @@ internal sealed class ThingIndex
     public static string Label(Kind kind)
     {
         return kind == Kind.Other ? "Other things" : kind.ToString();
+    }
+
+    public static ExplorerFilter FilterOf(Kind kind)
+    {
+        return kind switch
+        {
+            Kind.Buildings => ExplorerFilter.Buildings,
+            Kind.Items => ExplorerFilter.Items,
+            Kind.Plants => ExplorerFilter.Plants,
+            Kind.Corpses => ExplorerFilter.Corpses,
+            Kind.Filth => ExplorerFilter.Filth,
+            _ => ExplorerFilter.OtherThings
+        };
     }
 
     /// <summary>The kind a def's things are listed under, or null for pawns, which have groups of their own.</summary>

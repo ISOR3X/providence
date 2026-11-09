@@ -50,11 +50,34 @@ internal sealed class ObjectExplorer
     private static readonly StyleCache<int> RootStyles = new(width =>
         Column(GenUI.GapTiny).Width(width).FlexNone().MinHeight(0f));
 
+    private static readonly Style ToolbarStyle = Row(GenUI.GapTiny).ItemsCenter().WidthFull().FlexNone();
+    private static readonly Style SearchStyle = Box().Flex1().MinWidth(0f);
+    private static readonly Style ToolbarButtonStyle = Box().Flex1().MinWidth(0f);
+
+    /// <summary>The filter menu's options, in the order shown.</summary>
+    private static readonly (ExplorerFilter filter, string label)[] Filters =
+    [
+        (ExplorerFilter.Pawns, "Pawns"),
+        (ExplorerFilter.Animals, "Animals"),
+        (ExplorerFilter.Mechanoids, "Mechanoids"),
+        (ExplorerFilter.Buildings, "Buildings"),
+        (ExplorerFilter.Items, "Items"),
+        (ExplorerFilter.Plants, "Plants"),
+        (ExplorerFilter.Corpses, "Corpses"),
+        (ExplorerFilter.Filth, "Filth"),
+        (ExplorerFilter.OtherThings, "Other things"),
+        (ExplorerFilter.Factions, "Factions"),
+        (ExplorerFilter.WorldPawns, "World pawns")
+    ];
+
+    /// <summary>The filters whose groups are shown; all of them to begin with.</summary>
+    private readonly HashSet<ExplorerFilter> _shown = [.. Filters.Select(f => f.filter)];
+
     /// <summary>
     ///     Per object, which of its folds are open: "" for the object itself, otherwise the <see cref="ExplorerGroup.Id" />
     ///     of a group under it.
     /// </summary>
-    private readonly ConditionalWeakTable<object, HashSet<string>> _open = new();
+    private ConditionalWeakTable<object, HashSet<string>> _open = new();
 
     private readonly List<Row> _rows = [];
 
@@ -93,12 +116,85 @@ internal sealed class ObjectExplorer
 
         b.Div(b2 =>
         {
-            b2.Input(_search, v => _search = v, placeholder: "Search", size: ComponentSize.Small);
+            b2.Div(bar =>
+            {
+                bar.Input(_search, v => _search = v, placeholder: "Search", size: ComponentSize.Small,
+                    style: SearchStyle);
+                bar.Button(icon: TexButton.CategorizedResourceReadout, onClick: _ => OpenFilterMenu(),
+                    onHover: r => TooltipHandler.TipRegion(r, "Filter"), variant: ComponentVariant.Soft,
+                    size: ComponentSize.Small);
+            }, style: ToolbarStyle);
+            b2.Div(bar =>
+            {
+                bar.Button("Expand all", onClick: _ => ExpandAll(root), variant: ComponentVariant.Soft,
+                    size: ComponentSize.Small, style: ToolbarButtonStyle);
+                bar.Button("Collapse all", onClick: _ => CollapseAll(), variant: ComponentVariant.Soft,
+                    size: ComponentSize.Small, style: ToolbarButtonStyle);
+            }, style: ToolbarStyle);
             b2.List(_rows, DrawRow, RowHeight,
                 rowDraw: (row, _) => rect => DrawRowBackground(rect, row, current, navigate), style: ListStyle);
         }, style: RootStyles.Get(Mathf.RoundToInt(_width)));
 
         b.Splitter(_width, w => _width = w, MinWidth, MaxWidth);
+    }
+
+    private void OpenFilterMenu()
+    {
+        List<FloatMenuOption> options = [];
+        foreach (var (filter, label) in Filters)
+            options.Add(new FloatMenuOptionToggle(label, () => _shown.Contains(filter), on =>
+            {
+                if (on) _shown.Add(filter);
+                else _shown.Remove(filter);
+                // A search keeps its rows for a while; redo it now, so the change shows at once.
+                _searched = null;
+            }));
+        Find.WindowStack.Add(new FloatMenu(options));
+    }
+
+    private bool Shown(ExplorerGroup g)
+    {
+        return g.Filter is not { } filter || _shown.Contains(filter);
+    }
+
+    /// <summary>
+    ///     Opens everything the filters show, except the per-def groups (Buildings › Wall): those hold the things
+    ///     themselves, and opening every one would list each plant and wall on the map.
+    /// </summary>
+    private void ExpandAll(object root)
+    {
+        Expand(root, 0);
+        _searched = null;
+    }
+
+    private void Expand(object node, int depth)
+    {
+        if (depth >= MaxDepth) return;
+        if (node is ExplorerGroup g)
+        {
+            if (g.Icon != null || !Shown(g) || g.Count() == 0) return;
+            SetOpen(g.Owner, g.Id, true);
+            foreach (var child in g.Items()) Expand(child, depth + 1);
+        }
+        else
+        {
+            var any = false;
+            foreach (var group in ExplorerGroup.For(node))
+            {
+                if (!Shown(group) || group.Count() == 0) continue;
+                any = true;
+                Expand(group, depth + 1);
+            }
+
+            if (any) SetOpen(node, "", true);
+        }
+    }
+
+    private void CollapseAll()
+    {
+        // ConditionalWeakTable.Clear is missing from the Mono RimWorld runs on, so start a new table instead.
+        _open = new ConditionalWeakTable<object, HashSet<string>>();
+        _searched = null;
     }
 
     private static void DrawRow(UIBranch b, Row row)
@@ -172,25 +268,22 @@ internal sealed class ObjectExplorer
     private bool Walk(object node, int depth, string? query)
     {
         var start = _rows.Count;
-        string label;
         bool open;
         IEnumerable<object> children;
 
         if (node is ExplorerGroup g)
         {
-            // Empty groups are left out altogether, which keeps the tree quiet. (A def group can be empty for up to a
-            // second, until the index notices its last thing went.)
-            if (g.Count() == 0) return false;
-            label = g.Label;
+            // Empty and filtered groups are left out altogether, which keeps the tree quiet. (A def group can be
+            // empty for up to a second, until the index notices its last thing went.)
+            if (!Shown(g) || g.Count() == 0) return false;
             open = query != null || IsOpen(g.Owner, g.Id);
             _rows.Add(new Row(depth, node, true, open));
             children = open && depth < MaxDepth ? g.Items() : [];
         }
         else
         {
-            label = CrumbInfo.Label(node);
-            // Only whether any group has something, so an object with nothing under it shows no arrow.
-            var expandable = depth < MaxDepth && ExplorerGroup.For(node).Any(sub => sub.Count() > 0);
+            // Only whether any group would show, so an object with nothing under it shows no arrow.
+            var expandable = depth < MaxDepth && ExplorerGroup.For(node).Any(sub => Shown(sub) && sub.Count() > 0);
             open = expandable && (query != null || IsOpen(node, ""));
             _rows.Add(new Row(depth, node, expandable, open));
             children = open ? ExplorerGroup.For(node) : [];
@@ -199,7 +292,10 @@ internal sealed class ObjectExplorer
         var any = false;
         foreach (var child in children) any |= Walk(child, depth + 1, query);
 
-        if (query == null || any || label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        if (query == null || any) return true;
+        // Only a search needs the label, so the plain tree does not build one for every row it walks past.
+        var label = node is ExplorerGroup group ? group.Label : CrumbInfo.Label(node);
+        if (label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) return true;
         _rows.RemoveRange(start, _rows.Count - start);
         return false;
     }
