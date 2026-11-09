@@ -86,7 +86,7 @@ public static class ComponentCarousel
             // Paints behind each item and handles the mouse on it.
             Func<T, int, Action<Rect>?> itemDraw = (item, index) => r =>
             {
-                Widgets.DrawHighlight(r);
+                Widgets.DrawLightHighlight(r);
                 Widgets.DrawHighlightIfMouseover(r);
                 if (selecting && index == selected) Widgets.DrawHighlightSelected(r);
 
