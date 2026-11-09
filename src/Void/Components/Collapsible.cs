@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
+using RimWorld;
 using Verse;
+using Verse.Sound;
 using static Void.Styles;
 
 namespace Void.Components;
@@ -7,7 +9,7 @@ namespace Void.Components;
 public static partial class Components
 {
     private static readonly Style CollapsibleHeaderStyle =
-        Box().JustifyBetween().Gap(GenUI.GapSmall).PadX(GenUI.GapTiny);
+        Box().JustifyBetween().Gap(GenUI.GapSmall).PadX(GenUI.GapTiny).ItemsCenter();
 
     private static readonly Style CollapsibleBaseStyle = Column();
 
@@ -39,7 +41,12 @@ public static partial class Components
                     }, r =>
                     {
                         Widgets.DrawHighlightIfMouseover(r);
-                        if (Widgets.ButtonInvisible(r)) onToggle(!open);
+                        if (Widgets.ButtonInvisible(r))
+                        {
+                            var sound  = open? SoundDefOf.Tick_High : SoundDefOf.Tick_Low;
+                            sound.PlayOneShotOnCamera();
+                            onToggle(!open);
+                        };
                     },
                     style: CollapsibleHeaderStyle);
                 if (open) content(b);

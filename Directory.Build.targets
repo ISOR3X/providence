@@ -3,15 +3,15 @@
     <Target Name="DeployAssembly" AfterTargets="Build">
         <ItemGroup>
             <AssemblyFiles Include="$(OutputPath)*.dll"/>
-            <!--<PdbFiles Include="$(OutputPath)*.pdb"/>-->
+            <!-- Debugger / runtime hot reload need the symbols -->
+            <PdbFiles Include="$(OutputPath)*.pdb" Condition="'$(Configuration)' == 'Debug'"/>
         </ItemGroup>
         <MakeDir Directories="$(RimWorldModsPath)\Providence\$(RimWorldVersion)\Assemblies"/>
         <Copy SourceFiles="@(AssemblyFiles)"
               DestinationFolder="$(RimWorldModsPath)\Providence\$(RimWorldVersion)\Assemblies"
               SkipUnchangedFiles="true"/>
-        <!-- EditCompileReload does not work with .pdb files -->
-        <!--<Copy SourceFiles="@(PdbFiles)"
+        <Copy SourceFiles="@(PdbFiles)"
               DestinationFolder="$(RimWorldModsPath)\Providence\$(RimWorldVersion)\Assemblies"
-              SkipUnchangedFiles="true"/>-->
+              SkipUnchangedFiles="true"/>
     </Target>
 </Project>

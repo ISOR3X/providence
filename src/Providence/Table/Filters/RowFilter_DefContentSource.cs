@@ -19,23 +19,26 @@ public sealed class RowFilter_DefContentSource<TDef> : RowFilter<TDef> where TDe
 
     public override void DrawFilter(UIBranch b)
     {
-        b.Text("Content source", Box().Font(GameFont.Tiny));
-        b.Button(_selected?.Name ?? "Any", block: true, style: Box().MarginBottom(GenUI.GapSmall), onClick: _ =>
+        b.Div(b2 =>
         {
-            var options = LoadedModManager.RunningMods
-                .Where(pack => pack.AllDefs.OfType<TDef>().Any())
-                .Select(pack => new FloatMenuOption(pack.Name, () =>
-                {
-                    _selected = pack;
-                    MarkDirty();
-                }))
-                .Prepend(new FloatMenuOption("Any", () =>
-                {
-                    _selected = null;
-                    MarkDirty();
-                }))
-                .ToList();
-            Find.WindowStack.Add(new FloatMenu(options));
-        });
+            b2.Text("Content source", Box().Font(GameFont.Tiny));
+            b2.Button(_selected?.Name ?? "Any", block: true, style: Box().MarginBottom(GenUI.GapSmall), onClick: _ =>
+            {
+                var options = LoadedModManager.RunningMods
+                    .Where(pack => pack.AllDefs.OfType<TDef>().Any())
+                    .Select(pack => new FloatMenuOption(pack.Name, () =>
+                    {
+                        _selected = pack;
+                        MarkDirty();
+                    }))
+                    .Prepend(new FloatMenuOption("Any", () =>
+                    {
+                        _selected = null;
+                        MarkDirty();
+                    }))
+                    .ToList();
+                Find.WindowStack.Add(new FloatMenu(options));
+            });    
+        }, style: Column());
     }
 }

@@ -79,7 +79,6 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
         // Every way of closing lands here (X, Escape, click outside, the owner closing), so all of them undo.
         if (!_applied) onRevert?.Invoke();
     }
-
     protected override string Title => title;
 
     /// <summary>Draws the rows that pass the filters and the search into <paramref name="area" />.</summary>
@@ -92,44 +91,57 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
     {
     }
 
+    private void DrawFilters(UIBranch b)
+    {
+        if (_filters.Count > 0)
+            b.Div(panel =>
+            {
+                foreach (var filter in _filters) filter.DrawFilter(panel);
+            }, style: Column(GenUI.GapTiny).Width(FiltersWidth).FlexNone().OverflowYScroll());
+    }
+
     public override void DoWindowContents(UIBranch b)
     {
         if (_viewDirty) RebuildView();
 
-        // Top to bottom: the main area (filters | content and toolbar), details across the width, footer.
-        b.Div(root =>
+        b.Div(b2 =>
         {
-            // Flex1: takes what the footer leaves.
-            root.Div(main =>
+            DrawFilters(b2);
+            b2.Div(b3 =>
             {
-                if (_filters.Count > 0)
-                    main.Div(panel =>
-                    {
-                        foreach (var filter in _filters) filter.DrawFilter(panel);
-                    }, style: Column().Width(FiltersWidth).FlexNone());
+                DrawContent(b3, _view);
+                DrawToolbarRow(b3);
+            }, style: Column(GenUI.GapTiny).WidthFull());
+            
+        }, style: Row(GenUI.GapSmall).MinHeight(0f).Flex1());
 
-                main.Div(content =>
+        b.Div(b2 =>
+        {
+            b2.Div(b3 =>
+            {
+                if (detailsSlot != null)
+                    b3.Div(details => detailsSlot(details, current != null ? current() : default, _hasSelection ? _selected : default), style: Column());
+                
+                b3.Div(b4 =>
                 {
-                    DrawContent(content, _view);
-                    DrawToolbarRow(content);
-                }, style: Column(GenUI.GapTiny).Flex1().MinSize(0f));
-            }, style: Row(GenUI.Gap).Flex1().MinHeight(0f));
-
-            // Across the whole window, under the filters as well.
-            if (detailsSlot != null)
-                root.Div(details => detailsSlot(details, current != null ? current() : default, _hasSelection ? _selected : default),
-                    style: Row(GenUI.Gap).ItemsCenter().WidthFull().FlexNone());
-
-            DrawFooter(root);
-        }, style: Column(GenUI.GapTiny).Flex1().MinHeight(0f));
+                    b3.Button("Cancel", size: ComponentSize.Large, onClick: _ => Close());
+                    b3.Button("Apply", size: ComponentSize.Large, disabled: !_hasSelection, onClick: _ =>
+                    {
+                        if (!_hasSelection) return;
+                        _applied = true;
+                        onApply?.Invoke(_selected!);
+                        if (closeOnApply) Close();
+                    },style: Box().Width(200f));    
+                }, style: Row().JustifyBetween().WidthFull());
+            }, style: Column().WidthFull());
+        }, style: Column(GenUI.GapTiny));
     }
 
     private void DrawToolbarRow(UIBranch root)
     {
         root.Div(bar =>
         {
-            // The subclass's controls at the left, the search box at the right.
-            bar.Div(DrawToolbar, style: Row(GenUI.Gap).ItemsCenter().FlexNone());
+            bar.Text($"{_view.Count} of {rows.Count}".Colorize(ColoredText.SubtleGrayColor));
 
             if (searchText != null)
                 bar.Input(_query, v =>
@@ -138,21 +150,6 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
                     MarkViewDirty();
                 }, placeholder: "Search",
                     style: Box().Width(SearchWidth).FlexNone().MarginLeft(Dimension.Auto()));
-        }, style: Row(GenUI.Gap).ItemsCenter().WidthFull().FlexNone());
-    }
-
-    private void DrawFooter(UIBranch root)
-    {
-        root.Div(bar =>
-        {
-            bar.Text($"{_view.Count} of {rows.Count}".Colorize(ColoredText.SubtleGrayColor));
-            bar.Button("Apply", size: ComponentSize.Large, disabled: !_hasSelection, onClick: _ =>
-            {
-                if (!_hasSelection) return;
-                _applied = true;
-                onApply?.Invoke(_selected!);
-                if (closeOnApply) Close();
-            }, style: Box().MarginLeft(Dimension.Auto()).FlexNone());
         }, style: Row(GenUI.Gap).ItemsCenter().WidthFull().FlexNone());
     }
 
@@ -209,7 +206,6 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
 
     protected void OnRowHover(Rect rect, T row)
     {
-        MouseoverSounds.DoRegion(rect);
         onRowHover?.Invoke(rect, row);
     }
 }

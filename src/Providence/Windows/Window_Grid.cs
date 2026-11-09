@@ -1,6 +1,7 @@
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.Sound;
 using Void;
 using Void.Components;
 using Void.Native;
@@ -49,9 +50,10 @@ public class Window_Grid<T>(IReadOnlyList<T> rows, Action<Rect, T> drawItem, Win
 
     private void DrawCell(Rect r, T item)
     {
-        if (IsHighlighted(item)) Widgets.DrawHighlight(r);
+        if (IsHighlighted(item)) Widgets.DrawHighlightSelected(r);
         else Widgets.DrawLightHighlight(r);
         Widgets.DrawHighlightIfMouseover(r);
+        MouseoverSounds.DoRegion(r);
 
         drawItem(r, item);
 

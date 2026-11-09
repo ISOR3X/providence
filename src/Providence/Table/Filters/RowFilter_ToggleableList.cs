@@ -1,3 +1,4 @@
+using Providence.Components;
 using UnityEngine;
 using Verse;
 using Void;
@@ -42,29 +43,26 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
         {
             col.Div(row =>
             {
-                row.Icon(TexButton.Search);
-                row.Input(_searchText, value => _searchText = value, style: Box().Grow());
+                row.Input(_searchText, value => _searchText = value, size: ComponentSize.Small, placeholder: "Search", style: Box().Grow());
             }, style: Box().Gap(GenUI.GapTiny));
 
             // null stands for the "None" entry pinned at the top
             var filtered = new List<K?> { null };
             filtered.AddRange(allOptions
-                .Where(c => _searchText.NullOrEmpty() ||
-                            _searchProjection(c).IndexOf(_searchText, StringComparison.OrdinalIgnoreCase) >= 0));
+                .Where(c => _searchText.NullOrEmpty() || _searchProjection(c).Contains(_searchText, StringComparison.OrdinalIgnoreCase)));
 
             // The checkboxes are drawn by the rows themselves, so the rows have no content.
-            col.List(filtered, (_, _) => { }, maxItemsVisibleAtOnce: 6,
-                rowDraw: (category, _) => rect => DrawOption(rect, category));
+            col.List(filtered, DrawOption, maxItemsVisibleAtOnce: 6, itemHeight: Text.LineHeightOf(GameFont.Tiny), style: Box().Height(6*30f));
 
             col.Div(row =>
             {
-                row.Button("Enable all", size: ComponentSize.Small, block: true, onClick: _ =>
+                row.Button("Enable all", variant: ComponentVariant.Soft, size: ComponentSize.Small, block: true, onClick: _ =>
                 {
                     _disabledOptions.Clear();
                     _noneDisabled = false;
                     MarkDirty();
                 });
-                row.Button("Disable all", size: ComponentSize.Small, block: true, onClick: _ =>
+                row.Button("Disable all", variant: ComponentVariant.Soft , size: ComponentSize.Small, block: true, onClick: _ =>
                 {
                     foreach (var c in allOptions) _disabledOptions.Add(c);
                     _noneDisabled = true;
@@ -72,6 +70,29 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
                 });
             }, style: Box().Gap(GenUI.GapTiny));
         }, style: Box().GapX(0f).GapY(GenUI.GapTiny));
+    }
+
+    private void DrawOption(UIBranch b, K? category)
+    {
+        var selected = category != null ? !_disabledOptions.Contains(category) : !_noneDisabled;
+        var previous = selected;
+        b.LabeledWidget(category != null ? _searchProjection(category) : "None", b2 => b2.Checkbox(selected, v =>
+        {
+            selected = v;
+            if (previous == selected) return;
+            if (category == null)
+            {
+                _noneDisabled = !selected;
+            }
+            else
+            {
+                if (selected) _disabledOptions.Remove(category);
+                else _disabledOptions.Add(category);
+            }
+
+            MarkDirty();
+        }, size: ComponentSize.Small), size: ComponentSize.Small);
+
     }
 
     private void DrawOption(Rect rect, K? category)

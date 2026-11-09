@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.Sound;
 using Void.Native;
 using static Void.Styles;
 
@@ -181,6 +182,10 @@ public static partial class Components
         else if (index % 2 == 1) Widgets.DrawLightHighlight(r);
 
         Widgets.DrawHighlightIfMouseover(r);
+
+        // Every row registers, hovered or not: the sound plays when the hovered region's position in this frame's list
+        // changes, which only differs between rows if the rows before it are in the list too.
+        MouseoverSounds.DoRegion(r);
         if (!Mouse.IsOver(r)) return;
 
         onRowHover?.Invoke(r, item);

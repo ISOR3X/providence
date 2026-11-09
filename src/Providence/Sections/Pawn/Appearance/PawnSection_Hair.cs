@@ -41,7 +41,8 @@ public class PawnSection_Hair() : SectionWorker<Pawn>("Hair", SectionCategory.Ap
             {
                 b3.Button("Browse...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                     onClick: _ => OpenGrid(t, ctx));
-                b3.Input(_query, v => _query = v, placeholder: "Search", style: Box().Width(180f).MarginLeft(Dimension.Auto()));
+                b3.Input(_query, v => _query = v, placeholder: "Search",
+                    style: Box().Width(180f).MarginLeft(Dimension.Auto()));
             }, style: Row(GenUI.GapTiny).WidthFull());
         }, style: Column(GenUI.GapTiny));
     }
@@ -66,14 +67,24 @@ public class PawnSection_Hair() : SectionWorker<Pawn>("Hair", SectionCategory.Ap
             current: () => original,
             detailsSlot: (b, current, selected) =>
             {
-                // Head and shoulders without headgear, like the colonist bar but closer, so the hair fills the frame.
-                b.PawnPortrait(pawn, cameraOffset: new Vector3(0f, 0f, 0.32f), zoom: 1.7f, renderHeadgear: false,
-                    style: Box().Height(96f));
+                b.Div(b2 =>
+                {
+                    b2.PawnPortrait(pawn, cameraOffset: new Vector3(0f, 0f, 0.35f), zoom: 2f, renderHeadgear: false,
+                        style: Box().Height(128f));
+                    b2.PawnPortrait(pawn, rot: Rot4.East, cameraOffset: new Vector3(0f, 0f, 0.35f), zoom: 2f,
+                        renderHeadgear: false,
+                        style: Box().Height(128f));
+                    b2.PawnPortrait(pawn, rot: Rot4.North, cameraOffset: new Vector3(0f, 0f, 0.35f), zoom: 2f,
+                        renderHeadgear: false,
+                        style: Box().Height(128f));
+                }, style: Row().JustifyAround().WidthFull().MarginTop(GenUI.GapSmall));
+
+
                 b.Div(labels =>
                 {
                     labels.Text($"Current: {current?.LabelCap ?? "None"}".Colorize(ColoredText.SubtleGrayColor));
-                    labels.Text($"New: {(selected != null ? selected.LabelCap : "None".Colorize(ColoredText.SubtleGrayColor))}");
-                }, style: Column(GenUI.GapTiny));
+                    labels.Text($"New: {selected?.LabelCap ?? "None".Colorize(ColoredText.SubtleGrayColor)}");
+                }, style: Column().SelfEnd().Width(200f).MarginTop(GenUI.GapSmall));
             },
             onRowHover: (r, h) => TooltipHandler.TipRegion(r, h.LabelCap),
             onPreview: h => AppearanceUtility.TrySetHairFor(h, pawn),

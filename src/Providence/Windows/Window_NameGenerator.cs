@@ -26,35 +26,41 @@ public class Window_NameGenerator(Pawn pawn, Window owner) : OwnedWindow(owner)
     private CultureDef? _selectedCulture;
     private Gender _selectedGender = Gender.Male;
     private XenotypeDef? _selectedXenotype;
-    public override Vector2 InitialSize => new(520, 270);
+
+    public override Vector2 InitialSize => new(584, 250);
     protected override string Title => "Name generator";
 
     public override void DoWindowContents(UIBranch b)
     {
         _selectedCulture ??= pawn.Faction?.ideos?.PrimaryCulture;
 
-        // Top to bottom: the generator's widgets, details across the width, footer.
-        b.Div(root =>
+        b.Div(b1 =>
         {
-            // Flex1: takes what the details and the footer leave. AlignContent: without it the grid's rows are
-            // stretched over that height, which spaces them out instead of keeping them at the top.
-            root.Div(DrawWidgets, style: Grid(GenUI.GapTiny)
+
+            b1.Div(DrawWidgets, style: Grid(GenUI.GapTiny)
                 .GridCols(TrackSizingFunction.MinMax(Dimension.Px(0f), Dimension.Fr()),
                     TrackSizingFunction.MinMax(Dimension.Px(0f), Dimension.Fr()))
                 .GapX(GenUI.Gap).AlignContent(TaffyAlignContent.FlexStart).Flex1().MinHeight(0f));
 
-            root.Div(details =>
+            b1.Div(b2 =>
             {
-                details.Text($"Current: {pawn.Name.ToStringFull}".Colorize(ColoredText.SubtleGrayColor));
-                details.Text($"New: {_generated?.ToStringFull ?? "None".Colorize(ColoredText.SubtleGrayColor)}");
-            }, style: Column(GenUI.GapTiny).WidthFull().FlexNone());
-
-            root.Button("Apply", size: ComponentSize.Large, disabled: _generated == null, onClick: _ =>
-            {
-                if (_generated == null) return;
-                pawn.Name = _generated;
-                Close();
-            }, style: Box().SelfEnd());
+                b2.Div(b3 =>
+                {
+                    b3.Text($"Current: {pawn.Name.ToStringFull}".Colorize(ColoredText.SubtleGrayColor));
+                    b3.Text($"New: {_generated?.ToStringFull ?? "None".Colorize(ColoredText.SubtleGrayColor)}");    
+                }, style:Box().Block().SelfEnd().Width(240f).MarginTop(GenUI.GapSmall));
+                b2.Div(b3 =>
+                {
+                    b3.Button("Cancel", size: ComponentSize.Large, onClick: _ => Generate(), style: Box().PadX(GenUI.GapWide).MarginRight(Dimension.Auto()));
+                    b3.Button("Generate", size: ComponentSize.Large, onClick: _ => Generate(), style: Box().Width(150f).PadX(0f));
+                    b3.Button("Apply", size: ComponentSize.Large, disabled: _generated == null, onClick: _ =>
+                    {
+                        if (_generated == null) return;
+                        pawn.Name = _generated;
+                        Close();
+                    },style: Box().PadX(GenUI.GapWide));
+                }, style: Row(GenUI.GapTiny).WidthFull());
+            }, style: Column().WidthFull());
         }, style: Column(GenUI.GapTiny).Flex1().MinHeight(0f));
     }
 
@@ -95,10 +101,6 @@ public class Window_NameGenerator(Pawn pawn, Window owner) : OwnedWindow(owner)
         b.LabeledWidget("Force no nickname",
             b3 => b3.Checkbox(_forceNoNick, v => _forceNoNick = v, style: Box().MarginLeft(Dimension.Auto())),
             labelWidth: 150f);
-
-        // Lands next to "Force no nickname", at the right of the second column.
-        b.Div(b2 => b2.Button("Generate", onClick: _ => Generate(), style: Box().Width(150f)),
-            style: Box().Flex().JustifyEnd().ItemsCenter());
     }
 
     private void Generate()

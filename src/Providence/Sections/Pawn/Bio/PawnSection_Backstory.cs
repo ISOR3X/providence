@@ -66,7 +66,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
                 {
                     slotBuilder.Text($"Current: {currentTitle}".Colorize(ColoredText.SubtleGrayColor));
                     slotBuilder.Text($"New: {newTitle}");
-                }, style: Box().Block());
+                }, style: Box().Block().SelfEnd().Width(200f).MarginTop(GenUI.GapSmall));
             },
             onRowHover: (rect, def) => TooltipHandler.TipRegion(rect, DescribeBackstory(def, pawn)),
             onApply: def => SetBackstory(pawn, slot, def)));
