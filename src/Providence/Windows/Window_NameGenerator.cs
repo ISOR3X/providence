@@ -36,7 +36,6 @@ public class Window_NameGenerator(Pawn pawn, Window owner) : OwnedWindow(owner)
 
         b.Div(b1 =>
         {
-
             b1.Div(DrawWidgets, style: Grid(GenUI.GapTiny)
                 .GridCols(TrackSizingFunction.MinMax(Dimension.Px(0f), Dimension.Fr()),
                     TrackSizingFunction.MinMax(Dimension.Px(0f), Dimension.Fr()))
@@ -47,18 +46,20 @@ public class Window_NameGenerator(Pawn pawn, Window owner) : OwnedWindow(owner)
                 b2.Div(b3 =>
                 {
                     b3.Text($"Current: {pawn.Name.ToStringFull}".Colorize(ColoredText.SubtleGrayColor));
-                    b3.Text($"New: {_generated?.ToStringFull ?? "None".Colorize(ColoredText.SubtleGrayColor)}");    
-                }, style:Box().Block().SelfEnd().Width(240f).MarginTop(GenUI.GapSmall));
+                    b3.Text($"New: {_generated?.ToStringFull ?? "None".Colorize(ColoredText.SubtleGrayColor)}");
+                }, style: Box().Block().SelfEnd().Width(240f).MarginTop(GenUI.GapSmall));
                 b2.Div(b3 =>
                 {
-                    b3.Button("Cancel", size: ComponentSize.Large, onClick: _ => Generate(), style: Box().PadX(GenUI.GapWide).MarginRight(Dimension.Auto()));
-                    b3.Button("Generate", size: ComponentSize.Large, onClick: _ => Generate(), style: Box().Width(150f).PadX(0f));
+                    b3.Button("Cancel", size: ComponentSize.Large, onClick: _ => Generate(),
+                        style: Box().PadX(GenUI.GapWide).MarginRight(Dimension.Auto()));
+                    b3.Button("Generate", size: ComponentSize.Large, onClick: _ => Generate(),
+                        style: Box().Width(150f).PadX(0f));
                     b3.Button("Apply", size: ComponentSize.Large, disabled: _generated == null, onClick: _ =>
                     {
                         if (_generated == null) return;
                         pawn.Name = _generated;
                         Close();
-                    },style: Box().PadX(GenUI.GapWide));
+                    }, style: Box().PadX(GenUI.GapWide));
                 }, style: Row(GenUI.GapTiny).WidthFull());
             }, style: Column().WidthFull());
         }, style: Column(GenUI.GapTiny).Flex1().MinHeight(0f));

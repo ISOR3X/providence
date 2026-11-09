@@ -38,7 +38,7 @@ public sealed class RowFilter_DefContentSource<TDef> : RowFilter<TDef> where TDe
                     }))
                     .ToList();
                 Find.WindowStack.Add(new FloatMenu(options));
-            });    
+            });
         }, style: Column());
     }
 }

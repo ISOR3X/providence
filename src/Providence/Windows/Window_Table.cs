@@ -1,8 +1,6 @@
-using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
-using Void.Components;
 using static Void.Components.Components;
 using static Void.Styles;
 
@@ -16,10 +14,20 @@ namespace Providence;
 ///     The columns. A column with a <see cref="TableColumn{TRow}.Sort" /> can be sorted by clicking its header.
 /// </param>
 /// <inheritdoc cref="Window_Picker{T}" path="/param" />
-public class Window_Table<T>(IReadOnlyList<T> rows, IReadOnlyList<TableColumn<T>> columns, Window owner,
-    string title = "Table", IReadOnlyList<RowFilter<T>>? filters = null, Func<T, string>? searchText = null,
-    Func<T?>? current = null, Action<UIBranch, T?, T?>? detailsSlot = null, Action<Rect, T>? onRowHover = null,
-    Action<T>? onPreview = null, Action<T>? onApply = null, Action? onRevert = null, bool closeOnApply = true)
+public class Window_Table<T>(
+    IReadOnlyList<T> rows,
+    IReadOnlyList<TableColumn<T>> columns,
+    Window owner,
+    string title = "Table",
+    IReadOnlyList<RowFilter<T>>? filters = null,
+    Func<T, string>? searchText = null,
+    Func<T?>? current = null,
+    Action<UIBranch, T?, T?>? detailsSlot = null,
+    Action<Rect, T>? onRowHover = null,
+    Action<T>? onPreview = null,
+    Action<T>? onApply = null,
+    Action? onRevert = null,
+    bool closeOnApply = true)
     : Window_Picker<T>(rows, owner, title, filters, searchText, current, detailsSlot, onRowHover, onPreview, onApply,
         onRevert, closeOnApply)
 {

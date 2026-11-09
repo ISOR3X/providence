@@ -5,7 +5,6 @@ using Verse.Sound;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
 
 namespace Providence;
@@ -42,10 +41,19 @@ namespace Providence;
 ///     Called to undo what <paramref name="onPreview" /> did, when the window closes without Apply.
 /// </param>
 /// <param name="closeOnApply">Whether the window closes when Apply is clicked.</param>
-public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, string title,
-    IReadOnlyList<RowFilter<T>>? filters = null, Func<T, string>? searchText = null, Func<T?>? current = null,
-    Action<UIBranch, T?, T?>? detailsSlot = null, Action<Rect, T>? onRowHover = null, Action<T>? onPreview = null,
-    Action<T>? onApply = null, Action? onRevert = null, bool closeOnApply = true) : OwnedWindow(owner)
+public abstract class Window_Picker<T>(
+    IReadOnlyList<T> rows,
+    Window owner,
+    string title,
+    IReadOnlyList<RowFilter<T>>? filters = null,
+    Func<T, string>? searchText = null,
+    Func<T?>? current = null,
+    Action<UIBranch, T?, T?>? detailsSlot = null,
+    Action<Rect, T>? onRowHover = null,
+    Action<T>? onPreview = null,
+    Action<T>? onApply = null,
+    Action? onRevert = null,
+    bool closeOnApply = true) : OwnedWindow(owner)
 {
     private const float FiltersWidth = 180f;
     private const float SearchWidth = 200f;
@@ -64,6 +72,7 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
     private bool _viewDirty = true;
 
     public override Vector2 InitialSize => Page.StandardSize - new Vector2(128f, 128f);
+    protected override string Title => title;
 
     public override void PreOpen()
     {
@@ -78,11 +87,10 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
         // Every way of closing lands here (X, Escape, click outside, the owner closing), so all of them undo.
         if (!_applied) onRevert?.Invoke();
     }
-    protected override string Title => title;
 
     /// <summary>Draws the rows that pass the filters and the search into <paramref name="area" />.</summary>
     protected abstract void DrawContent(UIBranch area, IReadOnlyList<T> view);
-    
+
     private void DrawFilters(UIBranch b)
     {
         if (_filters.Count > 0)
@@ -104,7 +112,6 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
                 DrawContent(b3, _view);
                 DrawToolbarRow(b3);
             }, style: Column(GenUI.GapTiny).WidthFull());
-            
         }, style: Row(GenUI.GapSmall).MinHeight(0f).Flex1());
 
         b.Div(b2 =>
@@ -112,8 +119,10 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
             b2.Div(b3 =>
             {
                 if (detailsSlot != null)
-                    b3.Div(details => detailsSlot(details, current != null ? current() : default, _hasSelection ? _selected : default), style: Column());
-                
+                    b3.Div(
+                        details => detailsSlot(details, current != null ? current() : default,
+                            _hasSelection ? _selected : default), style: Column());
+
                 b3.Div(b4 =>
                 {
                     b3.Button("Cancel", size: ComponentSize.Large, onClick: _ => Close());
@@ -123,7 +132,7 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
                         _applied = true;
                         onApply?.Invoke(_selected!);
                         if (closeOnApply) Close();
-                    },style: Box().Width(200f));    
+                    }, style: Box().Width(200f));
                 }, style: Row().JustifyBetween().WidthFull());
             }, style: Column().WidthFull());
         }, style: Column(GenUI.GapTiny));
@@ -137,10 +146,10 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
 
             if (searchText != null)
                 bar.Input(_query, v =>
-                {
-                    _query = v;
-                    MarkViewDirty();
-                }, placeholder: "Search",
+                    {
+                        _query = v;
+                        MarkViewDirty();
+                    }, placeholder: "Search",
                     style: Box().Width(SearchWidth).FlexNone().MarginLeft(Dimension.Auto()));
         }, style: Row(GenUI.Gap).ItemsCenter().WidthFull().FlexNone());
     }
@@ -160,7 +169,8 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
         _view =
         [
             .. rows.Where(row => _filters.All(filter => filter.Passes(row)) &&
-                                 (!searching || searchText!(row)?.IndexOf(_query, StringComparison.OrdinalIgnoreCase) >= 0))
+                                 (!searching || searchText!(row)?.IndexOf(_query, StringComparison.OrdinalIgnoreCase) >=
+                                     0))
         ];
     }
 

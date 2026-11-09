@@ -10,12 +10,12 @@ namespace Void;
 public abstract class DevWindow : Window
 {
     private const float TitleBarHeight = 30f;
+    private readonly bool _hasSettings;
 
     protected readonly UITree _tree = new();
 
     private bool _maximized;
     private Rect _restoreRect;
-    private readonly bool _hasSettings;
     private bool _settingsOpen;
 
     /// <summary>The height the content needed, last time it was drawn. Only measured with <see cref="FitToContent" />.</summary>
@@ -28,14 +28,11 @@ public abstract class DevWindow : Window
         // registers a drag area itself.
         draggable = false;
         resizeable = true;
-        
+
         _hasSettings = GetType()
             .GetMethod(nameof(DrawSettings), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!
             .DeclaringType != typeof(DevWindow);
     }
-    
-    /// <summary>Override to give the window a settings sidebar; the title bar then shows a Settings button.</summary>
-    protected virtual void DrawSettings(UIBranch b) { }
 
     protected abstract string Title { get; }
 
@@ -63,6 +60,11 @@ public abstract class DevWindow : Window
     private static Style DefaultContentStyle =>
         Column(GenUI.GapSmall).WidthFull().Flex1().MinHeight(0f).Padding(GenUI.GapSmall);
 
+    /// <summary>Override to give the window a settings sidebar; the title bar then shows a Settings button.</summary>
+    protected virtual void DrawSettings(UIBranch b)
+    {
+    }
+
     public sealed override void DoWindowContents(Rect inRect)
     {
         var isFocused = IsTopmost();
@@ -73,11 +75,12 @@ public abstract class DevWindow : Window
         _tree.Build(b =>
         {
             if (ShowTitleBar) DrawTitleBar(b, isFocused);
-            
+
             b.Div(DoWindowContents, style: ContentStyle?.Merge(DefaultContentStyle) ?? DefaultContentStyle);
-            
+
             if (_hasSettings && _settingsOpen)
-                b.Div(DrawSettings, style: Column(GenUI.GapSmall).Absolute().InsetTop(TitleBarHeight).InsetBottom(0f).InsetRight(0f)
+                b.Div(DrawSettings, style: Column(GenUI.GapSmall).Absolute().InsetTop(TitleBarHeight).InsetBottom(0f)
+                    .InsetRight(0f)
                     .Width(260f).Padding(GenUI.GapSmall), draw: r =>
                 {
                     ProfilerGui.Fill(r, isFocused ? ProfilerGui.TitleBar : ProfilerGui.TitleBarUnfocused);
@@ -133,7 +136,8 @@ public abstract class DevWindow : Window
                 ProfilerGui.Run(r.x + GenUI.GapSmall, r.y, r.height, Title,
                     isFocused ? ProfilerGui.TextMain : ProfilerGui.TextDim);
             },
-            style: Row(GenUI.GapTiny).Height(TitleBarHeight).WidthFull().JustifyEnd().ItemsCenter().Padding(GenUI.GapTiny)
+            style: Row(GenUI.GapTiny).Height(TitleBarHeight).WidthFull().JustifyEnd().ItemsCenter()
+                .Padding(GenUI.GapTiny)
                 .FlexNone());
     }
 

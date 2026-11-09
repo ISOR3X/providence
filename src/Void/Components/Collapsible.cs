@@ -43,10 +43,12 @@ public static partial class Components
                         Widgets.DrawHighlightIfMouseover(r);
                         if (Widgets.ButtonInvisible(r))
                         {
-                            var sound  = open? SoundDefOf.Tick_High : SoundDefOf.Tick_Low;
+                            var sound = open ? SoundDefOf.Tick_High : SoundDefOf.Tick_Low;
                             sound.PlayOneShotOnCamera();
                             onToggle(!open);
-                        };
+                        }
+
+                        ;
                     },
                     style: CollapsibleHeaderStyle);
                 if (open) content(b);

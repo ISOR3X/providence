@@ -11,15 +11,16 @@ namespace Providence.Components;
 public static class ComponentLabeledWidget
 {
     public static UINode LabeledWidget(this UIBranch b, string label, Action<UIBranch> builder,
-        Action<Rect>? onHover = null,float labelWidth = 100f, ComponentSize size = ComponentSize.Default,Style? style = null, string? id = null,
+        Action<Rect>? onHover = null, float labelWidth = 100f, ComponentSize size = ComponentSize.Default,
+        Style? style = null, string? id = null,
         [CallerFilePath] string? file = null,
         [CallerLineNumber] int line = 0)
     {
         var key = UIBranch.ResolveKey(id, file, line);
-        
+
         var widgetStyle = Row(new TaffyAxes(16f, 8f)).ItemsCenter();
         var mergedStyle = style == null ? widgetStyle : style.Merge(widgetStyle);
-        
+
         return b.Div(b2 =>
         {
             b2.Text(label, Box().Width(labelWidth).Font(SizeToFont(size)));
@@ -28,9 +29,9 @@ public static class ComponentLabeledWidget
         {
             Widgets.DrawHighlightIfMouseover(r);
             onHover?.Invoke(r);
-        },id: key, style: mergedStyle);
+        }, id: key, style: mergedStyle);
     }
-    
+
     private static GameFont SizeToFont(ComponentSize size)
     {
         return size switch

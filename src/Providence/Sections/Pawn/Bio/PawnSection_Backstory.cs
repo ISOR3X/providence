@@ -51,11 +51,11 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
             [.. DefDatabase<BackstoryDef>.AllDefs.Where(def => def.slot == slot)],
             GetColumns(pawn),
             Find.WindowStack.WindowOfType<Window_Editor>(),
-            title: $"{slot} backstory",
-            filters: GetFilters(),
-            searchText: def => def.TitleCapFor(pawn.gender),
-            current: () => slot == BackstorySlot.Adulthood ? pawn.story.Adulthood : pawn.story.Childhood,
-            detailsSlot: (b, current, selected) =>
+            $"{slot} backstory",
+            GetFilters(),
+            def => def.TitleCapFor(pawn.gender),
+            () => slot == BackstorySlot.Adulthood ? pawn.story.Adulthood : pawn.story.Childhood,
+            (b, current, selected) =>
             {
                 var currentTitle = current?.TitleCapFor(pawn.gender) ?? "None";
                 var newTitle = selected != null
@@ -68,7 +68,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
                     slotBuilder.Text($"New: {newTitle}");
                 }, style: Box().Block().SelfEnd().Width(200f).MarginTop(GenUI.GapSmall));
             },
-            onRowHover: (rect, def) => TooltipHandler.TipRegion(rect, DescribeBackstory(def, pawn)),
+            (rect, def) => TooltipHandler.TipRegion(rect, DescribeBackstory(def, pawn)),
             onApply: def => SetBackstory(pawn, slot, def)));
     }
 

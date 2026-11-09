@@ -1,5 +1,4 @@
 using Providence.Components;
-using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.Sound;
@@ -18,19 +17,29 @@ namespace Providence;
 /// <param name="drawItem">Draws one row into its cell.</param>
 /// <param name="cellSize">Width and height of a cell to start with; a slider under the grid changes it.</param>
 /// <inheritdoc cref="Window_Picker{T}" path="/param" />
-public class Window_Grid<T>(IReadOnlyList<T> rows, Action<Rect, T> drawItem, Window owner,
-    string title = "Grid", IReadOnlyList<RowFilter<T>>? filters = null, Func<T, string>? searchText = null,
-    Func<T?>? current = null, Action<UIBranch, T?, T?>? detailsSlot = null, Action<Rect, T>? onRowHover = null,
-    Action<T>? onPreview = null, Action<T>? onApply = null, Action? onRevert = null, bool closeOnApply = true,
+public class Window_Grid<T>(
+    IReadOnlyList<T> rows,
+    Action<Rect, T> drawItem,
+    Window owner,
+    string title = "Grid",
+    IReadOnlyList<RowFilter<T>>? filters = null,
+    Func<T, string>? searchText = null,
+    Func<T?>? current = null,
+    Action<UIBranch, T?, T?>? detailsSlot = null,
+    Action<Rect, T>? onRowHover = null,
+    Action<T>? onPreview = null,
+    Action<T>? onApply = null,
+    Action? onRevert = null,
+    bool closeOnApply = true,
     int cellSize = 67)
     : Window_Picker<T>(rows, owner, title, filters, searchText, current, detailsSlot, onRowHover, onPreview, onApply,
         onRevert, closeOnApply)
 {
     private const int MinCellSize = 32;
     private const int MaxCellSize = 128;
-    
+
     private int _cellSize = cellSize;
-    
+
     protected override void DrawSettings(UIBranch b)
     {
         b.LabeledWidget("Grid scale", b2 => b2.InputNumber(_cellSize, v => _cellSize = v, MinCellSize, MaxCellSize));

@@ -59,10 +59,13 @@ public class PawnSection_Hair() : SectionWorker<Pawn>("Hair", SectionCategory.Ap
             DefDatabase<HairDef>.AllDefsListForReading,
             (r, h) =>
             {
-                using (new GUIColor(pawn.story.HairColor)) Widgets.DefIcon(r, h);
+                using (new GUIColor(pawn.story.HairColor))
+                {
+                    Widgets.DefIcon(r, h);
+                }
             },
             ctx.Window,
-            title: "Hair",
+            "Hair",
             searchText: h => h.LabelCap,
             current: () => original,
             detailsSlot: (b, current, selected) =>
@@ -71,15 +74,13 @@ public class PawnSection_Hair() : SectionWorker<Pawn>("Hair", SectionCategory.Ap
                 {
                     b2.PawnPortrait(pawn, cameraOffset: new Vector3(0f, 0f, 0.35f), zoom: 2f, renderHeadgear: false,
                         style: Box().Height(128f));
-                    b2.PawnPortrait(pawn, rot: Rot4.East, cameraOffset: new Vector3(0f, 0f, 0.35f), zoom: 2f,
-                        renderHeadgear: false,
+                    b2.PawnPortrait(pawn, Rot4.East, new Vector3(0f, 0f, 0.35f), 2f,
+                        false,
                         style: Box().Height(128f));
-                    b2.PawnPortrait(pawn, rot: Rot4.North, cameraOffset: new Vector3(0f, 0f, 0.35f), zoom: 2f,
-                        renderHeadgear: false,
+                    b2.PawnPortrait(pawn, Rot4.North, new Vector3(0f, 0f, 0.35f), 2f,
+                        false,
                         style: Box().Height(128f));
                 }, style: Row().JustifyAround().WidthFull().MarginTop(GenUI.GapSmall));
-
-
                 b.Div(labels =>
                 {
                     labels.Text($"Current: {current?.LabelCap ?? "None"}".Colorize(ColoredText.SubtleGrayColor));
@@ -91,7 +92,7 @@ public class PawnSection_Hair() : SectionWorker<Pawn>("Hair", SectionCategory.Ap
             onRevert: () => AppearanceUtility.TrySetHairFor(original, pawn)));
     }
 
-    // Built every frame: the icon column needs this pawn's hair colour.
+    // Built every frame: the icon column needs this pawn's hair color.
     private static IReadOnlyList<TableColumn<HairDef>> GetColumns(Pawn pawn)
     {
         return

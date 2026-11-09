@@ -41,33 +41,39 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
     {
         b.Collapsible(_title, col =>
         {
-            col.Div(row =>
-            {
-                row.Input(_searchText, value => _searchText = value, size: ComponentSize.Small, placeholder: "Search", style: Box().Grow());
-            }, style: Box().Gap(GenUI.GapTiny));
+            col.Div(
+                row =>
+                {
+                    row.Input(_searchText, value => _searchText = value, size: ComponentSize.Small,
+                        placeholder: "Search", style: Box().Grow());
+                }, style: Box().Gap(GenUI.GapTiny));
 
             // null stands for the "None" entry pinned at the top
             var filtered = new List<K?> { null };
             filtered.AddRange(allOptions
-                .Where(c => _searchText.NullOrEmpty() || _searchProjection(c).Contains(_searchText, StringComparison.OrdinalIgnoreCase)));
+                .Where(c => _searchText.NullOrEmpty() ||
+                            _searchProjection(c).Contains(_searchText, StringComparison.OrdinalIgnoreCase)));
 
             // The checkboxes are drawn by the rows themselves, so the rows have no content.
-            col.List(filtered, DrawOption, maxItemsVisibleAtOnce: 6, itemHeight: Text.LineHeightOf(GameFont.Tiny), style: Box().Height(6*30f));
+            col.List(filtered, DrawOption, maxItemsVisibleAtOnce: 6, itemHeight: Text.LineHeightOf(GameFont.Tiny),
+                style: Box().Height(6 * 30f));
 
             col.Div(row =>
             {
-                row.Button("Enable all", variant: ComponentVariant.Soft, size: ComponentSize.Small, block: true, onClick: _ =>
-                {
-                    _disabledOptions.Clear();
-                    _noneDisabled = false;
-                    MarkDirty();
-                });
-                row.Button("Disable all", variant: ComponentVariant.Soft , size: ComponentSize.Small, block: true, onClick: _ =>
-                {
-                    foreach (var c in allOptions) _disabledOptions.Add(c);
-                    _noneDisabled = true;
-                    MarkDirty();
-                });
+                row.Button("Enable all", variant: ComponentVariant.Soft, size: ComponentSize.Small, block: true,
+                    onClick: _ =>
+                    {
+                        _disabledOptions.Clear();
+                        _noneDisabled = false;
+                        MarkDirty();
+                    });
+                row.Button("Disable all", variant: ComponentVariant.Soft, size: ComponentSize.Small, block: true,
+                    onClick: _ =>
+                    {
+                        foreach (var c in allOptions) _disabledOptions.Add(c);
+                        _noneDisabled = true;
+                        MarkDirty();
+                    });
             }, style: Box().Gap(GenUI.GapTiny));
         }, style: Box().GapX(0f).GapY(GenUI.GapTiny));
     }
@@ -92,7 +98,6 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
 
             MarkDirty();
         }, size: ComponentSize.Small), size: ComponentSize.Small);
-
     }
 
     private void DrawOption(Rect rect, K? category)

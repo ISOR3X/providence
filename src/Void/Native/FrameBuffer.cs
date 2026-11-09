@@ -11,10 +11,11 @@ namespace Void.Native;
 internal sealed class FrameBuffer
 {
     private const int InitialCapacity = 64;
-    public LeafContext?[] Contexts = new LeafContext?[InitialCapacity];
 
     /// <summary>Indices of the nodes that keep the mouse from reaching what is drawn before them, see <see cref="UITree" />.</summary>
     public readonly List<int> Blockers = [];
+
+    public LeafContext?[] Contexts = new LeafContext?[InitialCapacity];
 
     public int Count;
     public Action<Rect>?[] Draws = new Action<Rect>?[InitialCapacity];
