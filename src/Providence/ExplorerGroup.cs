@@ -1,0 +1,204 @@
+using System.Runtime.CompilerServices;
+using RimWorld;
+using RimWorld.Planet;
+using UnityEngine;
+using Verse;
+
+namespace Providence;
+
+/// <summary>
+///     A folder in the explorer: not an object itself, but a named, counted set of what lies under one ("Maps",
+///     "Buildings", "Wall"). Its <see cref="Items" /> can be objects or further groups.
+///     <para>
+///         Groups are made anew every frame, so they are told apart by <see cref="Owner" /> (the object they are under)
+///         and <see cref="Id" /> (their path below it), which is what the explorer remembers folds by.
+///     </para>
+/// </summary>
+/// <param name="Count">How many it holds, without listing them: the explorer asks it even while the group is closed.</param>
+/// <param name="Contains">
+///     Whether something lies in this group or below it, for opening the way to a target. Defaults to looking through
+///     <paramref name="Items" />, which is fine for short lists; big ones should answer it directly.
+/// </param>
+/// <param name="Icon">A def to take the row's icon from, for the groups that stand for one.</param>
+public sealed record ExplorerGroup(
+    object Owner,
+    string Id,
+    string Label,
+    Func<int> Count,
+    Func<IEnumerable<object>> Items,
+    Func<object, bool>? Contains = null,
+    ThingDef? Icon = null)
+{
+    public bool Holds(object o)
+    {
+        return Contains?.Invoke(o) ?? Items().Contains(o);
+    }
+
+    /// <summary>
+    ///     What the explorer shows under <paramref name="o" />. Groups are listed even when empty, so the tree keeps its
+    ///     shape; their items are only listed when the group is open.
+    /// </summary>
+    public static IEnumerable<ExplorerGroup> For(object o)
+    {
+        switch (o)
+        {
+            case Game g:
+                yield return new ExplorerGroup(g, "Maps", "Maps", () => g.Maps.Count, () => g.Maps);
+                if (g.World != null) yield return new ExplorerGroup(g, "World", "World", () => 1, () => [g.World]);
+                break;
+            case World w:
+                yield return new ExplorerGroup(w, "Factions", "Factions", () => w.factionManager.AllFactions.Count(),
+                    () => w.factionManager.AllFactions);
+                yield return new ExplorerGroup(w, "WorldPawns", "World pawns",
+                    () => w.worldPawns.AllPawnsAliveOrDead.Count, () => w.worldPawns.AllPawnsAliveOrDead);
+                break;
+            case Map m:
+                foreach (var group in MapPawnGroups(m)) yield return group;
+                foreach (var group in MapThingGroups(m)) yield return group;
+                break;
+            case Pawn { RaceProps.Humanlike: true } p:
+                yield return new ExplorerGroup(p, "Inventory", "Inventory", () => p.inventory?.innerContainer.Count ?? 0,
+                    () => (IEnumerable<Thing>?)p.inventory?.innerContainer ?? []);
+                yield return new ExplorerGroup(p, "Equipment", "Equipment",
+                    () => p.equipment?.AllEquipmentListForReading.Count ?? 0,
+                    () => p.equipment?.AllEquipmentListForReading ?? []);
+                yield return new ExplorerGroup(p, "Apparel", "Apparel", () => p.apparel?.WornApparel.Count ?? 0,
+                    () => p.apparel?.WornApparel ?? []);
+                break;
+        }
+    }
+
+    // Map pawns, by how they relate to the colony. Each spawned pawn lands in exactly one of these.
+
+    private static IEnumerable<ExplorerGroup> MapPawnGroups(Map m)
+    {
+        var mp = m.mapPawns;
+        yield return Pawns(m, "Colonists", () => mp.FreeColonistsSpawned);
+        yield return Pawns(m, "Prisoners", () => mp.PrisonersOfColonySpawned);
+        if (ModsConfig.IdeologyActive) yield return Pawns(m, "Slaves", () => mp.SlavesOfColonySpawned);
+        yield return Pawns(m, "Animals", () => mp.AllPawnsSpawned.Where(p => p.RaceProps.Animal));
+        yield return Pawns(m, "Mechanoids", () => mp.AllPawnsSpawned.Where(p => p.RaceProps.IsMechanoid));
+        // Whatever the groups above leave out: visitors, traders, raiders, entities, ghouls.
+        yield return Pawns(m, "Other pawns", () => mp.AllPawnsSpawned.Where(p =>
+            !p.RaceProps.Animal && !p.RaceProps.IsMechanoid && !mp.FreeColonistsSpawned.Contains(p) &&
+            !mp.PrisonersOfColonySpawned.Contains(p) && !mp.SlavesOfColonySpawned.Contains(p)));
+        // In caskets, pods, shuttles and the like: on the map, but not spawned.
+        yield return Pawns(m, "Unspawned pawns", () => mp.AllPawnsUnspawned);
+    }
+
+    private static ExplorerGroup Pawns(Map m, string label, Func<IEnumerable<Pawn>> pawns)
+    {
+        return new ExplorerGroup(m, label, label, () => pawns().Count(), pawns,
+            o => o is Pawn p && pawns().Contains(p));
+    }
+
+    // Map things. A group per kind of thing, and in it a group per def, so no list is ever thousands long. The defs
+    // present are taken from a per-map index (see ThingIndex); the things themselves come straight from the game's
+    // own per-def lists, which it keeps up to date.
+
+    private static IEnumerable<ExplorerGroup> MapThingGroups(Map m)
+    {
+        var index = ThingIndex.For(m);
+        foreach (var kind in ThingIndex.Kinds)
+        {
+            var id = kind.ToString();
+            yield return new ExplorerGroup(m, id, ThingIndex.Label(kind),
+                () => index.DefsOf(kind).Sum(d => Things(m, d).Count),
+                () => index.DefsOf(kind).Select(d => DefGroup(m, id, d)),
+                o => o is Thing { Spawned: true } t && t.Map == m && ThingIndex.KindOf(t.def) == kind);
+        }
+    }
+
+    private static object DefGroup(Map m, string parentId, ThingDef def)
+    {
+        return new ExplorerGroup(m, $"{parentId}/{def.defName}", def.LabelCap,
+            () => Things(m, def).Count, () => Things(m, def),
+            o => o is Thing { Spawned: true } t && t.Map == m && t.def == def, def);
+    }
+
+    /// <summary>
+    ///     The map's things of <paramref name="def" />. Not <see cref="ListerThings.ThingsOfDef" />: that logs an error for
+    ///     <c>MinifiedThing</c> (it wants a group request), though the per-def list it would read is the same one.
+    /// </summary>
+    private static List<Thing> Things(Map m, ThingDef def)
+    {
+        return m.listerThings.ThingsMatching(ThingRequest.ForDef(def));
+    }
+}
+
+/// <summary>
+///     Which defs each kind of thing on a map has things of, sorted by label. Rebuilt from all the map's things at most
+///     once a second, so a def that appears or runs out shows up a little late; the counts are always live.
+/// </summary>
+internal sealed class ThingIndex
+{
+    public enum Kind
+    {
+        Buildings,
+        Items,
+        Plants,
+        Corpses,
+        Filth,
+        Other
+    }
+
+    private const int RefreshFrames = 60;
+
+    public static readonly Kind[] Kinds = (Kind[])Enum.GetValues(typeof(Kind));
+
+    private static readonly ConditionalWeakTable<Map, ThingIndex> Indexes = new();
+
+    private readonly Dictionary<Kind, List<ThingDef>> _defs = [];
+    private readonly Map _map;
+    /// <summary>The frame the index was last built in; null until the first build.</summary>
+    private int? _builtFrame;
+
+    private ThingIndex(Map map)
+    {
+        _map = map;
+        foreach (var kind in Kinds) _defs[kind] = [];
+    }
+
+    public static ThingIndex For(Map m)
+    {
+        return Indexes.GetValue(m, map => new ThingIndex(map));
+    }
+
+    public static string Label(Kind kind)
+    {
+        return kind == Kind.Other ? "Other things" : kind.ToString();
+    }
+
+    /// <summary>The kind a def's things are listed under, or null for pawns, which have groups of their own.</summary>
+    public static Kind? KindOf(ThingDef def)
+    {
+        if (def.category == ThingCategory.Pawn) return null;
+        if (def.IsCorpse) return Kind.Corpses;
+        if (def.IsFilth) return Kind.Filth;
+        if (def.IsPlant) return Kind.Plants;
+        if (def.IsBuildingArtificial) return Kind.Buildings;
+        if (def.EverHaulable) return Kind.Items;
+        return Kind.Other;
+    }
+
+    public List<ThingDef> DefsOf(Kind kind)
+    {
+        if (_builtFrame is not { } built || Time.frameCount - built >= RefreshFrames) Rebuild();
+        return _defs[kind];
+    }
+
+    private void Rebuild()
+    {
+        _builtFrame = Time.frameCount;
+        foreach (var list in _defs.Values) list.Clear();
+
+        var seen = new HashSet<ThingDef>();
+        foreach (var thing in _map.listerThings.AllThings)
+        {
+            if (!seen.Add(thing.def) || KindOf(thing.def) is not { } kind) continue;
+            _defs[kind].Add(thing.def);
+        }
+
+        foreach (var list in _defs.Values) list.SortBy(d => d.label ?? d.defName);
+    }
+}

@@ -11,9 +11,9 @@ using static Void.Styles;
 namespace Providence;
 
 /// <summary>
-///     The editor's object tree: the game and everything reachable from it through <see cref="CrumbInfo.Groups" />.
-///     Objects and their groups fold open and closed; clicking an object navigates to it. The tree is flattened into
-///     rows every frame and drawn as a virtualised list, so a large group (world pawns) only builds the rows in view.
+///     The editor's object tree: the game and everything reachable from it through <see cref="ExplorerGroup.For" />.
+///     Objects and groups fold open and closed; clicking an object navigates to it. The tree is flattened into rows
+///     every frame and drawn as a virtualised list, so a large group only builds the rows in view.
 /// </summary>
 internal sealed class ObjectExplorer
 {
@@ -25,8 +25,14 @@ internal sealed class ObjectExplorer
     private const float ArrowSize = 16f;
     private const float IconSize = 20f;
 
-    /// <summary>Deep enough for game › map › pawn › inventory › item, and a guard against cycles.</summary>
-    private const int MaxDepth = 8;
+    /// <summary>Deep enough for game › map › kind › def › thing, and a guard against cycles.</summary>
+    private const int MaxDepth = 10;
+
+    /// <summary>
+    ///     A search walks everything, every plant on every map included, so its rows are kept and only redone when the
+    ///     query changes or this many frames have passed.
+    /// </summary>
+    private const int SearchRefreshFrames = 60;
 
     private static readonly StyleCache<int> RowStyles = new(depth =>
         Row(GenUI.GapTiny).ItemsCenter().HeightFull().WidthFull().PadLeft(depth * Indent + GenUI.GapTiny));
@@ -39,11 +45,15 @@ internal sealed class ObjectExplorer
         .TextColor(ColoredText.SubtleGrayColor);
 
     private static readonly Style ListStyle = Box().Height(Dimension.Auto()).Flex1().MinHeight(0f);
+
     // Keyed on whole pixels: every width dragged through registers a style, and styles are never freed.
     private static readonly StyleCache<int> RootStyles = new(width =>
         Column(GenUI.GapTiny).Width(width).FlexNone().MinHeight(0f));
 
-    /// <summary>Per object, which of its folds are open: "" for the object itself, otherwise a group's label.</summary>
+    /// <summary>
+    ///     Per object, which of its folds are open: "" for the object itself, otherwise the <see cref="ExplorerGroup.Id" />
+    ///     of a group under it.
+    /// </summary>
     private readonly ConditionalWeakTable<object, HashSet<string>> _open = new();
 
     private readonly List<Row> _rows = [];
@@ -52,6 +62,9 @@ internal sealed class ObjectExplorer
     private object? _revealed;
 
     private string _search = "";
+
+    /// <summary>The query <see cref="_rows" /> were last searched for, and when; null when they are the plain tree.</summary>
+    private (string query, int frame)? _searched;
 
     /// <summary>The panel's width, dragged with the splitter on its right.</summary>
     private float _width = DefaultWidth;
@@ -64,9 +77,19 @@ internal sealed class ObjectExplorer
             Reveal(root, current);
         }
 
-        _rows.Clear();
         var query = _search.Trim();
-        Walk(root, 0, query.Length > 0 ? query : null);
+        if (query.Length == 0)
+        {
+            _searched = null;
+            _rows.Clear();
+            Walk(root, 0, null);
+        }
+        else if (_searched is not { } s || s.query != query || Time.frameCount - s.frame >= SearchRefreshFrames)
+        {
+            _searched = (query, Time.frameCount);
+            _rows.Clear();
+            Walk(root, 0, query);
+        }
 
         b.Div(b2 =>
         {
@@ -88,13 +111,14 @@ internal sealed class ObjectExplorer
             else
                 b2.Div(style: SlotStyle);
 
-            if (row.Group != null)
+            if (row.Node is ExplorerGroup g)
             {
-                b2.Text($"{row.Group} ({row.Count})", GroupLabelStyle);
+                if (g.Icon is { } def) b2.Div(draw: r => Widgets.DefIcon(r, def), style: IconStyle);
+                b2.Text($"{g.Label} ({row.Count})", GroupLabelStyle);
                 return;
             }
 
-            var o = row.Object!;
+            var o = row.Node;
             if (o is Thing thing)
             {
                 b2.Div(draw: r => Widgets.ThingIcon(r, thing), style: IconStyle);
@@ -120,63 +144,66 @@ internal sealed class ObjectExplorer
     /// </summary>
     private void DrawRowBackground(Rect rect, Row row, object current, Action<object> navigate)
     {
-        if (row.Group == null && ReferenceEquals(row.Object, current)) Widgets.DrawHighlightSelected(rect);
+        var group = row.Node as ExplorerGroup;
+        if (group == null && ReferenceEquals(row.Node, current)) Widgets.DrawHighlightSelected(rect);
         Widgets.DrawHighlightIfMouseover(rect);
         if (!Widgets.ButtonInvisible(rect)) return;
 
         var arrowEnd = rect.x + row.Depth * Indent + GenUI.GapTiny + ArrowSize;
         var onArrow = Event.current.mousePosition.x < arrowEnd;
-        if (row.Expandable && (row.Group != null || onArrow))
+        if (row.Expandable && (group != null || onArrow))
         {
             (row.Open ? SoundDefOf.TabClose : SoundDefOf.TabOpen).PlayOneShotOnCamera();
-            SetOpen(row.Owner, row.Group ?? "", !row.Open);
+            if (group != null) SetOpen(group.Owner, group.Id, !row.Open);
+            else SetOpen(row.Node, "", !row.Open);
         }
-        else if (row.Object != null && !ReferenceEquals(row.Object, current))
+        else if (group == null && !ReferenceEquals(row.Node, current))
         {
             SoundDefOf.Click.PlayOneShotOnCamera();
-            navigate(row.Object);
+            navigate(row.Node);
         }
     }
 
     /// <summary>
-    ///     Adds the rows for <paramref name="o" /> and whatever is open under it. While searching, everything is open
-    ///     and only the matches are kept, with the objects and groups on the way to them.
+    ///     Adds the row for <paramref name="node" /> (an object or a group) and whatever is open under it. While searching,
+    ///     everything is open and only the matches are kept, with the objects and groups on the way to them.
     /// </summary>
     /// <returns>Whether anything was kept; always true while not searching.</returns>
-    private bool Walk(object o, int depth, string? query)
+    private bool Walk(object node, int depth, string? query)
     {
         var start = _rows.Count;
-        var groups = depth < MaxDepth ? CrumbInfo.Groups(o).ToList() : [];
-        var open = query != null || IsOpen(o, "");
-        _rows.Add(new Row(depth, o, o, null, 0, groups.Count > 0, open));
+        string label;
+        bool open;
+        IEnumerable<object> children;
 
-        var self = query != null && CrumbInfo.Label(o).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+        if (node is ExplorerGroup g)
+        {
+            label = g.Label;
+            var count = g.Count();
+            open = count > 0 && (query != null || IsOpen(g.Owner, g.Id));
+            _rows.Add(new Row(depth, node, count, count > 0, open));
+            children = open && depth < MaxDepth ? g.Items() : [];
+        }
+        else
+        {
+            label = CrumbInfo.Label(node);
+            var groups = depth < MaxDepth ? ExplorerGroup.For(node).ToList() : [];
+            open = groups.Count > 0 && (query != null || IsOpen(node, ""));
+            _rows.Add(new Row(depth, node, 0, groups.Count > 0, open));
+            children = open ? groups : [];
+        }
+
         var any = false;
-        if (open)
-            foreach (var (label, items) in groups)
-            {
-                var groupOpen = query != null || IsOpen(o, label);
-                var groupStart = _rows.Count;
-                // A closed group still shows how many it holds, so its items are counted either way.
-                var list = items().ToList();
-                _rows.Add(new Row(depth + 1, o, null, label, list.Count, list.Count > 0, groupOpen));
-                if (!groupOpen) continue;
+        foreach (var child in children) any |= Walk(child, depth + 1, query);
 
-                var kept = false;
-                foreach (var child in list) kept |= Walk(child, depth + 2, query);
-
-                if (query != null && !kept) _rows.RemoveRange(groupStart, _rows.Count - groupStart);
-                any |= kept;
-            }
-
-        if (query == null || self || any) return true;
+        if (query == null || any || label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) return true;
         _rows.RemoveRange(start, _rows.Count - start);
         return false;
     }
 
     /// <summary>
     ///     Opens the folds on the way from <paramref name="root" /> to <paramref name="target" />, so the target's row is
-    ///     in the tree. Things the tree does not reach (a chair on a map) are left alone.
+    ///     in the tree. Something no group holds (an item inside a grave) is left alone.
     /// </summary>
     private void Reveal(object root, object target)
     {
@@ -187,12 +214,15 @@ internal sealed class ObjectExplorer
         {
             var parent = path[i];
             var child = path[i + 1];
-            foreach (var (label, items) in CrumbInfo.Groups(parent))
+            var group = ExplorerGroup.For(parent).FirstOrDefault(g => g.Holds(child));
+            if (group == null) return;
+
+            SetOpen(parent, "", true);
+            // Down through the groups inside it (kind › def) to the one the child is listed in.
+            while (group != null)
             {
-                if (!items().Contains(child)) continue;
-                SetOpen(parent, "", true);
-                SetOpen(parent, label, true);
-                break;
+                SetOpen(group.Owner, group.Id, true);
+                group = group.Items().OfType<ExplorerGroup>().FirstOrDefault(g => g.Holds(child));
             }
         }
     }
@@ -209,14 +239,7 @@ internal sealed class ObjectExplorer
         else set.Remove(fold);
     }
 
-    /// <param name="Owner">The object the row belongs to: itself, or for a group the object it groups under.</param>
-    /// <param name="Object">The object shown, or null for a group row.</param>
-    private readonly record struct Row(
-        int Depth,
-        object Owner,
-        object? Object,
-        string? Group,
-        int Count,
-        bool Expandable,
-        bool Open);
+    /// <param name="Node">The object shown, or an <see cref="ExplorerGroup" />.</param>
+    /// <param name="Count">For a group, how many it holds.</param>
+    private readonly record struct Row(int Depth, object Node, int Count, bool Expandable, bool Open);
 }
