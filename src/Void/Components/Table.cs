@@ -38,7 +38,9 @@ public static partial class Components
     // A table sized by its caller (a height, or a flex grow): its list takes what the header leaves, instead of the
     // height of its rows. It starts from a zero basis and may shrink: with an automatic basis it would be as tall as
     // its content, all of the rows.
-    private static readonly Style TableListFillStyle = Box().Height(Dimension.Auto()).Flex1().MinHeight(0f);
+    // Scroll rather than the list's Auto: the header reserves the gutter (see TableHeaderStyles), so the rows must too.
+    private static readonly Style TableListFillStyle =
+        Box().Height(Dimension.Auto()).Flex1().MinHeight(0f).OverflowYScroll();
 
     // Fills the header cell; the arrow is drawn over it, so it does not move the label.
     // (Not set, but tried: ItemsCenter() and SelfStretch().)

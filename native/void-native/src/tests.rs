@@ -7,7 +7,7 @@ use taffy::geometry::Point;
 use taffy::style::Overflow;
 
 use crate::measure::{self, MeasureMode, MeasureSize};
-use crate::style::StyleRegistry;
+use crate::style::{AutoOverflow, StyleRegistry};
 use crate::tree::{FrameResult, NODE_SCROLL_Y, NodeOut, NodeRecord, VoidTree};
 use crate::Registries;
 
@@ -104,6 +104,86 @@ fn absolute_child_overlays_parent_without_affecting_flow() {
     assert_eq!((out[1].x, out[1].y), (10.0, 20.0));
     // `b` sits next to `a` as if the overlay were not there (the root is a row).
     assert_eq!((out[3].x, out[3].y), (60.0, 20.0));
+}
+
+/// A 100x50 column that is `Auto` on y, with a 16px scrollbar, and rows that stretch to its width.
+fn auto_scroller(h: &mut Harness) -> (u32, u32, u32) {
+    let col = h.style(column());
+    let scroller = h.regs.styles.register_with_auto(
+        Style {
+            flex_direction: FlexDirection::Column,
+            size: Size { width: length(100.0), height: length(50.0) },
+            scrollbar_width: 16.0,
+            ..Default::default()
+        },
+        AutoOverflow { x: false, y: true },
+    );
+    let row = h.style(Style { size: Size { width: auto(), height: length(20.0) }, flex_shrink: 0.0, ..Default::default() });
+    (col, scroller, row)
+}
+
+fn rows(n: u64, style: u32) -> Vec<N> {
+    // Keys right after the root (0) and the scroller (1): the tree only accepts dense keys.
+    (0..n).map(|k| N(2 + k, style, 0, vec![])).collect()
+}
+
+#[test]
+fn auto_overflow_reserves_no_scrollbar_while_content_fits() {
+    let mut h = Harness::new();
+    let (col, scroller, row) = auto_scroller(&mut h);
+
+    let (_, out) = h.frame(&N(0, col, 0, vec![N(1, scroller, 0, rows(2, row))]), 200.0, 500.0);
+
+    assert_eq!(out[1].flags, 0, "fits, so no scroll view");
+    assert_eq!(out[1].scrollbar_width, 0.0);
+    assert_eq!(out[2].width, 100.0, "rows take the full width");
+    // Not scrolling, so the rows are positioned like any other child.
+    assert_eq!((out[2].x, out[2].y), (10.0, 20.0));
+}
+
+#[test]
+fn auto_overflow_scrolls_once_content_overflows_and_stops_when_it_fits_again() {
+    let mut h = Harness::new();
+    let (col, scroller, row) = auto_scroller(&mut h);
+
+    // Three rows of 20 in 50: scrolls, in the same frame.
+    let (_, out) = h.frame(&N(0, col, 0, vec![N(1, scroller, 0, rows(3, row))]), 200.0, 500.0);
+    assert_eq!(out[1].flags, NODE_SCROLL_Y);
+    assert_eq!(out[1].scrollbar_width, 16.0);
+    assert_eq!(out[1].content_height, 60.0);
+    assert_eq!(out[2].width, 84.0, "rows leave room for the scrollbar");
+    assert_eq!((out[2].x, out[2].y), (0.0, 0.0), "relative to the scroll content");
+
+    // Nothing changed: no layout, and it keeps scrolling.
+    let (r, out) = h.frame(&N(0, col, 0, vec![N(1, scroller, 0, rows(3, row))]), 200.0, 500.0);
+    assert_eq!(r.laid_out, 0);
+    assert_eq!(out[1].flags, NODE_SCROLL_Y);
+
+    // Back to two rows: fits again, and gives the scrollbar's room back.
+    let (_, out) = h.frame(&N(0, col, 0, vec![N(1, scroller, 0, rows(2, row))]), 200.0, 500.0);
+    assert_eq!(out[1].flags, 0);
+    assert_eq!(out[2].width, 100.0);
+}
+
+#[test]
+fn auto_overflow_content_that_exactly_fits_does_not_scroll() {
+    let mut h = Harness::new();
+    let (col, scroller, row) = auto_scroller(&mut h);
+    let half = h.style(Style { size: Size { width: auto(), height: length(25.0) }, flex_shrink: 0.0, ..Default::default() });
+
+    let (_, out) = h.frame(&N(0, col, 0, vec![N(1, scroller, 0, vec![N(2, half, 0, vec![]), N(3, half, 0, vec![])])]), 200.0, 500.0);
+    assert_eq!(out[1].flags, 0);
+
+    // A style without `Auto` keeps scrolling unconditionally, as before.
+    let fixed_scroll = h.style(Style {
+        size: Size { width: length(100.0), height: length(50.0) },
+        overflow: Point { x: Overflow::Visible, y: Overflow::Scroll },
+        scrollbar_width: 16.0,
+        ..Default::default()
+    });
+    let (_, out) = h.frame(&N(0, col, 0, vec![N(1, fixed_scroll, 0, rows(1, row))]), 200.0, 500.0);
+    assert_eq!(out[1].flags, NODE_SCROLL_Y);
+    assert_eq!(out[1].scrollbar_width, 16.0);
 }
 
 #[test]

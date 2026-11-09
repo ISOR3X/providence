@@ -649,6 +649,29 @@ public static class StyleBuilder
         return s;
     }
 
+    // Auto: scrolls, and reserves room for the scrollbar, only while the content does not fit (CSS `overflow: auto`).
+    // Scroll always reserves it, even when there is nothing to scroll. Prefer Auto unless something has to line up
+    // with the gutter, like a table header over its rows.
+
+    public static Style OverflowAuto(this Style s)
+    {
+        s.overflowX = TaffyOverflow.Auto;
+        s.overflowY = TaffyOverflow.Auto;
+        return s;
+    }
+
+    public static Style OverflowXAuto(this Style s)
+    {
+        s.overflowX = TaffyOverflow.Auto;
+        return s;
+    }
+
+    public static Style OverflowYAuto(this Style s)
+    {
+        s.overflowY = TaffyOverflow.Auto;
+        return s;
+    }
+
     // Text and colors, which the components read.
     public static Style TextColor(this Style s, Color? color)
     {

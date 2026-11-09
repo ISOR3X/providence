@@ -151,7 +151,7 @@ pub unsafe extern "C" fn void_style_register(desc: *const StyleDesc, out_handle:
         let desc = unsafe { desc.as_ref() }.ok_or_else(|| null("desc"))?;
         let out_handle = unsafe { out_handle.as_mut() }.ok_or_else(|| null("out_handle"))?;
         let style = unsafe { style::build(desc) }.map_err(invalid)?;
-        *out_handle = registries().as_mut().unwrap().styles.register(style);
+        *out_handle = registries().as_mut().unwrap().styles.register_with_auto(style, style::AutoOverflow::of(desc));
         Ok(())
     })
 }

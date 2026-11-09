@@ -440,6 +440,12 @@ namespace Void.Native
         Clip = 1,
         Hidden = 2,
         Scroll = 3,
+        /// <summary>
+        ///  Not a Taffy mode. Scrolls only while the content does not fit, like CSS `overflow: auto`: the tree lays the
+        ///  node out as `Hidden` or `Scroll` (which reserves the scrollbar) and switches between them as the content
+        ///  changes. See [`AutoOverflow`].
+        /// </summary>
+        Auto = 4,
     }
 
     public enum TaffyGridAutoFlow : uint

@@ -132,7 +132,7 @@ internal class Window_ComponentShowcase : Window
                         case Tab.List: ListTab(page); break;
                         case Tab.Table: TableTab(page); break;
                     }
-                }, style: Column(GenUI.GapSmall).Flex1().MinHeight(0f).OverflowYScroll().PadY(GenUI.GapTiny)
+                }, style: Column(GenUI.GapSmall).Flex1().MinHeight(0f).OverflowYAuto().PadY(GenUI.GapTiny)
                     .PadX(GenUI.GapSmall), id: $"page{_tab}");
         }, Column(GenUI.GapSmall).SizeFull());
 

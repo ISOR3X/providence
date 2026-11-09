@@ -118,8 +118,32 @@ pub enum TaffyOverflow {
     Clip = 1,
     Hidden = 2,
     Scroll = 3,
+    /// Not a Taffy mode. Scrolls only while the content does not fit, like CSS `overflow: auto`: the tree lays the
+    /// node out as `Hidden` or `Scroll` (which reserves the scrollbar) and switches between them as the content
+    /// changes. See [`AutoOverflow`].
+    Auto = 4,
 }
-from_raw!(TaffyOverflow { Visible, Clip, Hidden, Scroll });
+from_raw!(TaffyOverflow { Visible, Clip, Hidden, Scroll, Auto });
+
+/// Which axes of a style are [`TaffyOverflow::Auto`]. Kept next to the style in [`StyleRegistry`], since Taffy's
+/// own style has no such mode.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AutoOverflow {
+    pub x: bool,
+    pub y: bool,
+}
+
+impl AutoOverflow {
+    pub fn any(self) -> bool {
+        self.x || self.y
+    }
+
+    /// The axes of `d` set to [`TaffyOverflow::Auto`].
+    pub fn of(d: &StyleDesc) -> Self {
+        let auto = |bit: u64, raw: u32| d.set_mask & bit != 0 && raw == TaffyOverflow::Auto as u32;
+        Self { x: auto(STYLE_SET_OVERFLOW_X, d.overflow_x), y: auto(STYLE_SET_OVERFLOW_Y, d.overflow_y) }
+    }
+}
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -380,6 +404,8 @@ fn overflow(field: &str, raw: u32) -> R<Overflow> {
         TaffyOverflow::Clip => Overflow::Clip,
         TaffyOverflow::Hidden => Overflow::Hidden,
         TaffyOverflow::Scroll => Overflow::Scroll,
+        // The tree decides per node; built as not scrolling, which is what a new node starts as.
+        TaffyOverflow::Auto => Overflow::Hidden,
     })
 }
 
@@ -582,21 +608,33 @@ pub unsafe fn build(d: &StyleDesc) -> R<Style> {
 /// Process-wide table of interned styles. Handle 0 is always `Style::default()`, used for nodes without a style.
 pub struct StyleRegistry {
     styles: Vec<Style>,
+    auto: Vec<AutoOverflow>,
 }
 
 impl Default for StyleRegistry {
     fn default() -> Self {
-        Self { styles: vec![Style::default()] }
+        Self { styles: vec![Style::default()], auto: vec![AutoOverflow::default()] }
     }
 }
 
 impl StyleRegistry {
     pub fn register(&mut self, style: Style) -> u32 {
+        self.register_with_auto(style, AutoOverflow::default())
+    }
+
+    /// Registers a style whose `auto` axes the tree lays out as scrolling or not, depending on its content.
+    pub fn register_with_auto(&mut self, style: Style, auto: AutoOverflow) -> u32 {
         self.styles.push(style);
+        self.auto.push(auto);
         (self.styles.len() - 1) as u32
     }
 
     pub fn get(&self, handle: u32) -> Option<&Style> {
         self.styles.get(handle as usize)
+    }
+
+    /// The [`TaffyOverflow::Auto`] axes of a handle `get` accepts.
+    pub fn auto(&self, handle: u32) -> AutoOverflow {
+        self.auto[handle as usize]
     }
 }

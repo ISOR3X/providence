@@ -7,7 +7,15 @@ use taffy::prelude::*;
 use taffy::style::Overflow;
 
 use crate::measure::MeasureCache;
-use crate::style::StyleRegistry;
+use crate::style::{AutoOverflow, StyleRegistry};
+
+/// How many times one frame may lay out again because an `Auto` container started or stopped scrolling. One extra
+/// pass settles a single container; nested ones can take another each, since an inner container's scrollbar can
+/// change whether its parent's content fits.
+const MAX_AUTO_PASSES: usize = 4;
+
+/// Slack when comparing content to its container, so rounding does not make a container that fits scroll.
+const FIT_EPSILON: f32 = 0.5;
 
 /// One node of this frame's description, in pre-order (a parent always comes before its children).
 #[repr(C)]
@@ -64,7 +72,31 @@ struct NodeEntry {
     record: u32,
     /// Frame generation in which this key was last described.
     seen: u32,
+    /// For the axes the style leaves `Auto`: whether the node is laid out as scrolling there now. Kept across
+    /// frames, so a container only switches when its content starts or stops fitting.
+    scrolling: AutoOverflow,
     children: Vec<NodeId>,
+}
+
+/// The style a node is laid out with: its registered one, with each `Auto` axis made `Scroll` or `Hidden`.
+fn resolved_style(styles: &StyleRegistry, handle: u32, scrolling: AutoOverflow) -> Style {
+    let mut style = styles.get(handle).unwrap().clone();
+    let auto = styles.auto(handle);
+    let mode = |on: bool| if on { Overflow::Scroll } else { Overflow::Hidden };
+    if auto.x {
+        style.overflow.x = mode(scrolling.x);
+    }
+    if auto.y {
+        style.overflow.y = mode(scrolling.y);
+    }
+    style
+}
+
+/// The `NodeOut` content size of a laid out node: the area its scroll view's content has to cover.
+fn content_size(layout: &Layout) -> (f32, f32) {
+    // The overflow rect is measured from the padding box; children are positioned from the border box, which is
+    // what the scroll view's content rect has to cover.
+    (layout.border.left + layout.scrollable_overflow_rect.right, layout.border.top + layout.scrollable_overflow_rect.bottom)
 }
 
 pub struct VoidTree {
@@ -137,6 +169,43 @@ impl VoidTree {
         Ok(())
     }
 
+    /// After a layout pass: makes every `Auto` container scroll on the axes its content overflows, and stop where it
+    /// fits again. Returns whether any switched, in which case the layout is stale.
+    ///
+    /// A container only stops scrolling once its content fits in the space the scrollbar took too. That cannot
+    /// flip back on the next pass: without the scrollbar the content gets more room, and more room never makes it
+    /// taller (or, for a horizontal scroller, wider).
+    fn switch_auto_containers(&mut self, records: &[NodeRecord], styles: &StyleRegistry) -> Result<bool, String> {
+        let mut switched = false;
+        for (i, r) in records.iter().enumerate() {
+            let auto = styles.auto(r.style);
+            if !auto.any() {
+                continue;
+            }
+
+            let layout = self.taffy.layout(self.ids[i]).map_err(|e| e.to_string())?;
+            let (content_width, content_height) = content_size(layout);
+            // The room the content has: the node, minus the scrollbars it shows right now.
+            let room_width = layout.size.width - layout.scrollbar_size.width;
+            let room_height = layout.size.height - layout.scrollbar_size.height;
+
+            let entry = self.nodes[r.key as usize].as_mut().unwrap();
+            let mut next = entry.scrolling;
+            if auto.x {
+                next.x = content_width > room_width + FIT_EPSILON;
+            }
+            if auto.y {
+                next.y = content_height > room_height + FIT_EPSILON;
+            }
+            if next != entry.scrolling {
+                entry.scrolling = next;
+                self.taffy.set_style(entry.id, resolved_style(styles, r.style, next)).map_err(|e| e.to_string())?;
+                switched = true;
+            }
+        }
+        Ok(switched)
+    }
+
     #[allow(clippy::too_many_arguments)] // mirrors the C entry point one to one
     pub fn frame(
         &mut self,
@@ -171,7 +240,9 @@ impl VoidTree {
                         return Err(format!("record {i}: key {} appears twice in one frame", r.key));
                     }
                     if entry.style != r.style {
-                        self.taffy.set_style(entry.id, styles.get(r.style).unwrap().clone()).map_err(|e| e.to_string())?;
+                        // A container that was scrolling stays so under its new style, if that is `Auto` too.
+                        let style = resolved_style(styles, r.style, entry.scrolling);
+                        self.taffy.set_style(entry.id, style).map_err(|e| e.to_string())?;
                         entry.style = r.style;
                         changed = true;
                     }
@@ -185,7 +256,7 @@ impl VoidTree {
                     entry
                 }
                 empty @ None => {
-                    let style = styles.get(r.style).unwrap().clone();
+                    let style = resolved_style(styles, r.style, AutoOverflow::default());
                     let id = if r.measure_hash != 0 {
                         self.taffy.new_leaf_with_context(style, r.key)
                     } else {
@@ -199,6 +270,7 @@ impl VoidTree {
                         measure: r.measure_hash,
                         record: i as u32,
                         seen: generation,
+                        scrolling: AutoOverflow::default(),
                         children: Vec::new(),
                     })
                 }
@@ -261,21 +333,28 @@ impl VoidTree {
         let laid_out = changed || self.last_available != Some(space);
         if laid_out {
             measures.begin_layout();
-            let nodes = &self.nodes;
-            self.taffy
-                .compute_layout_with_measure(
-                    root,
-                    Size { width: available(available_width), height: available(available_height) },
-                    |inputs, _node, context, style| {
-                        compute_leaf_layout(inputs, style, |_, _| 0.0, |known, avail| {
-                            match context.and_then(|&mut key| nodes[key as usize].as_ref()) {
-                                Some(entry) => measures.measure(entry.measure, entry.record, known, avail),
-                                None => Size::ZERO,
-                            }
-                        })
-                    },
-                )
-                .map_err(|e| e.to_string())?;
+            // `Auto` containers are laid out as they were last frame, then switched where that turned out wrong
+            // and laid out again. Only the frame in which content starts or stops fitting pays for the extra pass.
+            for _ in 0..MAX_AUTO_PASSES {
+                let nodes = &self.nodes;
+                self.taffy
+                    .compute_layout_with_measure(
+                        root,
+                        Size { width: available(available_width), height: available(available_height) },
+                        |inputs, _node, context, style| {
+                            compute_leaf_layout(inputs, style, |_, _| 0.0, |known, avail| {
+                                match context.and_then(|&mut key| nodes[key as usize].as_ref()) {
+                                    Some(entry) => measures.measure(entry.measure, entry.record, known, avail),
+                                    None => Size::ZERO,
+                                }
+                            })
+                        },
+                    )
+                    .map_err(|e| e.to_string())?;
+                if !self.switch_auto_containers(records, styles)? {
+                    break;
+                }
+            }
             self.last_available = Some(space);
         }
 
@@ -289,23 +368,24 @@ impl VoidTree {
 
             let layout = self.taffy.layout(self.ids[i]).map_err(|e| e.to_string())?;
             let style = styles.get(r.style).unwrap();
+            let auto = styles.auto(r.style);
+            let scrolling = self.nodes[r.key as usize].as_ref().unwrap().scrolling;
             let mut flags = 0;
-            if style.overflow.x == Overflow::Scroll {
+            if if auto.x { scrolling.x } else { style.overflow.x == Overflow::Scroll } {
                 flags |= NODE_SCROLL_X;
             }
-            if style.overflow.y == Overflow::Scroll {
+            if if auto.y { scrolling.y } else { style.overflow.y == Overflow::Scroll } {
                 flags |= NODE_SCROLL_Y;
             }
 
+            let (content_width, content_height) = content_size(layout);
             let o = NodeOut {
                 x: ox + layout.location.x,
                 y: oy + layout.location.y,
                 width: layout.size.width,
                 height: layout.size.height,
-                // The overflow rect is measured from the padding box; children are positioned from the border
-                // box, which is what the scroll view's content rect has to cover.
-                content_width: layout.border.left + layout.scrollable_overflow_rect.right,
-                content_height: layout.border.top + layout.scrollable_overflow_rect.bottom,
+                content_width,
+                content_height,
                 scrollbar_width: layout.scrollbar_size.width,
                 scrollbar_height: layout.scrollbar_size.height,
                 flags,

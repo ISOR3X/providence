@@ -97,7 +97,7 @@ public abstract class Window_Picker<T>(
             b.Div(panel =>
             {
                 foreach (var filter in _filters) filter.DrawFilter(panel);
-            }, style: Column(GenUI.GapTiny).Width(FiltersWidth).FlexNone().OverflowYScroll());
+            }, style: Column(GenUI.GapTiny).Width(FiltersWidth).FlexNone().OverflowYAuto());
     }
 
     public override void DoWindowContents(UIBranch b)

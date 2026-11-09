@@ -77,7 +77,7 @@ internal class Window_Editor : DevWindow, IEditorContext
                 b2.Heading(worker.Label, i == 0);
                 worker.DrawSectionContents(b2, t, this);
             }
-        }, style: Column().OverflowYScroll().Flex1().MinHeight(0f));
+        }, style: Column().OverflowYAuto().Flex1().MinHeight(0f));
     }
 
     private void DrawSidebar(UIBranch b, object t)

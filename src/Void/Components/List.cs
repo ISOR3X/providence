@@ -17,7 +17,7 @@ public static partial class Components
         Column(k.gap).WidthFull().Height(k.contentHeight).Shrink(0f));
 
     private static readonly StyleCache<float> ListViewportStyles = new(height =>
-        Box().WidthFull().Height(height).Shrink(0f).OverflowXHidden().OverflowYScroll());
+        Box().WidthFull().Height(height).Shrink(0f).OverflowXHidden().OverflowYAuto());
 
     extension(UIBranch branch)
     {

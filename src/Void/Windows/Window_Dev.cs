@@ -114,7 +114,7 @@ public class Window_Dev : Window
                 WrappingSection(scroll);
                 ListSection(scroll);
                 StressSection(scroll);
-            }, style: Column(GenUI.GapSmall).Flex1().MinHeight(0f).OverflowYScroll());
+            }, style: Column(GenUI.GapSmall).Flex1().MinHeight(0f).OverflowYAuto());
         }, Column(GenUI.GapSmall).SizeFull());
         var built = (float)watch.Elapsed.TotalMilliseconds;
         var allocated = GC.GetTotalMemory(false) - memoryBefore;

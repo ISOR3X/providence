@@ -52,7 +52,7 @@ public class Window_Grid<T>(
         {
             foreach (var item in view)
                 items.Div(draw: r => DrawCell(r, item), style: Box().Width(_cellSize).Height(_cellSize));
-        }, style: Row().OverflowYScroll().FlexWrap().Flex1().MinHeight(0f).Gap(GenUI.GapTiny).JustifyStart()
+        }, style: Row().OverflowYAuto().FlexWrap().Flex1().MinHeight(0f).Gap(GenUI.GapTiny).JustifyStart()
             .ItemsStart().AlignContent(TaffyAlignContent.FlexStart));
     }
 
