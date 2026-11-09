@@ -7,9 +7,12 @@ namespace Providence;
 
 public static class CrumbInfo
 {
+    /// <summary>
+    ///     Never empty: some defs have no label (invisible and technical things), so those fall back to the defName.
+    /// </summary>
     public static string Label(object o)
     {
-        return o switch
+        var label = o switch
         {
             Game => "Game",
             MockObject => "Mock object",
@@ -18,8 +21,17 @@ public static class CrumbInfo
             Faction f => f.Name,
             Pawn p => p.LabelShortCap,
             Thing t => t.LabelShortCap,
-            _ => o.ToString() ?? o.GetType().Name
+            _ => o.ToString()
         };
+        if (!label.NullOrEmpty()) return label!;
+        return o is Thing thing ? thing.def.defName : o.GetType().Name;
+    }
+
+    /// <summary>A def's label, or its defName when it has none.</summary>
+    public static string Label(Def def)
+    {
+        string label = def.LabelCap;
+        return label.NullOrEmpty() ? def.defName : label;
     }
 
     public static object? Parent(object o)

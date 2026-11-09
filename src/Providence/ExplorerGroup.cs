@@ -14,7 +14,10 @@ namespace Providence;
 ///         and <see cref="Id" /> (their path below it), which is what the explorer remembers folds by.
 ///     </para>
 /// </summary>
-/// <param name="Count">How many it holds, without listing them: the explorer asks it even while the group is closed.</param>
+/// <param name="Count">
+///     How many it holds, without listing them: the explorer asks it even while the group is closed, to leave empty
+///     groups out.
+/// </param>
 /// <param name="Contains">
 ///     Whether something lies in this group or below it, for opening the way to a target. Defaults to looking through
 ///     <paramref name="Items" />, which is fine for short lists; big ones should answer it directly.
@@ -35,8 +38,8 @@ public sealed record ExplorerGroup(
     }
 
     /// <summary>
-    ///     What the explorer shows under <paramref name="o" />. Groups are listed even when empty, so the tree keeps its
-    ///     shape; their items are only listed when the group is open.
+    ///     What the explorer can show under <paramref name="o" />, empty groups included (the explorer leaves those out).
+    ///     Their items are only listed when the group is open.
     /// </summary>
     public static IEnumerable<ExplorerGroup> For(object o)
     {
@@ -111,7 +114,7 @@ public sealed record ExplorerGroup(
 
     private static object DefGroup(Map m, string parentId, ThingDef def)
     {
-        return new ExplorerGroup(m, $"{parentId}/{def.defName}", def.LabelCap,
+        return new ExplorerGroup(m, $"{parentId}/{def.defName}", CrumbInfo.Label(def),
             () => Things(m, def).Count, () => Things(m, def),
             o => o is Thing { Spawned: true } t && t.Map == m && t.def == def, def);
     }
@@ -199,6 +202,6 @@ internal sealed class ThingIndex
             _defs[kind].Add(thing.def);
         }
 
-        foreach (var list in _defs.Values) list.SortBy(d => d.label ?? d.defName);
+        foreach (var list in _defs.Values) list.SortBy(d => d.label.NullOrEmpty() ? d.defName : d.label);
     }
 }

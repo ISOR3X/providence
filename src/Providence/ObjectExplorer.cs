@@ -114,7 +114,7 @@ internal sealed class ObjectExplorer
             if (row.Node is ExplorerGroup g)
             {
                 if (g.Icon is { } def) b2.Div(draw: r => Widgets.DefIcon(r, def), style: IconStyle);
-                b2.Text($"{g.Label} ({row.Count})", GroupLabelStyle);
+                b2.Text(g.Label, GroupLabelStyle);
                 return;
             }
 
@@ -168,7 +168,7 @@ internal sealed class ObjectExplorer
     ///     Adds the row for <paramref name="node" /> (an object or a group) and whatever is open under it. While searching,
     ///     everything is open and only the matches are kept, with the objects and groups on the way to them.
     /// </summary>
-    /// <returns>Whether anything was kept; always true while not searching.</returns>
+    /// <returns>Whether anything was kept; always true while not searching, except for an empty group.</returns>
     private bool Walk(object node, int depth, string? query)
     {
         var start = _rows.Count;
@@ -178,19 +178,22 @@ internal sealed class ObjectExplorer
 
         if (node is ExplorerGroup g)
         {
+            // Empty groups are left out altogether, which keeps the tree quiet. (A def group can be empty for up to a
+            // second, until the index notices its last thing went.)
+            if (g.Count() == 0) return false;
             label = g.Label;
-            var count = g.Count();
-            open = count > 0 && (query != null || IsOpen(g.Owner, g.Id));
-            _rows.Add(new Row(depth, node, count, count > 0, open));
+            open = query != null || IsOpen(g.Owner, g.Id);
+            _rows.Add(new Row(depth, node, true, open));
             children = open && depth < MaxDepth ? g.Items() : [];
         }
         else
         {
             label = CrumbInfo.Label(node);
-            var groups = depth < MaxDepth ? ExplorerGroup.For(node).ToList() : [];
-            open = groups.Count > 0 && (query != null || IsOpen(node, ""));
-            _rows.Add(new Row(depth, node, 0, groups.Count > 0, open));
-            children = open ? groups : [];
+            // Only whether any group has something, so an object with nothing under it shows no arrow.
+            var expandable = depth < MaxDepth && ExplorerGroup.For(node).Any(sub => sub.Count() > 0);
+            open = expandable && (query != null || IsOpen(node, ""));
+            _rows.Add(new Row(depth, node, expandable, open));
+            children = open ? ExplorerGroup.For(node) : [];
         }
 
         var any = false;
@@ -240,6 +243,5 @@ internal sealed class ObjectExplorer
     }
 
     /// <param name="Node">The object shown, or an <see cref="ExplorerGroup" />.</param>
-    /// <param name="Count">For a group, how many it holds.</param>
-    private readonly record struct Row(int Depth, object Node, int Count, bool Expandable, bool Open);
+    private readonly record struct Row(int Depth, object Node, bool Expandable, bool Open);
 }
