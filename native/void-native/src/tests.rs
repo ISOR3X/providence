@@ -86,6 +86,27 @@ fn lays_out_with_absolute_positions() {
 }
 
 #[test]
+fn absolute_child_overlays_parent_without_affecting_flow() {
+    let mut h = Harness::new();
+    let root = h.style(fixed(200.0, 100.0));
+    let a = h.style(fixed(50.0, 30.0));
+    let b = h.style(fixed(60.0, 40.0));
+    let overlay = h.style(Style {
+        position: taffy::style::Position::Absolute,
+        inset: Rect { left: length(0.0), right: length(0.0), top: length(0.0), bottom: length(0.0) },
+        ..Default::default()
+    });
+
+    let tree = N(0, root, 0, vec![N(1, a, 0, vec![]), N(2, overlay, 0, vec![]), N(3, b, 0, vec![])]);
+    let (_, out) = h.frame(&tree, 500.0, 500.0);
+
+    assert_eq!((out[2].x, out[2].y, out[2].width, out[2].height), (10.0, 20.0, 200.0, 100.0), "overlay fills the parent");
+    assert_eq!((out[1].x, out[1].y), (10.0, 20.0));
+    // `b` sits next to `a` as if the overlay were not there (the root is a row).
+    assert_eq!((out[3].x, out[3].y), (60.0, 20.0));
+}
+
+#[test]
 fn unchanged_frame_skips_layout() {
     let mut h = Harness::new();
     let col = h.style(column());

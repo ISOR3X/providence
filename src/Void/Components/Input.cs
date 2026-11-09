@@ -74,7 +74,7 @@ public static partial class Components
     private static (bool isFocused, bool effectivelyFocused) GetFocusState(string controlName, Rect r)
     {
         var isFocused = GUI.GetNameOfFocusedControl() == controlName;
-        var clickedOutside = Event.current.type == EventType.MouseDown && !r.Contains(Event.current.mousePosition);
+        var clickedOutside = Event.current.type == EventType.MouseDown && !Mouse.IsOver(r);
         return (isFocused, isFocused && !clickedOutside);
     }
 

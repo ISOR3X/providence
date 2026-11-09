@@ -229,6 +229,23 @@ public unsafe class Style : IEquatable<Style>
         set => desc.margin = Set(STYLE_SET_MARGIN, value);
     }
 
+    /// <summary>
+    ///     <see cref="TaffyPosition.Absolute" /> takes the node out of its parent's flow and places it with
+    ///     <see cref="inset" /> against the parent's padding box, on top of its siblings.
+    /// </summary>
+    public TaffyPosition? position
+    {
+        get => Get(STYLE_SET_POSITION, (TaffyPosition)desc.position);
+        set => desc.position = (uint)Set(STYLE_SET_POSITION, value);
+    }
+
+    /// <summary>Distance from each edge of the parent, for an absolutely positioned node. Unset edges are auto.</summary>
+    public TaffyEdges? inset
+    {
+        get => Get(STYLE_SET_INSET, desc.inset);
+        set => desc.inset = Set(STYLE_SET_INSET, value);
+    }
+
     public TaffyGridPlacement? gridColumn
     {
         get => Get(STYLE_SET_GRID_COLUMN, desc.grid_column);
@@ -337,6 +354,8 @@ public unsafe class Style : IEquatable<Style>
             maxWidth = maxWidth ?? fallback.maxWidth,
             maxHeight = maxHeight ?? fallback.maxHeight,
             margin = margin ?? fallback.margin,
+            position = position ?? fallback.position,
+            inset = inset ?? fallback.inset,
             padding = padding ?? fallback.padding,
             alignItems = alignItems ?? fallback.alignItems,
             alignSelf = alignSelf ?? fallback.alignSelf,

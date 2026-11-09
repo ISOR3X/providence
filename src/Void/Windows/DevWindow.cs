@@ -1,3 +1,4 @@
+using System.Reflection;
 using UnityEngine;
 using Verse;
 using Verse.ProfilerUI;
@@ -8,10 +9,14 @@ namespace Void;
 
 public abstract class DevWindow : Window
 {
+    private const float TitleBarHeight = 30f;
+
     protected readonly UITree _tree = new();
 
     private bool _maximized;
     private Rect _restoreRect;
+    private readonly bool _hasSettings;
+    private bool _settingsOpen;
 
     /// <summary>The height the content needed, last time it was drawn. Only measured with <see cref="FitToContent" />.</summary>
     protected float contentHeight;
@@ -19,9 +24,18 @@ public abstract class DevWindow : Window
     protected DevWindow()
     {
         doWindowBackground = false;
-        draggable = true;
+        // Not Window.draggable: that drags from anywhere, including a settings sidebar's dead space. DoWindowContents
+        // registers a drag area itself.
+        draggable = false;
         resizeable = true;
+        
+        _hasSettings = GetType()
+            .GetMethod(nameof(DrawSettings), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!
+            .DeclaringType != typeof(DevWindow);
     }
+    
+    /// <summary>Override to give the window a settings sidebar; the title bar then shows a Settings button.</summary>
+    protected virtual void DrawSettings(UIBranch b) { }
 
     protected abstract string Title { get; }
 
@@ -59,11 +73,25 @@ public abstract class DevWindow : Window
         _tree.Build(b =>
         {
             if (ShowTitleBar) DrawTitleBar(b, isFocused);
-            // The window's own style wins; the default fills in whatever it leaves unset.
+            
             b.Div(DoWindowContents, style: ContentStyle?.Merge(DefaultContentStyle) ?? DefaultContentStyle);
+            
+            if (_hasSettings && _settingsOpen)
+                b.Div(DrawSettings, style: Column(GenUI.GapSmall).Absolute().InsetTop(TitleBarHeight).InsetBottom(0f).InsetRight(0f)
+                    .Width(260f).Padding(GenUI.GapSmall), draw: r =>
+                {
+                    ProfilerGui.Fill(r, isFocused ? ProfilerGui.TitleBar : ProfilerGui.TitleBarUnfocused);
+                    ProfilerGui.Fill(r.LeftPartPixels(1f), ProfilerGui.Divider);
+                }, blocksInput: true);
         }, Column().SizeFull());
         if (FitToContent) contentHeight = _tree.DrawMeasured(inRect);
         else _tree.Draw(inRect);
+
+        // After the tree, so the title bar's buttons take their clicks first (the first control to use a click wins).
+        // A window without a title bar has nothing else to grab, so it drags from anywhere.
+        GUI.DragWindow(ShowTitleBar
+            ? new Rect(0f, 0f, windowRect.width, TitleBarHeight)
+            : new Rect(0f, 0f, windowRect.width, windowRect.height));
     }
 
     public abstract void DoWindowContents(UIBranch b);
@@ -92,6 +120,9 @@ public abstract class DevWindow : Window
         b.Div(b2 =>
             {
                 DoTitleBarButtons(b2);
+                if (_hasSettings)
+                    b2.Button("Settings", onClick: _ => _settingsOpen = !_settingsOpen,
+                        variant: ComponentVariant.Soft, size: ComponentSize.Small);
                 b2.Button(_maximized ? "▣" : "□", onClick: _ => Resize(), variant: ComponentVariant.Ghost,
                     size: ComponentSize.Small);
                 b2.Button("×", onClick: _ => Close(), variant: ComponentVariant.Ghost, size: ComponentSize.Small);
@@ -102,7 +133,7 @@ public abstract class DevWindow : Window
                 ProfilerGui.Run(r.x + GenUI.GapSmall, r.y, r.height, Title,
                     isFocused ? ProfilerGui.TextMain : ProfilerGui.TextDim);
             },
-            style: Row(GenUI.GapTiny).Height(30f).WidthFull().JustifyEnd().ItemsCenter().Padding(GenUI.GapTiny)
+            style: Row(GenUI.GapTiny).Height(TitleBarHeight).WidthFull().JustifyEnd().ItemsCenter().Padding(GenUI.GapTiny)
                 .FlexNone());
     }
 

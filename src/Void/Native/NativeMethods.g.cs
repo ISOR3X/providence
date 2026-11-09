@@ -17,7 +17,7 @@ namespace Void.Native
         /// <summary>
         ///  Bumped whenever a shared struct or function signature changes.
         /// </summary>
-        public const uint ABI_VERSION = 5;
+        public const uint ABI_VERSION = 6;
         public const int STATUS_OK = 0;
         public const int STATUS_PANIC = 1;
         public const int STATUS_NULL_POINTER = 2;
@@ -53,6 +53,8 @@ namespace Void.Native
         public const ulong STYLE_SET_GRID_TEMPLATE_ROWS = 268435456;
         public const ulong STYLE_SET_GRID_AUTO_COLUMNS = 536870912;
         public const ulong STYLE_SET_GRID_AUTO_ROWS = 1073741824;
+        public const ulong STYLE_SET_POSITION = 2147483648;
+        public const ulong STYLE_SET_INSET = 4294967296;
         public const uint NODE_SCROLL_X = 1;
         public const uint NODE_SCROLL_Y = 2;
 
@@ -255,6 +257,14 @@ namespace Void.Native
         ///  [`TaffyGridAutoFlow`]
         /// </summary>
         public uint grid_auto_flow;
+        /// <summary>
+        ///  [`TaffyPosition`]
+        /// </summary>
+        public uint position;
+        /// <summary>
+        ///  Keeps the struct a multiple of 8 bytes, since C# compares descriptions as 8-byte words.
+        /// </summary>
+        public uint reserved;
         public float flex_grow;
         public float flex_shrink;
         public float scrollbar_width;
@@ -268,6 +278,10 @@ namespace Void.Native
         public TaffyAxes gap;
         public TaffyEdges padding;
         public TaffyEdges margin;
+        /// <summary>
+        ///  Only has an effect on an absolutely positioned node. An edge left `Auto` is not pinned.
+        /// </summary>
+        public TaffyEdges inset;
         public TaffyGridPlacement grid_column;
         public TaffyGridPlacement grid_row;
     }
@@ -408,6 +422,16 @@ namespace Void.Native
         SpaceBetween = 7,
         SpaceEvenly = 8,
         SpaceAround = 9,
+    }
+
+    /// <summary>
+    ///  `Absolute` takes the node out of its parent's flow: it is sized and placed from its own size and `inset`
+    ///  against the parent's padding box, and does not take part in the parent's layout.
+    /// </summary>
+    public enum TaffyPosition : uint
+    {
+        Relative = 0,
+        Absolute = 1,
     }
 
     public enum TaffyOverflow : uint

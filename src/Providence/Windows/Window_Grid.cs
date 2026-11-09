@@ -1,3 +1,4 @@
+using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -21,20 +22,18 @@ public class Window_Grid<T>(IReadOnlyList<T> rows, Action<Rect, T> drawItem, Win
     string title = "Grid", IReadOnlyList<RowFilter<T>>? filters = null, Func<T, string>? searchText = null,
     Func<T?>? current = null, Action<UIBranch, T?, T?>? detailsSlot = null, Action<Rect, T>? onRowHover = null,
     Action<T>? onPreview = null, Action<T>? onApply = null, Action? onRevert = null, bool closeOnApply = true,
-    float cellSize = 64f)
+    int cellSize = 67)
     : Window_Picker<T>(rows, owner, title, filters, searchText, current, detailsSlot, onRowHover, onPreview, onApply,
         onRevert, closeOnApply)
 {
     private const int MinCellSize = 32;
     private const int MaxCellSize = 128;
-    private const int CellSizeStep = 4;
-
-    // The slider changes it, so it is a field; the constructor's cellSize is only where it starts.
-    private int _cellSize = Mathf.Clamp(Mathf.RoundToInt(cellSize), MinCellSize, MaxCellSize);
-
-    protected override void DrawToolbar(UIBranch row)
+    
+    private int _cellSize = cellSize;
+    
+    protected override void DrawSettings(UIBranch b)
     {
-        row.Slider(_cellSize, v => _cellSize = v, MinCellSize, MaxCellSize, CellSizeStep);
+        b.LabeledWidget("Grid scale", b2 => b2.InputNumber(_cellSize, v => _cellSize = v, MinCellSize, MaxCellSize));
     }
 
     protected override void DrawContent(UIBranch area, IReadOnlyList<T> view)

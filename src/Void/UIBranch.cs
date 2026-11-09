@@ -63,13 +63,19 @@ public class UIBranch
         return Context.TryGet(key, out value);
     }
 
+    /// <param name="blocksInput">
+    ///     Keeps the mouse from reaching everything drawn before this node (hover, clicks, scrolling) while it is over the
+    ///     node's rect, e.g. for an overlay. Only the node's own subtree still sees the mouse. Use it on a node that is
+    ///     not inside a scroll container.
+    /// </param>
     public UINode Div(Action<UIBranch>? builder = null, Action<Rect>? draw = null, LeafContext? context = null,
-        Style? style = null, string? id = null, [CallerFilePath] string? file = null,
+        Style? style = null, string? id = null, bool blocksInput = false, [CallerFilePath] string? file = null,
         [CallerLineNumber] int line = 0)
     {
         var key = _tree.Nodes.Child(_key, ResolveKey(id, file, line));
         var index = _tree.Frame.Open(key, draw, _tree.Nodes.Style(key, style), context,
             _tree.Nodes.Measure(key, context));
+        if (blocksInput) _tree.Frame.Blockers.Add(index);
 
         // Children append themselves after this node; Close records where its subtree ends.
         // Context rides along to children; the tree itself never stores it.

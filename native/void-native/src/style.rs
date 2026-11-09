@@ -7,7 +7,7 @@
 #![allow(non_snake_case)]
 
 use taffy::prelude::*;
-use taffy::style::{MaxTrackSizingFunction, MinTrackSizingFunction, Overflow};
+use taffy::style::{MaxTrackSizingFunction, MinTrackSizingFunction, Overflow, Position};
 
 /// Implements a checked conversion from the raw `u32` C# sends. Enum values cross the boundary as plain
 /// numbers, so a bad cast on the C# side becomes an error instead of undefined behaviour.
@@ -101,6 +101,16 @@ pub enum TaffyAlignContent {
 }
 from_raw!(TaffyAlignContent { Normal, Start, End, FlexStart, FlexEnd, Center, Stretch, SpaceBetween, SpaceEvenly, SpaceAround });
 
+/// `Absolute` takes the node out of its parent's flow: it is sized and placed from its own size and `inset`
+/// against the parent's padding box, and does not take part in the parent's layout.
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TaffyPosition {
+    Relative = 0,
+    Absolute = 1,
+}
+from_raw!(TaffyPosition { Relative, Absolute });
+
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TaffyOverflow {
@@ -193,6 +203,8 @@ pub const STYLE_SET_GRID_TEMPLATE_COLUMNS: u64 = 0x08000000;
 pub const STYLE_SET_GRID_TEMPLATE_ROWS: u64 = 0x10000000;
 pub const STYLE_SET_GRID_AUTO_COLUMNS: u64 = 0x20000000;
 pub const STYLE_SET_GRID_AUTO_ROWS: u64 = 0x40000000;
+pub const STYLE_SET_POSITION: u64 = 0x80000000;
+pub const STYLE_SET_INSET: u64 = 0x100000000;
 
 /// Flat description of a layout style. Enum fields hold the raw value of the enum named in their comment.
 /// The track pointers are only read during `void_style_register`.
@@ -234,6 +246,10 @@ pub struct StyleDesc {
     pub overflow_y: u32,
     /// [`TaffyGridAutoFlow`]
     pub grid_auto_flow: u32,
+    /// [`TaffyPosition`]
+    pub position: u32,
+    /// Keeps the struct a multiple of 8 bytes, since C# compares descriptions as 8-byte words.
+    pub reserved: u32,
 
     pub flex_grow: f32,
     pub flex_shrink: f32,
@@ -250,6 +266,8 @@ pub struct StyleDesc {
     pub gap: TaffyAxes,
     pub padding: TaffyEdges,
     pub margin: TaffyEdges,
+    /// Only has an effect on an absolutely positioned node. An edge left `Auto` is not pinned.
+    pub inset: TaffyEdges,
 
     pub grid_column: TaffyGridPlacement,
     pub grid_row: TaffyGridPlacement,
@@ -510,6 +528,27 @@ pub unsafe fn build(d: &StyleDesc) -> R<Style> {
         }
         if is_set(m.Left) {
             s.margin.left = length_percentage_auto("margin.Left", m.Left)?;
+        }
+    }
+    if has(STYLE_SET_POSITION) {
+        s.position = match TaffyPosition::from_raw("position", d.position)? {
+            TaffyPosition::Relative => Position::Relative,
+            TaffyPosition::Absolute => Position::Absolute,
+        };
+    }
+    if has(STYLE_SET_INSET) {
+        let i = d.inset;
+        if is_set(i.Top) {
+            s.inset.top = length_percentage_auto("inset.Top", i.Top)?;
+        }
+        if is_set(i.Right) {
+            s.inset.right = length_percentage_auto("inset.Right", i.Right)?;
+        }
+        if is_set(i.Bottom) {
+            s.inset.bottom = length_percentage_auto("inset.Bottom", i.Bottom)?;
+        }
+        if is_set(i.Left) {
+            s.inset.left = length_percentage_auto("inset.Left", i.Left)?;
         }
     }
     if has(STYLE_SET_GRID_COLUMN) {

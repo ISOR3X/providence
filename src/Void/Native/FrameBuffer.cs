@@ -13,6 +13,9 @@ internal sealed class FrameBuffer
     private const int InitialCapacity = 64;
     public LeafContext?[] Contexts = new LeafContext?[InitialCapacity];
 
+    /// <summary>Indices of the nodes that keep the mouse from reaching what is drawn before them, see <see cref="UITree" />.</summary>
+    public readonly List<int> Blockers = [];
+
     public int Count;
     public Action<Rect>?[] Draws = new Action<Rect>?[InitialCapacity];
     public NodeOut[] Layouts = new NodeOut[InitialCapacity];
@@ -23,6 +26,7 @@ internal sealed class FrameBuffer
         // Release the previous frame's callbacks and contents so whatever they captured can be collected.
         Array.Clear(Draws, 0, Count);
         Array.Clear(Contexts, 0, Count);
+        Blockers.Clear();
         Count = 0;
     }
 

@@ -170,11 +170,38 @@ public unsafe class UITree : IDisposable
         var debug = VoidMod.Settings.drawDebug;
         _openScrollViews.Clear();
 
+        // A blocker under the mouse hides the mouse from everything drawn before it, in two ways. Moving the mouse
+        // away is what makes Mouse.IsOver false (hover), but GUI.Button and scroll views do not care where it is, so
+        // clicks, drags and scrolling are also hidden by marking the event as used (see maskType below).
+        // A control that is already being dragged keeps its mouse, or it would jump when the drag passes the blocker.
+        var mouse = Event.current.mousePosition;
+        var blockedUntil = GUIUtility.hotControl == 0 ? FindBlockerUnderMouse(mouse) : -1;
+        var blocking = blockedUntil > 0;
+
+        // Controls also ignore an event that is already used, which does not depend on where they think the mouse is.
+        // Painting needs the real type, so only the events that click, drag or scroll are changed.
+        var type = Event.current.type;
+        var maskType = type is EventType.MouseDown or EventType.MouseUp or EventType.MouseDrag or EventType.ScrollWheel;
+        if (blocking)
+        {
+            Event.current.mousePosition = new Vector2(-10000f, -10000f);
+            if (maskType) Event.current.type = EventType.Used;
+        }
+
         // Closes the scroll views even if a draw callback throws, so IMGUI's clip stack stays balanced.
         try
         {
             for (var i = 0; i < Frame.Count; i++)
             {
+                // The blocker itself and what follows it are above everything blocked. Only possible to undo at the top
+                // level: inside a scroll view the mouse is in that view's coordinates, not the ones we saved.
+                if (blocking && i >= blockedUntil && _openScrollViews.Count == 0)
+                {
+                    Event.current.mousePosition = mouse;
+                    if (maskType) Event.current.type = type;
+                    blocking = false;
+                }
+
                 // Close the scroll views whose content ended before this node.
                 while (_openScrollViews.Count > 0 && i >= _openScrollViews[^1].end)
                 {
@@ -206,7 +233,27 @@ public unsafe class UITree : IDisposable
         {
             foreach (var (_, _) in _openScrollViews) Widgets.EndScrollView();
             _openScrollViews.Clear();
+            if (blocking)
+            {
+                Event.current.mousePosition = mouse;
+                if (maskType) Event.current.type = type;
+            }
         }
+    }
+
+    /// <returns>
+    ///     The index of the last input-blocking node whose rect holds the mouse, or -1. Nodes before it are drawn blocked.
+    /// </returns>
+    private int FindBlockerUnderMouse(Vector2 mouse)
+    {
+        var found = -1;
+        foreach (var index in Frame.Blockers)
+        {
+            var l = Frame.Layouts[index];
+            if (index > found && new Rect(l.x, l.y, l.width, l.height).Contains(mouse)) found = index;
+        }
+
+        return found;
     }
 
     /// <summary>

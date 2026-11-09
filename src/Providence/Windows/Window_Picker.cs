@@ -49,7 +49,6 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
 {
     private const float FiltersWidth = 180f;
     private const float SearchWidth = 200f;
-    private const float DetailsMinHeight = 72f;
 
     private readonly IReadOnlyList<RowFilter<T>> _filters = filters ?? [];
     private bool _applied;
@@ -83,14 +82,7 @@ public abstract class Window_Picker<T>(IReadOnlyList<T> rows, Window owner, stri
 
     /// <summary>Draws the rows that pass the filters and the search into <paramref name="area" />.</summary>
     protected abstract void DrawContent(UIBranch area, IReadOnlyList<T> view);
-
-    /// <summary>
-    ///     Adds controls to the toolbar under the content, at the left, opposite the search box. Nothing by default.
-    /// </summary>
-    protected virtual void DrawToolbar(UIBranch row)
-    {
-    }
-
+    
     private void DrawFilters(UIBranch b)
     {
         if (_filters.Count > 0)

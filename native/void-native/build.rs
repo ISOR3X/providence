@@ -22,6 +22,7 @@ fn main() {
             "TaffyFlexWrap",
             "TaffyAlignItems",
             "TaffyAlignContent",
+            "TaffyPosition",
             "TaffyOverflow",
             "TaffyGridAutoFlow",
             "MeasureMode",

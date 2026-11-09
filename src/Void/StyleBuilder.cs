@@ -420,6 +420,67 @@ public static class StyleBuilder
         return s;
     }
 
+    // Absolute positioning. The node leaves its parent's flow and is placed against the parent's padding box, so it
+    // can overlay the parent's other children. Keep it outside scroll containers, or it scrolls with them.
+
+    /// <summary>Takes the node out of its parent's flow; place it with <see cref="Inset" /> and friends.</summary>
+    public static Style Absolute(this Style s)
+    {
+        s.position = TaffyPosition.Absolute;
+        return s;
+    }
+
+    public static Style Relative(this Style s)
+    {
+        s.position = TaffyPosition.Relative;
+        return s;
+    }
+
+    /// <summary>Like Tailwind's <c>inset-0</c>: pins all four edges, so an absolute node fills its parent.</summary>
+    public static Style Inset(this Style s, TaffyDimension all)
+    {
+        s.inset = new TaffyEdges(all);
+        return s;
+    }
+
+    public static Style Inset(this Style s, TaffyEdges inset)
+    {
+        s.inset = inset;
+        return s;
+    }
+
+    public static Style InsetTop(this Style s, TaffyDimension d)
+    {
+        var e = s.inset ?? default;
+        e.Top = d;
+        s.inset = e;
+        return s;
+    }
+
+    public static Style InsetRight(this Style s, TaffyDimension d)
+    {
+        var e = s.inset ?? default;
+        e.Right = d;
+        s.inset = e;
+        return s;
+    }
+
+    public static Style InsetBottom(this Style s, TaffyDimension d)
+    {
+        var e = s.inset ?? default;
+        e.Bottom = d;
+        s.inset = e;
+        return s;
+    }
+
+    public static Style InsetLeft(this Style s, TaffyDimension d)
+    {
+        var e = s.inset ?? default;
+        e.Left = d;
+        s.inset = e;
+        return s;
+    }
+
     // Alignment of the children on the cross axis.
     public static Style AlignItems(this Style s, TaffyAlignItems align)
     {
