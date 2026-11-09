@@ -67,6 +67,33 @@ public static class CrumbInfo
         return (tex, color);
     }
 
+    /// <summary>
+    ///     What the explorer shows under <paramref name="o" />, as named groups ("Maps", "Inventory"). Groups are listed
+    ///     even when empty, so the tree keeps its shape; their items are only enumerated when the group is open.
+    /// </summary>
+    public static IEnumerable<(string Label, Func<IEnumerable<object>> Items)> Groups(object o)
+    {
+        switch (o)
+        {
+            case Game g:
+                yield return ("Maps", () => g.Maps);
+                if (g.World != null) yield return ("World", () => [g.World]);
+                break;
+            case World w:
+                yield return ("Factions", () => w.factionManager.AllFactions);
+                yield return ("World pawns", () => w.worldPawns.AllPawnsAliveOrDead);
+                break;
+            case Map m:
+                yield return ("Pawns", () => m.mapPawns.AllHumanlike);
+                break;
+            case Pawn { RaceProps.Humanlike: true } p:
+                yield return ("Inventory", () => (IEnumerable<Thing>?)p.inventory?.innerContainer ?? []);
+                yield return ("Equipment", () => p.equipment?.AllEquipmentListForReading ?? []);
+                yield return ("Apparel", () => p.apparel?.WornApparel ?? []);
+                break;
+        }
+    }
+
     public static IEnumerable<object> Ancestry(object o)
     {
         for (var p = Parent(o); p != null; p = Parent(p))

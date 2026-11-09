@@ -17,6 +17,9 @@ internal class Window_Editor : DevWindow, IEditorContext
 
     private static readonly HistoryStack _hist = new();
 
+    /// <summary>Static like the history, so what is folded open survives closing and reopening the editor.</summary>
+    private static readonly ObjectExplorer _explorer = new();
+
     public Window_Editor()
     {
         closeOnClickedOutside = true;
@@ -79,14 +82,7 @@ internal class Window_Editor : DevWindow, IEditorContext
 
     private void DrawSidebar(UIBranch b, object t)
     {
-        b.Div(b2 =>
-        {
-            foreach (var g in SectionWorker.ForCategorised(t))
-            {
-                b2.Text(g.Key.Label);
-                foreach (var sw in g) b2.Text(sw.Label, Box().MarginLeft(GenUI.GapSmall));
-            }
-        }, style: Column().OverflowYScroll().Width(162f).FlexNone().MinHeight(0f));
+        _explorer.Draw(b, (object?)Current.Game ?? MockObject.Instance, t, Navigate);
     }
 
     private void DrawHeader(UIBranch b, object t)
