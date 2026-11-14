@@ -74,8 +74,15 @@ internal class Window_Editor : DevWindow, IEditorContext
         {
             foreach (var (i, worker) in SectionWorker.ForCategorised(t).SelectMany(g => g).Index())
             {
-                b2.Heading(worker.Label, i == 0);
-                worker.DrawSectionContents(b2, t, this);
+                // Component state is keyed by call site, and sections that share a base class share their call sites
+                // (the style item tables, the thing tables). Each section gets a node of its own to keep them apart:
+                // two of them in one parent would otherwise share a table's state, even of another row type.
+                var section = worker;
+                b2.Div(b3 =>
+                {
+                    b3.Heading(section.Label, i == 0);
+                    section.DrawSectionContents(b3, t, this);
+                }, style: Column(), id: section.GetType().FullName);
             }
         }, style: Column().OverflowYAuto().Flex1().MinHeight(0f));
     }
