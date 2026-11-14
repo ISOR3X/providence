@@ -10,6 +10,8 @@ namespace Void;
 public abstract class DevWindow : Window
 {
     private const float TitleBarHeight = 30f;
+    private const float FooterHeight = 26f;
+    private readonly bool _hasFooter;
     private readonly bool _hasSettings;
 
     protected readonly UITree _tree = new();
@@ -29,8 +31,14 @@ public abstract class DevWindow : Window
         draggable = false;
         resizeable = true;
 
-        _hasSettings = GetType()
-            .GetMethod(nameof(DrawSettings), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!
+        _hasSettings = Overrides(nameof(DrawSettings));
+        _hasFooter = Overrides(nameof(DrawFooter));
+    }
+
+    private bool Overrides(string method)
+    {
+        return GetType()
+            .GetMethod(method, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!
             .DeclaringType != typeof(DevWindow);
     }
 
@@ -65,6 +73,15 @@ public abstract class DevWindow : Window
     {
     }
 
+    /// <summary>
+    ///     Override to give the window a footer row under its content, for buttons that show and hide parts of the window
+    ///     (see <c>PanelToggle</c>). Unlike the settings it takes its own space, so the content above it is shorter
+    ///     rather than covered. Its children start at the left; push one to the right with <c>MarginLeft(Dimension.Auto())</c>.
+    /// </summary>
+    protected virtual void DrawFooter(UIBranch b)
+    {
+    }
+
     public sealed override void DoWindowContents(Rect inRect)
     {
         var isFocused = IsTopmost();
@@ -78,8 +95,11 @@ public abstract class DevWindow : Window
 
             b.Div(DoWindowContents, style: ContentStyle?.Merge(DefaultContentStyle) ?? DefaultContentStyle);
 
+            if (_hasFooter) DrawFooterRow(b, isFocused);
+
             if (_hasSettings && _settingsOpen)
-                b.Div(DrawSettings, style: Column(GenUI.GapSmall).Absolute().InsetTop(TitleBarHeight).InsetBottom(0f)
+                b.Div(DrawSettings, style: Column(GenUI.GapSmall).Absolute().InsetTop(TitleBarHeight)
+                    .InsetBottom(_hasFooter ? FooterHeight : 0f)
                     .InsetRight(0f)
                     .Width(260f).Padding(GenUI.GapSmall), draw: r =>
                 {
@@ -139,6 +159,16 @@ public abstract class DevWindow : Window
             style: Row(GenUI.GapTiny).Height(TitleBarHeight).WidthFull().JustifyEnd().ItemsCenter()
                 .Padding(GenUI.GapTiny)
                 .FlexNone());
+    }
+
+    private void DrawFooterRow(UIBranch b, bool isFocused)
+    {
+        b.Div(DrawFooter, r =>
+            {
+                ProfilerGui.Fill(r, isFocused ? ProfilerGui.TitleBar : ProfilerGui.TitleBarUnfocused);
+                ProfilerGui.Fill(r.TopPartPixels(1f), ProfilerGui.Divider);
+            },
+            style: Row(GenUI.GapTiny).Height(FooterHeight).WidthFull().ItemsCenter().PadX(GenUI.GapTiny).FlexNone());
     }
 
     /// <summary>Toggles between filling the screen and the size/position the window had before.</summary>

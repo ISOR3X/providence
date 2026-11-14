@@ -20,6 +20,9 @@ internal class Window_Editor : DevWindow, IEditorContext
     /// <summary>Static like the history, so what is folded open survives closing and reopening the editor.</summary>
     private static readonly ObjectExplorer _explorer = new();
 
+    /// <summary>Static for the same reason: the sidebar stays hidden when the editor is opened again.</summary>
+    private static bool _sidebarOpen = true;
+
     public Window_Editor()
     {
         closeOnClickedOutside = true;
@@ -63,9 +66,15 @@ internal class Window_Editor : DevWindow, IEditorContext
         DrawBreadCrumbs(b, target);
         b.Div(b2 =>
         {
-            DrawSidebar(b2, target);
+            if (_sidebarOpen) DrawSidebar(b2, target);
             DrawSections(b2, target);
         }, style: Row(GenUI.GapSmall).Flex1().MinHeight(0f));
+    }
+
+    protected override void DrawFooter(UIBranch b)
+    {
+        b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open,
+            _sidebarOpen ? "Hide the explorer" : "Show the explorer");
     }
 
     private void DrawSections(UIBranch b, object t)
