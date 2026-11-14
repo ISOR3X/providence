@@ -44,13 +44,6 @@ internal class MapSection_Pawns() : SectionWorker_Links<Map, Pawn>("Pawns")
     }
 }
 
-internal class WorldSection_Pawns() : SectionWorker_Links<World, Pawn>("World pawns")
-{
-    protected override IEnumerable<Pawn> GetLinks(World w)
-    {
-        return w.worldPawns.AllPawnsAliveOrDead;
-    }
-}
 
 internal class WorldSection_Factions() : SectionWorker_Links<World, Faction>("Factions")
 {
