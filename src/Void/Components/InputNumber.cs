@@ -75,7 +75,9 @@ public static partial class Components
 
             var baseStyle = InputStyles.Get(size);
             var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
-            var color = mergedStyle.color ?? Color.white;
+            // The spinner keeps its own color: a style color (an aptitude tint, say) is for the number only.
+            var textColor = mergedStyle.color ?? Color.white;
+            var color = Color.white;
 
             return branch.Div(draw: r =>
             {
@@ -105,7 +107,7 @@ public static partial class Components
                 }
 
                 using (new TextBlock(InputMetrics(size)))
-                using (new GUIColor(disabled ? color with { a = color.a * 0.5f } : color))
+                using (new GUIColor(disabled ? textColor with { a = textColor.a * 0.5f } : textColor))
                 {
                     // When genuinely focused use the original style, so its focused.background (the
                     // white border) renders naturally. Otherwise the locked style keeps a stray
