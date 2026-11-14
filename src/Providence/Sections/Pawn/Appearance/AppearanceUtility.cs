@@ -86,6 +86,29 @@ public static class AppearanceUtility
         pawn.style.Notify_StyleItemChanged();
     }
 
+    /// <summary>
+    ///     A color that belongs to a melanin gene is set by swapping the gene, any other color becomes an override.
+    /// </summary>
+    public static void TrySetSkinColor(Color color, Pawn pawn)
+    {
+        if (pawn.story.SkinColor == color) return;
+
+        if (pawn.genes != null && ColorsFromGenes.TryGetValue(color, out var gene) &&
+            pawn.genes.GetFirstEndogeneByCategory(EndogeneCategory.Melanin) is { } old)
+        {
+            pawn.story.skinColorOverride = null;
+            pawn.genes.RemoveGene(pawn.genes.GetGene(old));
+            pawn.genes.AddGene(gene, false);
+        }
+        else
+        {
+            pawn.story.skinColorOverride = color;
+        }
+
+        pawn.Drawer.renderer.SetAllGraphicsDirty();
+        PortraitsCache.SetDirty(pawn);
+    }
+
     public static List<Color> GetSkinColorsFor(Pawn pawn)
     {
         var colorList = new List<Color>();

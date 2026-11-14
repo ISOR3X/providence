@@ -74,7 +74,20 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
 
     private static IReadOnlyList<RowFilter<BackstoryDef>> GetFilters()
     {
-        return [new RowFilter_DefContentSource<BackstoryDef>(), new RowFilter_SpawnCategory()];
+        return
+        [
+            new RowFilter_DefContentSource<BackstoryDef>(),
+            new RowFilter_SpawnCategory(),
+            new RowFilter_Property<BackstoryDef>("Disables work",
+                def => WorkTagLabels(def.workDisables)),
+            new RowFilter_Property<BackstoryDef>("Skill gains",
+                def => def.skillGains.Select(g => g.skill.LabelCap.ToString()))
+        ];
+    }
+
+    private static IEnumerable<string> WorkTagLabels(WorkTags tags)
+    {
+        return CharacterCardUtility.WorkTagsFrom(tags).Select(t => t.LabelTranslated().CapitalizeFirst());
     }
 
     private static IReadOnlyList<TableColumn<BackstoryDef>> GetColumns(Pawn pawn)
