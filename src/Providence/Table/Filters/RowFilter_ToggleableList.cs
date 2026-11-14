@@ -39,13 +39,14 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
 
     public override void DrawFilter(UIBranch b)
     {
+        // Filters of one window share their call sites, so each needs an id of its own or they share state.
         b.Collapsible(_title, col =>
         {
             col.Div(
                 row =>
                 {
                     row.Input(_searchText, value => _searchText = value, size: ComponentSize.Small,
-                        placeholder: "Search", style: Box().Grow());
+                        placeholder: "Search", style: Box().Grow(), id: _title + "_search");
                 }, style: Box().Gap(GenUI.GapTiny));
 
             // null stands for the "None" entry pinned at the top
@@ -56,7 +57,7 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
 
             // The checkboxes are drawn by the rows themselves, so the rows have no content.
             col.List(filtered, DrawOption, maxItemsVisibleAtOnce: 6, itemHeight: Text.LineHeightOf(GameFont.Tiny),
-                style: Box().Height(6 * 30f));
+                id: _title + "_list");
 
             col.Div(row =>
             {
@@ -75,7 +76,7 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
                         MarkDirty();
                     });
             }, style: Box().Gap(GenUI.GapTiny));
-        }, style: Box().GapX(0f).GapY(GenUI.GapTiny));
+        }, style: Box().GapX(0f).GapY(GenUI.GapTiny), id: _title);
     }
 
     private void DrawOption(UIBranch b, K? category)
