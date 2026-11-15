@@ -36,12 +36,27 @@ public class ObjectLayout
     }
 
     /// <summary>
-    ///     Draws one tab. Place sections with <see cref="LayoutScope.Section{TSection}" />, and finish with
-    ///     <see cref="LayoutScope.DrawUnplaced" /> so a section nobody placed (one added by a mod, say) still shows up,
-    ///     under the others.
+    ///     Describes one tab as a tree (see <see cref="LayoutBuilder" />), or returns null to stack its sections in order.
+    ///     Headings and containers with nothing visible under them are left out. Return a tree built once, not one
+    ///     built per call.
+    /// </summary>
+    public virtual LayoutNode? Arrange(SectionCategory category, object target)
+    {
+        return null;
+    }
+
+    /// <summary>
+    ///     Draws one tab: the tree from <see cref="Arrange" />, then <see cref="LayoutScope.DrawUnplaced" /> so a section
+    ///     nobody placed (one added by a mod, say) still shows up, under the others.
+    ///     <para>
+    ///         Override to draw by hand instead, placing sections with <see cref="LayoutScope.Section{TSection}" />. Check
+    ///         <see cref="LayoutScope.Has{TSection}" /> before drawing a heading, or it shows over nothing.
+    ///     </para>
     /// </summary>
     public virtual void DrawCategory(UIBranch b, LayoutScope scope)
     {
+        var root = Arrange(scope.Category, scope.Target);
+        if (root != null) scope.Draw(b, root);
         scope.DrawUnplaced(b);
     }
 }
@@ -54,18 +69,17 @@ public abstract class ObjectLayout<T> : ObjectLayout where T : class
         return obj is T;
     }
 
-    public sealed override void DrawCategory(UIBranch b, LayoutScope scope)
+    public sealed override LayoutNode? Arrange(SectionCategory category, object target)
     {
-        DrawCategory(b, scope, (T)scope.Target);
+        return Arrange(category, (T)target);
     }
 
     /// <summary>
-    ///     Draws one tab of <paramref name="target" />. Does the same as the base class by default; check
-    ///     <see cref="LayoutScope.Category" /> to arrange only the tabs that need it.
+    ///     Describes one tab of <paramref name="target" /> as a tree, or returns null for the tabs that are just stacked.
     /// </summary>
-    protected virtual void DrawCategory(UIBranch b, LayoutScope scope, T target)
+    protected virtual LayoutNode? Arrange(SectionCategory category, T target)
     {
-        scope.DrawUnplaced(b);
+        return null;
     }
 }
 
@@ -88,14 +102,41 @@ public sealed class LayoutScope(object target, IEditorContext context, SectionCa
     /// <param name="heading">Whether the section's label is drawn over it; leave it off where the layout labels it.</param>
     public bool Section<TSection>(UIBranch b, bool heading = true, Style? style = null) where TSection : SectionWorker
     {
-        var worker = sections.FirstOrDefault(s => s is TSection);
+        return Place(typeof(TSection), b, heading, style);
+    }
+
+    /// <summary>
+    ///     Whether <typeparamref name="TSection" /> is in this tab for the target, so a layout drawn by hand can leave out
+    ///     the heading of one that is not.
+    /// </summary>
+    public bool Has<TSection>() where TSection : SectionWorker
+    {
+        return sections.Any(s => s is TSection);
+    }
+
+    /// <summary>Draws a layout tree. Nodes with no visible section under them are left out.</summary>
+    public void Draw(UIBranch b, LayoutNode root)
+    {
+        root.Render(b, this, new LayoutState());
+    }
+
+    /// <summary>Whether a section of this type is in the tab and has not been drawn yet.</summary>
+    internal bool CanPlace(Type type)
+    {
+        var worker = sections.FirstOrDefault(type.IsInstanceOfType);
+        return worker != null && !_placed.Contains(worker);
+    }
+
+    internal bool Place(Type type, UIBranch b, bool heading, Style? style)
+    {
+        var worker = sections.FirstOrDefault(type.IsInstanceOfType);
         if (worker == null)
         {
             // Easy to miss otherwise: the section is there, but in another tab, so this layout can never place it.
-            if (SectionWorker.All.Any(s => s is TSection && s.ShowFor(Target) && s.Category != Category))
+            if (SectionWorker.All.Any(s => type.IsInstanceOfType(s) && s.ShowFor(Target) && s.Category != Category))
                 Log.WarningOnce(
-                    $"[Providence] {typeof(TSection).Name} is not in the {Category.Label} category, so it cannot be placed there.",
-                    typeof(TSection).GetHashCode() ^ Category.GetHashCode());
+                    $"[Providence] {type.Name} is not in the {Category.Label} category, so it cannot be placed there.",
+                    type.GetHashCode() ^ Category.GetHashCode());
             return false;
         }
 

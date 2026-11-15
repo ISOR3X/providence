@@ -1,16 +1,14 @@
-using Providence.Components;
 using Verse;
 using Void;
-using Void.Components;
 using Void.Native;
 using static Void.Styles;
 
 namespace Providence;
 
 /// <summary>
-///     Arranges the sections of a pawn tab by hand. For now every tab places its sections one under the other, in the
-///     order the default stack would use; rearrange from here. Headings get no extra top margin when placed by hand, so spacing
-///     between sections comes from the tab's gap.
+///     Arranges the sections of a pawn tab by hand, with a <see cref="LayoutBuilder" />. A heading or container is only
+///     drawn when a section under it applies to the pawn, so an animal does not get the labels of traits and the like.
+///     Headings get no extra top margin when placed by hand, so spacing between sections comes from the tab's gap.
 ///     <para>
 ///         A tab not handled below, and anything a layout leaves out (a section added by a mod, say), is drawn by
 ///         <see cref="LayoutScope.DrawUnplaced" /> under the rest.
@@ -18,127 +16,115 @@ namespace Providence;
 /// </summary>
 public class PawnLayout : ObjectLayout<Pawn>
 {
-    private static readonly Style WidgetGrid =
-        Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(240f));
-
-    protected override void DrawCategory(UIBranch b, LayoutScope scope, Pawn pawn)
+    private static readonly LayoutNode General = LayoutBuilder.Build(b =>
     {
-        if (scope.Category == SectionCategory.General) DrawGeneral(b, scope);
-        else if (scope.Category == SectionCategory.Appearance) DrawAppearance(b, scope);
-        else if (scope.Category == SectionCategory.Gear) DrawGear(b, scope);
-
-        // scope.DrawUnplaced(b);
-    }
-
-    private static void DrawGeneral(UIBranch b, LayoutScope scope)
-    {
-        b.Heading("Basic", true);
-        b.Div(b2 =>
+        b.Group("Basic", b2 =>
         {
-            b2.Div(b3 => { scope.Section<PawnSection_Name>(b3, false); }, style: Column(GenUI.GapTiny).Flex1());
+            b2.Sec<PawnSection_Name>();
             b2.Div(b3 =>
-                {
-                    scope.Section<PawnSection_Age>(b3, false);
-                    scope.Section<PawnSection_Backstory>(b3, false);
-                },
-                style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(240f)).ItemsStart()
-                    .AlignContent(TaffyAlignContent.Start));
+            {
+                b3.Sec<PawnSection_Age>();
+                b3.Sec<PawnSection_Backstory>();
+            }, style: AutoFit(240f).ItemsStart().AlignContent(TaffyAlignContent.Start));
         }, style: Grid().GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr()));
 
-        b.Heading("Identity");
+        b.Group("Identity", b2 =>
+        {
+            b2.Sec<PawnSection_Xenotype>();
+            b2.Sec<PawnSection_Sex>();
+            b2.Sec<PawnSection_Lifestage>();
+            b2.Sec<PawnSection_FavColor>();
+        }, style: AutoFit(340f));
+
+        // Each column is a heading over its section.
         b.Div(b2 =>
         {
-            scope.Section<PawnSection_Xenotype>(b2, false);
-            scope.Section<PawnSection_Sex>(b2, false);
-            scope.Section<PawnSection_Lifestage>(b2, false);
-            scope.Section<PawnSection_FavColor>(b2, false);
-        }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(340f)));
+            b2.Group<PawnSection_Traits>("Traits");
+            b2.Group<PawnSection_Abilities>("Abilities");
+        }, style: HeadingOverSection());
 
-        b.Div(b2 =>
+        b.Group<PawnSection_Skills>("Skills");
+
+        b.Group("Relations", b2 =>
+        {
+            b2.Div(b3 =>
             {
-                b2.Heading("Traits");
-                scope.Section<PawnSection_Traits>(b2, false);
-                b2.Heading("Abilities");
-                scope.Section<PawnSection_Abilities>(b2, false);
-            },
-            style: Grid().GapX(GenUI.GapSmall).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr())
-                .GridFlow(TaffyGridAutoFlow.Column)
-                .GridRows(TrackSizingFunction.AutoTrack(), TrackSizingFunction.AutoTrack()));
-
-        b.Heading("Skills");
-        scope.Section<PawnSection_Skills>(b, false);
-
-        b.Heading("Relations");
-        b.Div(b2 =>
-            {
-                b2.Div(b3 =>
+                b3.Sec<PawnSection_Faction>();
+                b3.Div(b4 =>
                 {
-                    scope.Section<PawnSection_Faction>(b3, false);
-                    b3.Div(b4 =>
-                    {
-                        scope.Section<PawnSection_EmpireTitle>(b4, false);
-                        scope.Section<PawnSection_EmpireHonor>(b4, false);
-                    }, style: Column(GenUI.GapTiny));
-                }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(240f)));
-                b2.Div(b3 =>
-                {
-                    scope.Section<PawnSection_Ideology>(b3, false);
-                    scope.Section<PawnSection_IdeologyCertainty>(b3, false);
-                    scope.Section<PawnSection_IdeologyRole>(b3, false);
+                    b4.Sec<PawnSection_EmpireTitle>();
+                    b4.Sec<PawnSection_EmpireHonor>();
                 }, style: Column(GenUI.GapTiny));
-            },
-            style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
-                .GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr()));
-    }
+            }, style: AutoFit(240f));
+            b2.Div(b3 =>
+            {
+                b3.Sec<PawnSection_Ideology>();
+                b3.Sec<PawnSection_IdeologyCertainty>();
+                b3.Sec<PawnSection_IdeologyRole>();
+            }, style: Column(GenUI.GapTiny));
+        }, style: TwoColumns());
+    });
 
-    private static void DrawAppearance(UIBranch b, LayoutScope scope)
+    private static readonly LayoutNode Appearance = LayoutBuilder.Build(b =>
     {
         b.Div(b2 =>
         {
-            b2.Heading("Head");
-            scope.Section<PawnSection_ShapeHead>(b2, false, style: Box().ItemsCenter());
-            b2.Heading("Body");
-            scope.Section<PawnSection_ShapeBody>(b2, false, style: Box().ItemsCenter());
-        }, style: Grid(GenUI.GapTiny).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr())
-            .GridFlow(TaffyGridAutoFlow.Column)
-            .GridRows(TrackSizingFunction.AutoTrack(), TrackSizingFunction.AutoTrack()));
+            b2.Group<PawnSection_ShapeHead>("Head", Box().ItemsCenter());
+            b2.Group<PawnSection_ShapeBody>("Body", Box().ItemsCenter());
+        }, style: HeadingOverSection());
 
-        b.Heading("Color");
+        b.Group("Color", b2 =>
+        {
+            b2.Sec<PawnSection_SkinColor>();
+            b2.Sec<PawnSection_HairColor>();
+        }, style: TwoColumns());
+
         b.Div(b2 =>
         {
-            scope.Section<PawnSection_SkinColor>(b2, false);
-            scope.Section<PawnSection_HairColor>(b2, false);
-        }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
-            .GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr()));
-        
+            b2.Group<PawnSection_Hair>("Hair");
+            b2.Group<PawnSection_Beard>("Beard");
+        }, style: HeadingOverSection());
+
         b.Div(b2 =>
         {
-            b.Heading("Hair");
-            scope.Section<PawnSection_Hair>(b2, false);
-            b.Heading("Beard");
-            scope.Section<PawnSection_Beard>(b2, false);
-        }, style: Grid(GenUI.GapTiny).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr())
-            .GridFlow(TaffyGridAutoFlow.Column)
-            .GridRows(TrackSizingFunction.AutoTrack(), TrackSizingFunction.AutoTrack()));
-        
-        b.Div(b2 =>
-        {
-            b.Heading("Tattoo, face");
-            scope.Section<PawnSection_TattooFace>(b2, false);
-            b.Heading("Tattoo, body");
-            scope.Section<PawnSection_TattooBody>(b2, false);
-        }, style: Grid(GenUI.GapTiny).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr())
-            .GridFlow(TaffyGridAutoFlow.Column)
-            .GridRows(TrackSizingFunction.AutoTrack(), TrackSizingFunction.AutoTrack()));
+            b2.Group<PawnSection_TattooFace>("Tattoo, face");
+            b2.Group<PawnSection_TattooBody>("Tattoo, body");
+        }, style: HeadingOverSection());
+    });
+
+    private static readonly LayoutNode Gear = LayoutBuilder.Build(b =>
+    {
+        b.Group<PawnSection_Apparel>("Apparel");
+        b.Group<PawnSection_Equipment>("Equipment");
+        b.Group<PawnSection_Inventory>("Inventory");
+    });
+
+    /// <summary>Two columns of equal width.</summary>
+    private static Style TwoColumns()
+    {
+        return Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
+            .GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr());
     }
 
-    private static void DrawGear(UIBranch b, LayoutScope scope)
+    /// <summary>As many columns of at least <paramref name="min" /> as fit.</summary>
+    private static Style AutoFit(float min)
     {
-        b.Heading("Apparel", true);
-        scope.Section<PawnSection_Apparel>(b, false);
-        b.Heading("Equipment");
-        scope.Section<PawnSection_Equipment>(b, false);
-        b.Heading("Inventory");
-        scope.Section<PawnSection_Inventory>(b, false);
+        return Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(min));
+    }
+
+    /// <summary>Two columns that each stack a heading over a section, by flowing the grid down the columns.</summary>
+    private static Style HeadingOverSection()
+    {
+        return Grid(GenUI.GapTiny).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr())
+            .GridFlow(TaffyGridAutoFlow.Column)
+            .GridRows(TrackSizingFunction.AutoTrack(), TrackSizingFunction.AutoTrack());
+    }
+
+    protected override LayoutNode? Arrange(SectionCategory category, Pawn pawn)
+    {
+        if (category == SectionCategory.General) return General;
+        if (category == SectionCategory.Appearance) return Appearance;
+        if (category == SectionCategory.Gear) return Gear;
+        return null;
     }
 }
