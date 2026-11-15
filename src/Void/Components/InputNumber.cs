@@ -92,7 +92,7 @@ public static partial class Components
                 var (isFocused, effectivelyFocused) = GetFocusState(controlName, r);
                 UnfocusOnTab(isFocused);
 
-                var scrolled = disabled ? value : UIUtility.IncrementWithScroll(r, value, 5);
+                var scrolled = disabled ? value : UIUtility.IncrementWithScroll(r, value, isFocused, 5);
                 var scrollFired = scrolled != value;
                 if (scrollFired) PlayStepSound(Commit(scrolled), SoundDefOf.DragSlider, true);
 

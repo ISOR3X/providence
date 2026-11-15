@@ -30,7 +30,7 @@ public unsafe class UITree : IDisposable
     internal readonly NodeTable Nodes = new();
 
     /// <summary>The scroll views currently open while drawing: the index at which each closes, and its state.</summary>
-    private readonly List<(int end, ScrollState state)> _openScrollViews = [];
+    private readonly List<(int end, ScrollState state, WheelGuard guard)> _openScrollViews = [];
 
     /// <summary>How many times the tree was built, so a rebuild within a frame is not mistaken for the same build.</summary>
     private int _buildCount;
@@ -205,7 +205,7 @@ public unsafe class UITree : IDisposable
                 // Close the scroll views whose content ended before this node.
                 while (_openScrollViews.Count > 0 && i >= _openScrollViews[^1].end)
                 {
-                    Widgets.EndScrollView();
+                    EndScrollView(_openScrollViews[^1].guard);
                     _openScrollViews.RemoveAt(_openScrollViews.Count - 1);
                 }
 
@@ -224,14 +224,14 @@ public unsafe class UITree : IDisposable
 
                 if ((layout.flags & (NODE_SCROLL_X | NODE_SCROLL_Y)) != 0)
                 {
-                    var state = BeginScrollView(Frame.Records[i].key, rect, layout);
-                    _openScrollViews.Add(((int)Frame.Records[i].subtree_end, state));
+                    var state = BeginScrollView(Frame.Records[i].key, rect, layout, out var guard);
+                    _openScrollViews.Add(((int)Frame.Records[i].subtree_end, state, guard));
                 }
             }
         }
         finally
         {
-            foreach (var (_, _) in _openScrollViews) Widgets.EndScrollView();
+            for (var i = _openScrollViews.Count - 1; i >= 0; i--) EndScrollView(_openScrollViews[i].guard);
             _openScrollViews.Clear();
             if (blocking)
             {
@@ -260,7 +260,7 @@ public unsafe class UITree : IDisposable
     ///     Opens a scroll view for a scrolling node. Its children were laid out relative to its content, which is the
     ///     coordinate space inside the scroll view.
     /// </summary>
-    private ScrollState BeginScrollView(ulong key, Rect rect, NodeOut layout)
+    private ScrollState BeginScrollView(ulong key, Rect rect, NodeOut layout, out WheelGuard guard)
     {
         var scrollX = (layout.flags & NODE_SCROLL_X) != 0;
         var scrollY = (layout.flags & NODE_SCROLL_Y) != 0;
@@ -269,10 +269,67 @@ public unsafe class UITree : IDisposable
         var viewRect = new Rect(0f, 0f,
             scrollX ? layout.content_width : layout.width - layout.scrollbar_width,
             scrollY ? layout.content_height : layout.height - layout.scrollbar_height);
+        var visibleWidth = rect.width - layout.scrollbar_width;
+        var visibleHeight = rect.height - layout.scrollbar_height;
+
+        // IMGUI scroll views take the wheel whenever the cursor is over them, even at the end of their range, which
+        // traps the wheel inside a nested view. A nested view that cannot move that way, or that is crossed in the
+        // middle of the outer view's scroll gesture, hides the event (as Used) until it is closed, so it reaches the
+        // enclosing view instead. The outermost view takes the wheel and starts the gesture latch.
+        guard = default;
+        var current = Event.current;
+        if (current.type == EventType.ScrollWheel && rect.Contains(current.mousePosition))
+        {
+            var nested = _openScrollViews.Count > 0;
+            var canScroll = CanScroll(current.delta, scrollX, scrollY, state.pos, viewRect, visibleWidth, visibleHeight);
+            if (nested && (WheelLatch.Active || !canScroll))
+            {
+                guard = new WheelGuard { Restore = EventType.ScrollWheel, Masked = true };
+                current.type = EventType.Used;
+            }
+            else if (!nested)
+            {
+                guard = new WheelGuard { Restore = EventType.ScrollWheel, Latch = true };
+            }
+        }
 
         Widgets.BeginScrollView(rect, ref state.pos, viewRect);
-        state.VisibleRect = new Rect(state.pos.x, state.pos.y, rect.width - layout.scrollbar_width,
-            rect.height - layout.scrollbar_height);
+        state.VisibleRect = new Rect(state.pos.x, state.pos.y, visibleWidth, visibleHeight);
         return state;
+    }
+
+    private static void EndScrollView(WheelGuard guard)
+    {
+        // Still unused here means no nested view took it, so this outermost view is about to.
+        if (guard.Latch && Event.current.type == EventType.ScrollWheel) WheelLatch.Touch();
+        Widgets.EndScrollView();
+        if (guard.Masked) Event.current.type = guard.Restore;
+    }
+
+    private static bool CanScroll(Vector2 delta, bool scrollX, bool scrollY, Vector2 pos, Rect viewRect, float visibleWidth,
+        float visibleHeight)
+    {
+        const float epsilon = 0.5f;
+        // A positive wheel delta scrolls toward the end.
+        var y = scrollY && delta.y != 0f &&
+                (delta.y < 0f ? pos.y > epsilon : pos.y < viewRect.height - visibleHeight - epsilon);
+        var x = scrollX && delta.x != 0f &&
+                (delta.x < 0f ? pos.x > epsilon : pos.x < viewRect.width - visibleWidth - epsilon);
+        return x || y;
+    }
+
+    private struct WheelGuard
+    {
+        /// <summary>
+        ///     The event type to put back once a view that hid the wheel is closed.
+        /// </summary>
+        public EventType Restore;
+
+        public bool Masked;
+
+        /// <summary>
+        ///     This is an outermost view the wheel is over; it starts the latch if it ends up taking the event.
+        /// </summary>
+        public bool Latch;
     }
 }

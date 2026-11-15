@@ -4,6 +4,23 @@ using Color = UnityEngine.Color;
 
 namespace Void;
 
+/// <summary>
+///     Remembers when the outermost scroll view last took a wheel event. For a moment afterwards, nested scroll views and
+///     wheel-driven inputs let the wheel pass, so one continuous scroll gesture is not stolen by whatever it sweeps over.
+/// </summary>
+public static class WheelLatch
+{
+    private const float HoldSeconds = 0.25f;
+    private static float _last = float.NegativeInfinity;
+
+    public static bool Active => Time.realtimeSinceStartup - _last < HoldSeconds;
+
+    public static void Touch()
+    {
+        _last = Time.realtimeSinceStartup;
+    }
+}
+
 public static class UIUtility
 {
     public const float ScrollBarWidth = 16f;
@@ -45,11 +62,16 @@ public static class UIUtility
         });
     }
 
-    public static int IncrementWithScroll(Rect inRect, int value, int? shiftIncrement = null)
+    /// <summary>
+    ///     Steps <paramref name="value" /> with the scroll wheel, but only on purpose: the control must be focused or Ctrl
+    ///     held, and the page must not have been scrolling a moment ago. Otherwise the wheel is left alone so it reaches
+    ///     the scroll view underneath instead of being swallowed by whatever the cursor happens to cross.
+    /// </summary>
+    public static int IncrementWithScroll(Rect inRect, int value, bool focused, int? shiftIncrement = null)
     {
         if (!Mouse.IsOver(inRect)) return value;
 
-        if (Event.current.type == EventType.ScrollWheel)
+        if (Event.current.type == EventType.ScrollWheel && (focused || Event.current.control) && !WheelLatch.Active)
         {
             var delta = Event.current.delta.y != 0
                 ? Event.current.delta.y
