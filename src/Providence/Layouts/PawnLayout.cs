@@ -25,7 +25,7 @@ public class PawnLayout : ObjectLayout<Pawn>
     {
         if (scope.Category == SectionCategory.General) DrawGeneral(b, scope);
         else if (scope.Category == SectionCategory.Appearance) DrawAppearance(b, scope);
-        else if (scope.Category == SectionCategory.Links) DrawLinks(b, scope);
+        else if (scope.Category == SectionCategory.Gear) DrawGear(b, scope);
 
         // scope.DrawUnplaced(b);
     }
@@ -132,10 +132,13 @@ public class PawnLayout : ObjectLayout<Pawn>
             .GridRows(TrackSizingFunction.AutoTrack(), TrackSizingFunction.AutoTrack()));
     }
 
-    private static void DrawLinks(UIBranch b, LayoutScope scope)
+    private static void DrawGear(UIBranch b, LayoutScope scope)
     {
-        scope.Section<PawnSection_Equipment>(b);
-        scope.Section<PawnSection_Apparel>(b);
-        scope.Section<PawnSection_Inventory>(b);
+        b.Heading("Apparel", true);
+        scope.Section<PawnSection_Apparel>(b, false);
+        b.Heading("Equipment");
+        scope.Section<PawnSection_Equipment>(b, false);
+        b.Heading("Inventory");
+        scope.Section<PawnSection_Inventory>(b, false);
     }
 }

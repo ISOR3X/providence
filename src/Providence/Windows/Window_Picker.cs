@@ -195,8 +195,8 @@ public abstract class Window_Picker<T>(
                     {
                         DrawLabels(b5);
                         
-                        b5.Button("Cancel", size: ComponentSize.Large, onClick: _ => Close(), style: Box().PadX(GenUI.Gap));
-                        b5.Button("Apply", size: ComponentSize.Large, disabled: !_hasSelection, onClick: _ =>
+                        b5.Button("Cancel", size: ComponentSize.Default, onClick: _ => Close(), style: Box().PadX(GenUI.Gap));
+                        b5.Button("Apply", size: ComponentSize.Default, disabled: !_hasSelection, onClick: _ =>
                         {
                             if (!_hasSelection) return;
                             _applied = true;

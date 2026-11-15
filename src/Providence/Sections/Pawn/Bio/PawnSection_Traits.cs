@@ -59,7 +59,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
                         onHover: r => TooltipHandler.TipRegion(r, trait.TipString(pawn)),
                         style: Box().TextColor(TraitColor(trait)));
             }, style: Row(GenUI.GapTiny).MinHeight(48f + GenUI.GapTiny * 3).Padding(GenUI.GapTiny).FlexWrap(),
-            draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground); });
+            draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with {a=0.4f}); });
     }
 
     private static Color TraitColor(Trait trait)
@@ -89,7 +89,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
                         },
                         style: Box().TextColor(CharacterCardUtility.GetDisabledWorkTagLabelColor(pawn, tag)));
             }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
-            draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground); });
+            draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with {a=0.4f}); });
     }
 
     private static void OpenTable(Pawn pawn, IEditorContext ctx)

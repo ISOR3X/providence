@@ -66,15 +66,15 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
     {
         List<TableColumn<Pawn>> columns =
         [
-            new TableColumn<Pawn>("", (cell, p) => cell.PawnPortrait(p,
-                cameraOffset: p.RaceProps.Humanlike ? new Vector3(0f, 0f, 0.35f) : default,
-                zoom: p.RaceProps.Humanlike ? 2f : 1f, renderHeadgear: false,
-                style: Box().Size(RowHeight - 2f, RowHeight - 2f), id: "portrait"))
+            new("", (cell, p) => cell.PawnPortrait(p,
+                    cameraOffset: p.RaceProps.Humanlike ? new Vector3(0f, 0f, 0.35f) : default,
+                    zoom: p.RaceProps.Humanlike ? 2f : 1f, renderHeadgear: false,
+                    style: Box().Size(RowHeight - 2f, RowHeight - 2f)))
                 { Width = TableColumnWidth.Fixed(36f) },
             TableColumn<Pawn>.Text("Name", p => p.LabelShortCap, TableColumnWidth.Fill(3f)),
             TableColumn<Pawn>.Text("Kind", p => p.kindDef?.LabelCap ?? "", TableColumnWidth.Fill(2f),
                 ColoredText.SubtleGrayColor),
-            new TableColumn<Pawn>("Age", (cell, p) => cell.Text(p.ageTracker?.AgeBiologicalYears.ToString() ?? ""))
+            new("Age", (cell, p) => cell.Text(p.ageTracker?.AgeBiologicalYears.ToString() ?? ""))
             {
                 Width = TableColumnWidth.Fixed(60f),
                 Sort = TableColumn<Pawn>.By(p => p.ageTracker?.AgeBiologicalYears ?? 0)
@@ -82,13 +82,25 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
         ];
 
         if (ShowFactionColumn)
-            columns.Add(TableColumn<Pawn>.Text("Faction", p => p.Faction != null ? CrumbInfo.Label(p.Faction) : "",
-                TableColumnWidth.Fill(2f), ColoredText.SubtleGrayColor));
+            columns.Add(new("Faction", (cell, p) =>
+            {
+                var icon = Widgets.PlaceholderIconTex;
+                var color = Color.white;
+                if (p.Faction is { } faction)
+                {
+                    icon = faction.def.FactionIcon;
+                    color = faction.AllegianceColor;
+                }
+                cell.Icon(icon, color);
+            }));
+            // columns.Add(TableColumn<Pawn>.Text("Faction", p => p.Faction != null ? CrumbInfo.Label(p.Faction) : "",
+            //     TableColumnWidth.Fill(2f), ColoredText.SubtleGrayColor));
 
         columns.Add(TableColumn<Pawn>.Text("Where", Location, TableColumnWidth.Fixed(80f),
             ColoredText.SubtleGrayColor));
         columns.Add(new TableColumn<Pawn>("", (cell, p) => cell.Button("View", variant: ComponentVariant.Soft,
-            size: ComponentSize.Small, onClick: _ => ctx.Navigate(p), id: "view")) { Width = TableColumnWidth.Fixed(64f) });
+                size: ComponentSize.Small, onClick: _ => ctx.Navigate(p), id: "view"))
+            { Width = TableColumnWidth.Fixed(64f) });
         return columns;
     }
 

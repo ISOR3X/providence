@@ -38,7 +38,7 @@ public class PawnSection_Abilities() : SectionWorker<Pawn>("Abilities", SectionC
                             ability.Tooltip + "\n\n" +
                             "ClickToLearnMore".Translate().Colorize(ColoredText.SubtleGrayColor));
                     }, onClick: _ => Find.WindowStack.Add(new Dialog_InfoCard(ability.def)), onClose: _ => t.abilities.RemoveAbility(ability.def), size: ComponentSize.Large);
-            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().ItemsStart().MinHeight(60f + GenUI.GapTiny * 3), draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground); });
+            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().ItemsStart().MinHeight(60f + GenUI.GapTiny * 3), draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with {a=0.4f}); });
 
             b2.Button("Add ability", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenTable(t, ctx), style: Box().SelfStart());

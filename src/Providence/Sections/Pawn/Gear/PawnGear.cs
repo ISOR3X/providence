@@ -26,7 +26,8 @@ internal static class PawnGear
                     d => d.apparel.layers.Select(l => l.LabelCap.ToString())),
                 new RowFilter_Property<ThingDef>("Covers",
                     d => d.apparel.bodyPartGroups.Select(g => g.LabelCap.ToString())),
-                new RowFilter_Property<ThingDef>("Material", d => d.MadeFromStuff ? "Made from material" : null)
+                new RowFilter_StuffCategory(),
+                new RowFilter_Wearable(pawn)
             ],
             def => pawn.apparel.Wear((Apparel)Make(def), false));
     }
