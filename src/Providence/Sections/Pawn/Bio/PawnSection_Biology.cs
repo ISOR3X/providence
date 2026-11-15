@@ -25,20 +25,24 @@ public class PawnSection_Info() : SectionWorker<Pawn>("Info", SectionCategory.Ge
         {
             b2.Div(row =>
             {
-                Widget(row, InspectPaneFiller.DrawHealth, t, "health");
-                if (t.IsGhoul && t.needs?.food != null) Widget(row, InspectPaneFiller.DrawHunger, t, "mood");
-                else Widget(row, InspectPaneFiller.DrawMood, t, "mood");
+                Widget(row, InspectPaneFiller.DrawHealth, t);
+                if (t.IsGhoul && t.needs?.food != null) Widget(row, InspectPaneFiller.DrawHunger, t);
+                else Widget(row, InspectPaneFiller.DrawMood, t);
                 if (t is { timetable: not null, IsPrisonerOfColony: false })
-                    Widget(row, InspectPaneFiller.DrawTimetableSetting, t, "timetable");
-                if (t.needs?.energy != null) Widget(row, InspectPaneFiller.DrawMechEnergy, t, "energy");
+                    Widget(row, InspectPaneFiller.DrawTimetableSetting, t);
+                if (t.needs?.energy != null) Widget(row, InspectPaneFiller.DrawMechEnergy, t);
             }, style: Row(new TaffyAxes(GenUI.GapSmall, GenUI.GapTiny)).FlexWrap());
             b2.Text(InspectString(t));
+            if (t.Map == Find.CurrentMap)
+                // A column stretches its children across; SelfStart keeps the button as wide as its label.
+                b2.Button("Jump to", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                    onClick: _ => CameraJumper.TryJumpAndSelect(t), style: Box().SelfStart());
         }, style: Column(GenUI.GapTiny));
     }
 
-    private static void Widget(UIBranch b, Action<WidgetRow, Pawn> draw, Pawn pawn, string id)
+    private static void Widget(UIBranch b, Action<WidgetRow, Pawn> draw, Pawn pawn)
     {
-        b.Div(draw: r => draw(new WidgetRow(r.x, r.y), pawn), style: WidgetStyle, id: id);
+        b.Div(draw: r => draw(new WidgetRow(r.x, r.y), pawn), style: WidgetStyle);
     }
 
     private static string InspectString(Pawn pawn)

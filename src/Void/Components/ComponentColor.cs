@@ -1,3 +1,4 @@
+using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -8,7 +9,8 @@ public enum ComponentColor
     Error = -2,
     Warning = -1,
     Primary = 0,
-    Success = 1
+    Info = 1,
+    Success = 2
 }
 
 public static class ComponentColorExtension
@@ -21,6 +23,7 @@ public static class ComponentColorExtension
         return color switch
         {
             ComponentColor.Primary => Color.white,
+            ComponentColor.Info => FactionRelationKind.Neutral.GetColor(),
             ComponentColor.Success => ColorLibrary.LightGreen,
             ComponentColor.Warning => ColorLibrary.Yellow,
             // Vanilla has no named constant for this: Dialog_MessageBox hardcodes it for destructive buttons.
@@ -37,6 +40,7 @@ public static class ComponentColorExtension
         return color switch
         {
             ComponentColor.Success => ColorLibrary.Green,
+            ComponentColor.Info => FactionRelationKind.Neutral.GetColor(),
             ComponentColor.Error => ColorLibrary.RedReadable,
             _ => color.Foreground()
         };

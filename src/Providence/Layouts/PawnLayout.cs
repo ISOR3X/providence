@@ -18,6 +18,7 @@ public class PawnLayout : ObjectLayout<Pawn>
 {
     private static readonly LayoutNode General = LayoutBuilder.Build(b =>
     {
+        b.Group<PawnSection_Info>("Info");
         b.Group("Basic", b2 =>
         {
             b2.Sec<PawnSection_Name>();
