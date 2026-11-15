@@ -27,9 +27,11 @@ public class Window_Table<T>(
     Action<T>? onPreview = null,
     Action<T>? onApply = null,
     Action? onRevert = null,
-    bool closeOnApply = true)
+    bool closeOnApply = true,
+    Func<T, string>? rowLabel = null,
+    Func<string>? noCurrentLabel = null)
     : Window_Picker<T>(rows, owner, title, filters, searchText, current, detailsSlot, onRowHover, onPreview, onApply,
-        onRevert, closeOnApply)
+        onRevert, closeOnApply, rowLabel, noCurrentLabel)
 {
     protected override void DrawContent(UIBranch area, IReadOnlyList<T> view)
     {

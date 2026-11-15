@@ -66,8 +66,6 @@ public class PawnSection_Abilities() : SectionWorker<Pawn>("Abilities", SectionC
             ],
             def => def.LabelCap,
             onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.GetTooltip(pawn)),
-            detailsSlot: (b, _, selected) => b.Text($"Selected: {selected?.LabelCap ?? "None"}",
-                Box().SelfEnd().MarginTop(GenUI.GapSmall)),
             onApply: def =>
             {
                 if (pawn.abilities.GetAbility(def) == null) pawn.abilities.GainAbility(def);

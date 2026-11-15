@@ -3,6 +3,7 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
+using Void.Native;
 using static Void.Styles;
 
 namespace Providence;
@@ -82,23 +83,29 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
     private void DrawOption(UIBranch b, K? category)
     {
         var selected = category != null ? !_disabledOptions.Contains(category) : !_noneDisabled;
-        var previous = selected;
-        b.LabeledWidget(category != null ? _searchProjection(category) : "None", b2 => b2.Checkbox(selected, v =>
+
+        void Set(bool value)
         {
-            selected = v;
-            if (previous == selected) return;
+            if (value == selected) return;
             if (category == null)
             {
-                _noneDisabled = !selected;
+                _noneDisabled = !value;
             }
             else
             {
-                if (selected) _disabledOptions.Remove(category);
+                if (value) _disabledOptions.Remove(category);
                 else _disabledOptions.Add(category);
             }
 
             MarkDirty();
-        }, size: ComponentSize.Small), size: ComponentSize.Small, labelWidth: StandardComponentSize.LabelSpacing_Large);
+        }
+
+        // Clicking the label toggles too. The row handles the click, so the checkbox only shows the state.
+        b.LabeledWidget(category != null ? _searchProjection(category) : "None",
+            b2 => b2.Checkbox(selected, Set, size: ComponentSize.Small), size: ComponentSize.Small,
+            labelWidth: Dimension.Auto(), onClick: () => Set(!selected),
+            // A list row is a flex row, so without this the labeled widget only grows to its content.
+            style: Box().WidthFull());
     }
 
     private void DrawOption(Rect rect, K? category)

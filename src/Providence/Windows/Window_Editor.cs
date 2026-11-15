@@ -107,45 +107,6 @@ internal class Window_Editor : DevWindow, IEditorContext
                 DrawContent(b3, target, current);
             }, style: Column().HeightFull().Flex1());
         }, style: Row().HeightFull());
-
-
-        // b.Div(b2 =>
-        // {
-        //     b2.Div(b3 =>
-        //     {
-        //         // DrawBreadCrumbs(b3, target);
-        //         
-        //         // Should become DrawTabs(b2, target);
-        //         b3.Div(b4 =>
-        //         {
-        //             
-        //             b2.Button("◀", onClick: _ =>
-        //             {
-        //                 var p = _hist.Back();
-        //                 if (p != null) _editable.SetTarget(p);
-        //             }, disabled: !_hist.CanGoBack, variant: ComponentVariant.Ghost, size: ComponentSize.Small, style: Box().Height(30f));
-        //             b2.Button("▶", onClick: _ =>
-        //             {
-        //                 var p = _hist.Forward();
-        //                 if (p != null) _editable.SetTarget(p);
-        //             }, disabled: !_hist.CanGoForward, variant: ComponentVariant.Ghost, size: ComponentSize.Small, style: Box().Height(30f));
-        //             
-        //             b4.Div(draw: r => { ProfilerGui.Fill(r, ProfilerGui.Divider); }, style: Box().Width(1f));
-        //
-        //
-        //             b4.Button("General", variant: ComponentVariant.Ghost, size: ComponentSize.Default);
-        //             b4.Button("Appearance", variant: ComponentVariant.Soft, size: ComponentSize.Default);
-        //             b4.Button("Bio", variant: ComponentVariant.Ghost, size: ComponentSize.Default);
-        //             b4.Button("Equipment", variant: ComponentVariant.Ghost, size: ComponentSize.Default);
-        //             b4.Button("Mods", variant: ComponentVariant.Ghost, size: ComponentSize.Default);
-        //         }, style: Row().PadY(1f).Gap(GenUI.GapTiny), draw: r =>
-        //         {
-        //             ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider);
-        //             ProfilerGui.Fill(r.TopPartPixels(1f), ProfilerGui.Divider);
-        //         });
-        //         DrawSections(b3, target);
-        //     }, style: Column().Flex1());
-        // }, style: Row(GenUI.GapSmall).Flex1().MinHeight(0f));
     }
 
     protected override void DrawFooter(UIBranch b)
@@ -198,18 +159,6 @@ internal class Window_Editor : DevWindow, IEditorContext
     {
         b.Div(b2 =>
         {
-            // b2.Button("◀", onClick: _ =>
-            // {
-            //     var p = _hist.Back();
-            //     if (p != null) _editable.SetTarget(p);
-            // }, disabled: !_hist.CanGoBack, variant: ComponentVariant.Soft, size: ComponentSize.Small);
-            // b2.Button("▶", onClick: _ =>
-            //     {
-            //         var p = _hist.Forward();
-            //         if (p != null) _editable.SetTarget(p);
-            //     }, disabled: !_hist.CanGoForward, variant: ComponentVariant.Soft, size: ComponentSize.Small,
-            //     style: Box().MarginRight(GenUI.GapSmall));
-
             var chain = CrumbInfo.Ancestry(t).Reverse().Append(t);
             foreach (var (idx, e) in chain.Index())
             {

@@ -31,9 +31,11 @@ public class Window_Grid<T>(
     Action<T>? onApply = null,
     Action? onRevert = null,
     bool closeOnApply = true,
-    int cellSize = 67)
+    int cellSize = 67,
+    Func<T, string>? rowLabel = null,
+    Func<string>? noCurrentLabel = null)
     : Window_Picker<T>(rows, owner, title, filters, searchText, current, detailsSlot, onRowHover, onPreview, onApply,
-        onRevert, closeOnApply)
+        onRevert, closeOnApply, rowLabel, noCurrentLabel)
 {
     private const int MinCellSize = 32;
     private const int MaxCellSize = 128;

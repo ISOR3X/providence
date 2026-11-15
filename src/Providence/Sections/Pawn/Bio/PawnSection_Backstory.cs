@@ -57,20 +57,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
             GetFilters(),
             def => def.TitleCapFor(pawn.gender),
             () => slot == BackstorySlot.Adulthood ? pawn.story.Adulthood : pawn.story.Childhood,
-            (b, current, selected) =>
-            {
-                var currentTitle = current?.TitleCapFor(pawn.gender) ?? "None";
-                var newTitle = selected != null
-                    ? selected.TitleCapFor(pawn.gender)
-                    : "None".Colorize(ColoredText.SubtleGrayColor);
-
-                b.Div(slotBuilder =>
-                {
-                    slotBuilder.Text($"Current: {currentTitle}".Colorize(ColoredText.SubtleGrayColor));
-                    slotBuilder.Text($"New: {newTitle}");
-                }, style: Box().Block().SelfEnd().Width(200f).MarginTop(GenUI.GapSmall));
-            },
-            (rect, def) => TooltipHandler.TipRegion(rect, DescribeBackstory(def, pawn)),
+            onRowHover: (rect, def) => TooltipHandler.TipRegion(rect, DescribeBackstory(def, pawn)),
             onApply: def => SetBackstory(pawn, slot, def)));
     }
 

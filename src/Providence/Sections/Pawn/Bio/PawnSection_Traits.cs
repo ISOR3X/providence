@@ -105,7 +105,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
             ctx.Window,
             "Add trait",
             [
-                new RowFilter_Property<TraitRecord>("Source", r => r.Def.modContentPack?.Name),
+                new RowFilter_ContentSource<TraitRecord>(r => r.Def.modContentPack),
                 new RowFilter_Property<TraitRecord>("Disables work",
                     r => CharacterCardUtility.WorkTagsFrom(r.Def.disabledWorkTags)
                         .Select(t => t.LabelTranslated().CapitalizeFirst())),
@@ -114,8 +114,6 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
             ],
             searchText: r => r.Degree.LabelCap,
             onRowHover: (rect, r) => TooltipHandler.TipRegion(rect, r.ToTrait().TipString(pawn)),
-            detailsSlot: (b, _, selected) => b.Text(
-                $"Selected: {selected?.Degree.LabelCap ?? "None"}", Box().SelfEnd().MarginTop(GenUI.GapSmall)),
             onApply: r =>
             {
                 if (pawn.story.traits.HasTrait(r.Def, r.Degree.degree)) return;

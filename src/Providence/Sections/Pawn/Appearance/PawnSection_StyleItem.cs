@@ -43,6 +43,15 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
 
     protected virtual bool PortraitShowsClothes => false;
 
+    /// <summary>
+    ///     Why the pawn cannot have this at all, if so. The section then says so in place of the table, which is better
+    ///     than a section that is there for some pawns and not for others.
+    /// </summary>
+    protected virtual string? UnavailableReason(Pawn pawn)
+    {
+        return null;
+    }
+
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { story: not null, style: not null } p && p.kindDef.RaceProps.Humanlike;
@@ -51,6 +60,15 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var items = _items ??= AllItems();
+
+        if (UnavailableReason(t) is { } reason)
+        {
+            b.Div(b2 =>
+            {
+                b2.Text(reason, Box().TextColor(ColoredText.SubtleGrayColor));
+            }, style: Column().WidthFull().HeightFull().ItemsCenter().JustifyCenter());
+            return;
+        }
 
         b.Div(b2 =>
         {
@@ -96,20 +114,12 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
             ],
             searchText: d => d.LabelCap,
             current: () => original,
-            detailsSlot: (b, current, selected) =>
+            detailsSlot: (b, _, _) => b.Div(b2 =>
             {
-                b.Div(b2 =>
-                {
-                    foreach (var rot in (Rot4[])[Rot4.South, Rot4.East, Rot4.North])
-                        b2.PawnPortrait(pawn, rot, PortraitOffset, PortraitZoom, false, PortraitShowsClothes,
-                            Box().Height(128f), id: "portrait" + rot.AsInt);
-                }, style: Row().JustifyAround().WidthFull().MarginTop(GenUI.GapSmall));
-                b.Div(labels =>
-                {
-                    labels.Text($"Current: {current?.LabelCap ?? "None"}".Colorize(ColoredText.SubtleGrayColor));
-                    labels.Text($"New: {selected?.LabelCap ?? "None".Colorize(ColoredText.SubtleGrayColor)}");
-                }, style: Column().SelfEnd().Width(200f).MarginTop(GenUI.GapSmall));
-            },
+                foreach (var rot in (Rot4[])[Rot4.South, Rot4.East, Rot4.North])
+                    b2.PawnPortrait(pawn, rot, PortraitOffset, PortraitZoom, false, PortraitShowsClothes,
+                        Box().Height(128f), id: "portrait" + rot.AsInt);
+            }, style: Row().JustifyAround().WidthFull().MarginTop(GenUI.GapSmall)),
             onRowHover: (r, d) => TooltipHandler.TipRegion(r, d.LabelCap),
             onPreview: d => Set(d, pawn),
             onRevert: () => Set(original, pawn)));
@@ -187,9 +197,13 @@ public class PawnSection_Beard() : PawnSection_StyleItem<BeardDef>("Beard")
 {
     public override int Order => 60;
 
-    public override bool ShowFor(object obj)
+    protected override string? UnavailableReason(Pawn pawn)
     {
-        return base.ShowFor(obj) && ((Pawn)obj).style.CanWantBeard;
+        if (pawn.style.CanWantBeard) return null;
+        var name = pawn.LabelShortCap;
+        return pawn.DevelopmentalStage.Adult()
+            ? $"{name} cannot grow a beard."
+            : $"{name} is too young to have a beard.";
     }
 
     protected override List<BeardDef> AllItems()

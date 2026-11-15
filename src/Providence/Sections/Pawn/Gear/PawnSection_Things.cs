@@ -37,7 +37,7 @@ public abstract class PawnSection_Things(string label, string addLabel)
             else
                 b2.Table(things, GetColumns(ctx), RowHeight, RowsVisible, thing => thing.ThingID,
                     onRowHover: (r, thing) => TooltipHandler.TipRegion(r, thing.GetTooltip()));
-
+            
             b2.Button(addLabel, variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenAdd(t, ctx), style: Box().SelfStart());
         }, style: Column(GenUI.GapTiny));

@@ -46,6 +46,10 @@ public static partial class Components
     // (Not set, but tried: ItemsCenter() and SelfStretch().)
     private static readonly Style SortableHeaderStyle = Box().Flex().Padding(0f).Grow().MinWidth(0f);
 
+    // A header that does not sort is a disabled button, which would grey its label out: it is not disabled content.
+    private static readonly Style PlainHeaderStyle =
+        Box().Flex().Padding(0f).Grow().MinWidth(0f).TextColor(UnityEngine.Color.white);
+
     // Cell style per width and column style, made on first use. Keyed on what the style is made of and not on the
     // column, so columns can be built again every frame (to capture what is on screen) without leaving a style
     // behind each time. That makes a column's own `Style` part of the key by reference: keep it a stable instance.
@@ -349,7 +353,7 @@ public static partial class Components
             if (header.Sorted != TableSortDirection.None)
                 icon = header.Sorted == TableSortDirection.Descending ? " ▼" : " ▲";
             cell.Button(header.Label + icon, onClick: _ => header.ToggleSorting(), variant: ComponentVariant.Ghost,
-                disabled: !header.Sortable, style: SortableHeaderStyle);
+                disabled: !header.Sortable, style: header.Sortable ? SortableHeaderStyle : PlainHeaderStyle);
         }
     }
 

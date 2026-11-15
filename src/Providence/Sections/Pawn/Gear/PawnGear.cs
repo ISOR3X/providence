@@ -15,12 +15,6 @@ namespace Providence;
 /// </summary>
 internal static class PawnGear
 {
-    public static void DrawAddButton(UIBranch b, string label, Action onClick)
-    {
-        b.Button(label, variant: ComponentVariant.Soft, size: ComponentSize.Small, onClick: _ => onClick(),
-            style: Box().SelfStart().MarginTop(GenUI.GapTiny));
-    }
-
     public static void OpenApparel(Pawn pawn, IEditorContext ctx)
     {
         Open(ctx, "Add apparel",
@@ -93,9 +87,6 @@ internal static class PawnGear
             title,
             filters,
             CrumbInfo.Label,
-            detailsSlot: (b, _, selected) => b.Text(
-                $"Selected: {(selected != null ? CrumbInfo.Label(selected) : "None")}",
-                Box().SelfEnd().MarginTop(GenUI.GapSmall)),
             onRowHover: (r, def) => UIUtility.DefIconPreview(r, def, StuffColor(def), 0.6f),
             onApply: give,
             closeOnApply: true));

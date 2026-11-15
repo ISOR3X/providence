@@ -22,7 +22,7 @@ public static class ComponentColorSwatch
         return b.Div(draw: r =>
         {
             Widgets.DrawLightHighlight(r);
-            ProfilerGui.Fill(r.ContractedBy(2f), color);
+            ProfilerGui.Fill(r.ContractedBy(GenUI.GapTiny), color);
             if (onHover != null && Mouse.IsOver(r)) onHover(r);
         }, style: style == null ? SwatchStyle : style.Merge(SwatchStyle), id: key);
     }

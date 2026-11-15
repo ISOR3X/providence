@@ -27,7 +27,7 @@ public class PawnSection_FavColor() : SectionWorker<Pawn>("Favorite color", Sect
         b.LabeledWidget("Favorite color", b2 =>
         {
             b2.Button("Change...", onClick: _ => OpenGrid(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
-            b2.ColorSwatch(color.color);
+            b2.ColorSwatch(color.color, style: Box().Height(StandardComponentSize.ButtonHeight_Default).Width(StandardComponentSize.ButtonHeight_Default));
         }, labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 
@@ -47,12 +47,6 @@ public class PawnSection_FavColor() : SectionWorker<Pawn>("Favorite color", Sect
             ],
             searchText: CrumbInfo.Label,
             current: () => pawn.story.favoriteColor,
-            detailsSlot: (b, current, selected) => b.Div(labels =>
-            {
-                labels.Text($"Current: {(current != null ? CrumbInfo.Label(current) : "None")}"
-                    .Colorize(ColoredText.SubtleGrayColor));
-                labels.Text($"New: {(selected != null ? CrumbInfo.Label(selected) : "None")}");
-            }, style: Column().SelfEnd().Width(200f).MarginTop(GenUI.GapSmall)),
             onRowHover: (r, c) => TooltipHandler.TipRegion(r, CrumbInfo.Label(c)),
             onApply: c => pawn.story.favoriteColor = c,
             cellSize: 48));

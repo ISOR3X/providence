@@ -50,7 +50,7 @@ public static partial class Components
         public UINode Button(string? label = null, Texture? icon = null,
             Color? iconColor = null, Action<Rect>? onClick = null, Action<Rect>? onHover = null,
             bool block = false, bool disabled = false, ComponentSize size = ComponentSize.Default,
-            ComponentVariant variant = ComponentVariant.Solid,
+            ComponentVariant variant = ComponentVariant.Soft,
             ComponentColor color = ComponentColor.Primary,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)

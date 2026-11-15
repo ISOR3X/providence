@@ -104,13 +104,9 @@ public class PawnSection_Xenotype() : SectionWorker<Pawn>("Xenotype", SectionCat
             [new RowFilter_DefContentSource<XenotypeDef>()],
             def => def.LabelCap,
             () => pawn.genes.Xenotype,
-            (b, current, selected) => b.Div(labels =>
-            {
-                labels.Text($"Current: {current?.LabelCap ?? pawn.genes.XenotypeLabelCap}"
-                    .Colorize(ColoredText.SubtleGrayColor));
-                labels.Text($"New: {selected?.LabelCap ?? "None".Colorize(ColoredText.SubtleGrayColor)}");
-            }, style: Column().SelfEnd().Width(200f).MarginTop(GenUI.GapSmall)),
-            (r, def) => TooltipHandler.TipRegion(r, def.description),
-            onApply: def => pawn.genes.SetXenotype(def)));
+            onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.description),
+            onApply: def => pawn.genes.SetXenotype(def),
+            // A custom xenotype has no def, but it does have a name.
+            noCurrentLabel: () => pawn.genes.XenotypeLabelCap));
     }
 }

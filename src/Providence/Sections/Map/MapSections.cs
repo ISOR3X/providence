@@ -135,8 +135,6 @@ public class MapSection_Incidents() : SectionWorker<Map>("Incidents", SectionCat
                 new RowFilter_Property<IncidentDef>("Category", def => def.category?.LabelCap.ToString())
             ],
             CrumbInfo.Label,
-            detailsSlot: (b, _, selected) => b.Text($"Selected: {(selected != null ? CrumbInfo.Label(selected) : "None")}",
-                Box().SelfEnd().MarginTop(GenUI.GapSmall)),
             onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.description),
             onApply: def => Fire(def, map)));
     }

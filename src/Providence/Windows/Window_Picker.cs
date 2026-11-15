@@ -1,6 +1,7 @@
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.ProfilerUI;
 using Verse.Sound;
 using Void;
 using Void.Components;
@@ -31,9 +32,15 @@ namespace Providence;
 ///     <paramref name="detailsSlot" />.
 /// </param>
 /// <param name="detailsSlot">
-///     Shown in the strip across the bottom, above the buttons. Gets the current row and the selected row, if there
-///     are any.
+///     Shown in the strip across the bottom, under the labels and above the buttons: for extra widgets or a preview.
+///     Gets the current row and the selected row, if there are any.
 /// </param>
+/// <param name="rowLabel">
+///     Names a row in the "Selected: …" and "Current: …" labels above the details. Defaults to
+///     <paramref name="searchText" />. "Current" is only shown when there is a <paramref name="current" />, as
+///     for a picker that replaces something rather than adds.
+/// </param>
+/// <param name="noCurrentLabel">What "Current" says when <paramref name="current" /> returns nothing; "None" by default.</param>
 /// <param name="onRowHover">Called every frame the mouse is over a row, for tooltips.</param>
 /// <param name="onPreview">Called with a row when it is clicked, to show its effect before Apply.</param>
 /// <param name="onApply">Called with the selected row when Apply is clicked, which needs a selection.</param>
@@ -53,10 +60,15 @@ public abstract class Window_Picker<T>(
     Action<T>? onPreview = null,
     Action<T>? onApply = null,
     Action? onRevert = null,
-    bool closeOnApply = true) : OwnedWindow(owner)
+    bool closeOnApply = true,
+    Func<T, string>? rowLabel = null,
+    Func<string>? noCurrentLabel = null) : OwnedWindow(owner)
 {
     private const float FiltersWidth = 180f;
+    private const float MinFiltersWidth = 120f;
+    private const float MaxFiltersWidth = 360f;
     private const float SearchWidth = 200f;
+    protected override Style? ContentStyle => Box().Padding(0f);
 
     private readonly IReadOnlyList<RowFilter<T>> _filters = filters ?? [];
     private bool _applied;
@@ -88,16 +100,69 @@ public abstract class Window_Picker<T>(
         if (!_applied) onRevert?.Invoke();
     }
 
+    private static bool _sidebarOpen = true;
+
+    /// <summary>The filter panel's width, dragged with the splitter on its right.</summary>
+    private float _filtersWidth = FiltersWidth;
+
+    // Keyed on whole pixels: every width dragged through registers a style, and styles are never freed.
+    private static readonly StyleCache<int> FilterStyles = new(width =>
+        Column(GenUI.GapTiny).Width(width).FlexNone().OverflowYAuto().Padding(GenUI.GapTiny));
+
     /// <summary>Draws the rows that pass the filters and the search into <paramref name="area" />.</summary>
     protected abstract void DrawContent(UIBranch area, IReadOnlyList<T> view);
 
     private void DrawFilters(UIBranch b)
     {
-        if (_filters.Count > 0)
-            b.Div(panel =>
-            {
-                foreach (var filter in _filters) filter.DrawFilter(panel);
-            }, style: Column(GenUI.GapTiny).Width(FiltersWidth).FlexNone().OverflowYAuto());
+        if (_filters.Count == 0) return;
+
+        b.Div(panel =>
+        {
+            foreach (var filter in _filters) filter.DrawFilter(panel);
+        }, style: FilterStyles.Get(Mathf.RoundToInt(_filtersWidth)));
+
+        b.Splitter(_filtersWidth, w => _filtersWidth = w, MinFiltersWidth, MaxFiltersWidth);
+    }
+
+    protected override void DrawFooter(UIBranch b)
+    {
+        b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open,
+            _sidebarOpen ? "Hide the filters" : "Show the filters");
+    }
+
+    /// <summary>
+    ///     "Selected: …", and above it "Current: …" for a picker that replaces something. A row is named by
+    ///     <c>rowLabel</c>, or else by its search text; with neither there are no labels.
+    /// </summary>
+    private void DrawLabels(UIBranch b)
+    {
+        var label = rowLabel ?? searchText;
+        if (label == null) return;
+
+        string? currentText = null;
+        if (current != null)
+        {
+            var value = current();
+            currentText = value != null ? label(value) : noCurrentLabel?.Invoke() ?? "None";
+        }
+
+        var selectedText = _hasSelection ? label(_selected!) : null;
+
+        // Takes the room the buttons leave; a name that is still too long is cut off, and shown whole in a tooltip.
+        b.Div(b2 =>
+        {
+            if (currentText != null)
+                b2.Text($"{"Current:".Colorize(ColoredText.SubtleGrayColor)} {currentText}",
+                    Box().NoWrap());
+
+            b2.Text($"{"Selected:".Colorize(ColoredText.SubtleGrayColor)} {selectedText ?? "None"}",
+                Box().NoWrap());
+        }, draw: r =>
+        {
+            var tip = selectedText ?? "";
+            if (currentText != null) tip = $"Current: {currentText}\nSelected: {selectedText ?? "None"}";
+            if (tip.Length > 0) TooltipHandler.TipRegion(r, tip);
+        }, style: Column().Flex1().MinWidth(0f));
     }
 
     public override void DoWindowContents(UIBranch b)
@@ -106,36 +171,42 @@ public abstract class Window_Picker<T>(
 
         b.Div(b2 =>
         {
-            DrawFilters(b2);
-            b2.Div(b3 =>
-            {
-                DrawContent(b3, _view);
-                DrawToolbarRow(b3);
-            }, style: Column(GenUI.GapTiny).WidthFull());
-        }, style: Row(GenUI.GapSmall).MinHeight(0f).Flex1());
+            if (_sidebarOpen) DrawFilters(b2);
 
-        b.Div(b2 =>
-        {
             b2.Div(b3 =>
             {
-                if (detailsSlot != null)
-                    b3.Div(
-                        details => detailsSlot(details, current != null ? current() : default,
-                            _hasSelection ? _selected : default), style: Column());
+                b3.Div(b4 =>
+                {
+                    DrawContent(b4, _view);
+                    DrawToolbarRow(b4);
+                }, style: Column(GenUI.GapTiny).WidthFull().Flex1().MinHeight(0).Padding(GenUI.GapTiny));
+                
+                b3.Div(draw: r => { ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider); },
+                    style: Box().Height(1f));
 
                 b3.Div(b4 =>
                 {
-                    b3.Button("Cancel", size: ComponentSize.Large, onClick: _ => Close());
-                    b3.Button("Apply", size: ComponentSize.Large, disabled: !_hasSelection, onClick: _ =>
+                    if (detailsSlot != null)
+                        b4.Div(
+                            details => detailsSlot(details, current != null ? current() : default,
+                                _hasSelection ? _selected : default), style: Column());
+
+                    b4.Div(b5 =>
                     {
-                        if (!_hasSelection) return;
-                        _applied = true;
-                        onApply?.Invoke(_selected!);
-                        if (closeOnApply) Close();
-                    }, style: Box().Width(200f));
-                }, style: Row().JustifyBetween().WidthFull());
-            }, style: Column().WidthFull());
-        }, style: Column(GenUI.GapTiny));
+                        DrawLabels(b5);
+                        
+                        b5.Button("Cancel", size: ComponentSize.Large, onClick: _ => Close(), style: Box().PadX(GenUI.Gap));
+                        b5.Button("Apply", size: ComponentSize.Large, disabled: !_hasSelection, onClick: _ =>
+                        {
+                            if (!_hasSelection) return;
+                            _applied = true;
+                            onApply?.Invoke(_selected!);
+                            if (closeOnApply) Close();
+                        }, style: Box());
+                    }, style: Row(GenUI.GapTiny).ItemsCenter().WidthFull());
+                },style: Column(GenUI.GapTiny).WidthFull().Padding(GenUI.GapTiny));
+            }, style: Column().HeightFull().Flex1());
+        }, style: Row().HeightFull());
     }
 
     private void DrawToolbarRow(UIBranch root)
