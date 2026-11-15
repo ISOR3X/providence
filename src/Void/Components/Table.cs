@@ -23,7 +23,7 @@ public static partial class Components
     // Base of every cell: a flex row, so a bare Text is centred vertically and a Button or Icon keeps its size.
     // Cells touch (rows have no gap, so row painting is continuous), hence the padding on the right.
     private static readonly Style TableCellBaseStyle =
-        Box().Flex().ItemsCenter().Gap(GenUI.GapSmall).PadRight(GenUI.GapSmall);
+        Box().Flex().ItemsCenter().Gap(GenUI.GapSmall).PadLeft(GenUI.GapTiny).PadRight(GenUI.GapSmall);
 
     private static readonly Style TableRootStyle = Column().WidthFull().Shrink(0f);
 
@@ -44,28 +44,60 @@ public static partial class Components
 
     // Fills the header cell; the arrow is drawn over it, so it does not move the label.
     // (Not set, but tried: ItemsCenter() and SelfStretch().)
-    private static readonly Style SortableHeaderStyle = Box().Flex().Padding(0f).Grow().MinWidth(0f);
+    // The horizontal padding keeps a start-aligned label off the edge of the button's hover highlight.
+    private static readonly Style SortableHeaderStyle =
+        Box().Flex().Padding(0f).PadX(GenUI.GapTiny).Grow().MinWidth(0f);
 
     // A header that does not sort is a disabled button, which would grey its label out: it is not disabled content.
     private static readonly Style PlainHeaderStyle =
-        Box().Flex().Padding(0f).Grow().MinWidth(0f).TextColor(UnityEngine.Color.white);
+        Box().Flex().Padding(0f).PadX(GenUI.GapTiny).Grow().MinWidth(0f).TextColor(UnityEngine.Color.white);
 
     // Cell style per width and column style, made on first use. Keyed on what the style is made of and not on the
     // column, so columns can be built again every frame (to capture what is on screen) without leaving a style
     // behind each time. That makes a column's own `Style` part of the key by reference: keep it a stable instance.
-    private static readonly StyleCache<(float px, float grow, Style? style)> TableCellStyles = new(k =>
-    {
-        var sized = Box().Width(k.grow > 0f ? 0f : k.px).MinWidth(0f).Grow(k.grow)
-            .Shrink(k.grow > 0f ? 1f : 0f).Merge(TableCellBaseStyle);
+    private static readonly StyleCache<(float px, float grow, Style? style, TableCellAlign? align)> TableCellStyles =
+        new(k =>
+        {
+            var sized = Box().Width(k.grow > 0f ? 0f : k.px).MinWidth(0f).Grow(k.grow)
+                .Shrink(k.grow > 0f ? 1f : 0f).Merge(TableCellBaseStyle);
 
-        return k.style?.Merge(sized) ?? sized;
-    });
+            var style = k.style?.Merge(sized) ?? sized;
+            // An explicit alignment wins over the column's own style.
+            return k.align is { } align ? Justify(align).Merge(style) : style;
+        });
 
     private static readonly List<string> TableCellIds = [];
 
+    private static Style Justify(TableCellAlign align)
+    {
+        return align switch
+        {
+            TableCellAlign.Center => Box().JustifyCenter(),
+            TableCellAlign.End => Box().JustifyEnd(),
+            _ => Box().JustifyStart()
+        };
+    }
+
+    // Header buttons centre their label by default; this moves it to match the column's alignment.
+    private static readonly StyleCache<(bool sortable, TableCellAlign? align)> TableHeaderButtonStyles = new(k =>
+    {
+        var style = k.sortable ? SortableHeaderStyle : PlainHeaderStyle;
+        return k.align is { } align ? Justify(align).Merge(style) : style;
+    });
+
+    // A header cell has no left padding of its own: its button pads the label inside the hover highlight, so the label
+    // lines up with the text of the rows below. The right padding is the cell's, as in the rows.
+    private static readonly StyleCache<ValueTuple<Style>> TableHeaderCellStyles =
+        new(k => Box().PadLeft(0f).PadRight(GenUI.GapSmall).Merge(k.Item1));
+
     private static Style GetTableCellStyle<TRow>(TableColumn<TRow> column)
     {
-        return TableCellStyles.Get((column.Width.Px, column.Width.Grow, column.Style));
+        return TableCellStyles.Get((column.Width.Px, column.Width.Grow, column.Style, column.Align));
+    }
+
+    private static Style GetTableHeaderCellStyle<TRow>(TableColumn<TRow> column)
+    {
+        return TableHeaderCellStyles.Get(ValueTuple.Create(GetTableCellStyle(column)));
     }
 
     // Cells are keyed by column under their row, so a cell keeps its node (and any state) while its row scrolls.
@@ -156,9 +188,9 @@ public static partial class Components
                         {
                             var column = columns[c];
                             var info = new TableHeader(column.Header, c, sorting,
-                                column.Sort != null ? onSortingChange : null);
+                                column.Sort != null ? onSortingChange : null, column.Align);
                             header.Div(cell => column.DrawHeader(cell, info),
-                                style: GetTableCellStyle(column), id: TableCellId(c));
+                                style: GetTableHeaderCellStyle(column), id: TableCellId(c));
                         }
                     }, r => Widgets.DrawLineHorizontal(r.x, r.yMax, r.width, PawnTable.BorderColor),
                     style: TableHeaderStyles.Get(scrolls));
@@ -168,8 +200,14 @@ public static partial class Components
                         for (var c = 0; c < columns.Count; c++)
                         {
                             var column = columns[c];
-                            row.Div(cell => column.Cell(cell, item), style: GetTableCellStyle(column),
-                                id: TableCellId(c));
+                            row.Div(cell => column.Cell(cell, item),
+                                column.OnCellHover is { } hover
+                                    ? r =>
+                                    {
+                                        if (Mouse.IsOver(r)) hover(r, item);
+                                    }
+                                    : null,
+                                style: GetTableCellStyle(column), id: TableCellId(c));
                         }
                     }, rowHeight, visibleRows, rowKey, overscan,
                     (item, index) => r => DrawTableRow(r, index, item, highlightRow, onRowClick, onRowHover),
@@ -223,6 +261,16 @@ public static partial class Components
     }
 
     /// <summary>
+    ///     Where a column's content sits in its cell, and its header label above it.
+    /// </summary>
+    public enum TableCellAlign
+    {
+        Start,
+        Center,
+        End
+    }
+
+    /// <summary>
     ///     A table column. Build columns once and keep them (a static field, say): the styles are made on first use
     ///     and reused every frame.
     /// </summary>
@@ -241,6 +289,18 @@ public static partial class Components
         public Style? Style { get; init; }
 
         /// <summary>
+        ///     Aligns the cell's content and the header label along the row. Unset leaves cells at the start and
+        ///     headers as the header button draws them (centred).
+        /// </summary>
+        public TableCellAlign? Align { get; init; }
+
+        /// <summary>
+        ///     Called every frame the mouse is over this column's cell in a row, for tooltips. Runs in addition to the
+        ///     table's <c>onRowHover</c>.
+        /// </summary>
+        public Action<Rect, TRow>? OnCellHover { get; init; }
+
+        /// <summary>
         ///     How to order rows by this column. With it, and a table given <c>onSortingChange</c>, the header
         ///     sorts. The table only shows and reports the sorting: order the rows with
         ///     <see cref="TableSorting.Apply{TRow}" />.
@@ -256,12 +316,13 @@ public static partial class Components
         ///     A column of plain text on one line, sorted by that text.
         /// </summary>
         public static TableColumn<TRow> Text(string header, Func<TRow, string> getText,
-            TableColumnWidth? width = null, Color? color = null,
+            TableColumnWidth? width = null, Color? color = null, TableCellAlign? align = null,
             StringComparison comparison = StringComparison.OrdinalIgnoreCase)
         {
             var style = color == null ? TextCellStyle : Box().TextColor(color).Merge(TextCellStyle);
             return new TableColumn<TRow>(header, (cell, row) => cell.Text(getText(row), style))
             {
+                Align = align ?? TableCellAlign.Start,
                 Width = width ?? TableColumnWidth.Fill(),
                 Sort = ByText(getText, comparison)
             };
@@ -319,8 +380,11 @@ public static partial class Components
         string label,
         int column,
         TableSorting? sorting,
-        Action<TableSorting?>? onSortingChange)
+        Action<TableSorting?>? onSortingChange,
+        TableCellAlign? align = null)
     {
+        public TableCellAlign? Align => align;
+
         public string Label => label;
 
         /// <summary>
@@ -353,7 +417,7 @@ public static partial class Components
             if (header.Sorted != TableSortDirection.None)
                 icon = header.Sorted == TableSortDirection.Descending ? " ▼" : " ▲";
             cell.Button(header.Label + icon, onClick: _ => header.ToggleSorting(), variant: ComponentVariant.Ghost,
-                disabled: !header.Sortable, style: header.Sortable ? SortableHeaderStyle : PlainHeaderStyle);
+                disabled: !header.Sortable, style: TableHeaderButtonStyles.Get((header.Sortable, header.Align)));
         }
     }
 

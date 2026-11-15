@@ -70,13 +70,14 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
                     cameraOffset: p.RaceProps.Humanlike ? new Vector3(0f, 0f, 0.35f) : default,
                     zoom: p.RaceProps.Humanlike ? 2f : 1f, renderHeadgear: false,
                     style: Box().Size(RowHeight - 2f, RowHeight - 2f)))
-                { Width = TableColumnWidth.Fixed(36f) },
+                { Width = TableColumnWidth.Fixed(36f), Align = TableCellAlign.Center },
             TableColumn<Pawn>.Text("Name", p => p.LabelShortCap, TableColumnWidth.Fill(3f)),
             TableColumn<Pawn>.Text("Kind", p => p.kindDef?.LabelCap ?? "", TableColumnWidth.Fill(2f),
                 ColoredText.SubtleGrayColor),
             new("Age", (cell, p) => cell.Text(p.ageTracker?.AgeBiologicalYears.ToString() ?? ""))
             {
                 Width = TableColumnWidth.Fixed(60f),
+                Align = TableCellAlign.Center,
                 Sort = TableColumn<Pawn>.By(p => p.ageTracker?.AgeBiologicalYears ?? 0)
             }
         ];
@@ -92,9 +93,14 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
                     color = faction.AllegianceColor;
                 }
                 cell.Icon(icon, color);
-            }));
-            // columns.Add(TableColumn<Pawn>.Text("Faction", p => p.Faction != null ? CrumbInfo.Label(p.Faction) : "",
-            //     TableColumnWidth.Fill(2f), ColoredText.SubtleGrayColor));
+            })
+            {
+                Align = TableCellAlign.Center,
+                OnCellHover = (r, p) =>
+                {
+                    if (p.Faction is { } faction) TooltipHandler.TipRegion(r, faction.Name);
+                }
+            });
 
         columns.Add(TableColumn<Pawn>.Text("Where", Location, TableColumnWidth.Fixed(80f),
             ColoredText.SubtleGrayColor));
