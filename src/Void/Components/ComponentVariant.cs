@@ -62,8 +62,8 @@ public static class ComponentVariantExtension
     /// </summary>
     public static Color TextColor(this ComponentVariant variant, ComponentColor color, bool disabled)
     {
-        if (variant != ComponentVariant.Soft) return color.Text();
         if (disabled) return ProfilerGui.TextFaint;
+        if (variant != ComponentVariant.Soft) return color.Text();
         return color == ComponentColor.Primary ? ProfilerGui.TextDim : color.Text();
     }
 }
