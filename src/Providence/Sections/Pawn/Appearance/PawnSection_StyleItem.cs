@@ -165,6 +165,8 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
 
 public class PawnSection_Hair() : PawnSection_StyleItem<HairDef>("Hair")
 {
+    public override int Order => 50;
+
     protected override List<HairDef> AllItems()
     {
         return DefDatabase<HairDef>.AllDefsListForReading;
@@ -183,6 +185,8 @@ public class PawnSection_Hair() : PawnSection_StyleItem<HairDef>("Hair")
 
 public class PawnSection_Beard() : PawnSection_StyleItem<BeardDef>("Beard")
 {
+    public override int Order => 60;
+
     public override bool ShowFor(object obj)
     {
         return base.ShowFor(obj) && ((Pawn)obj).style.CanWantBeard;

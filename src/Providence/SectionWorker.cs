@@ -3,7 +3,7 @@ using Void;
 
 namespace Providence;
 
-public abstract class SectionWorker(string label, SectionCategory cat)
+public abstract class SectionWorker(string label, SectionCategory? cat = null)
 {
     private static List<SectionWorker>? _all;
 
@@ -21,7 +21,14 @@ public abstract class SectionWorker(string label, SectionCategory cat)
     ];
 
     public string Label { get; } = label;
-    public SectionCategory Category { get; } = cat;
+    /// <summary>The tab the section is in; <see cref="SectionCategory.General" /> unless it says otherwise.</summary>
+    public SectionCategory Category { get; } = cat ?? SectionCategory.General;
+
+    /// <summary>
+    ///     Where the section comes in its tab when it is not placed by a layout, lowest first; sections with the same order
+    ///     go by label. The convention is steps of 10, so one can be slipped in between.
+    /// </summary>
+    public virtual int Order => 0;
 
     public static IEnumerable<SectionWorker> For(object obj)
     {
@@ -30,14 +37,19 @@ public abstract class SectionWorker(string label, SectionCategory cat)
 
     public static IEnumerable<IGrouping<SectionCategory, SectionWorker>> ForCategorised(object obj)
     {
-        return For(obj).GroupBy(s => s.Category).OrderBy(g => g.Key.Priority);
+        return For(obj)
+            .OrderBy(s => s.Order)
+            .ThenBy(s => s.Label, StringComparer.CurrentCultureIgnoreCase)
+            .GroupBy(s => s.Category)
+            .OrderBy(g => g.Key.Priority);
     }
 
     public abstract bool ShowFor(object obj);
     public abstract void DrawSectionContents(UIBranch b, object obj, IEditorContext ctx);
 }
 
-public abstract class SectionWorker<T>(string label, SectionCategory cat) : SectionWorker(label, cat) where T : class
+public abstract class SectionWorker<T>(string label, SectionCategory? cat = null) : SectionWorker(label, cat)
+    where T : class
 {
     public override bool ShowFor(object obj)
     {

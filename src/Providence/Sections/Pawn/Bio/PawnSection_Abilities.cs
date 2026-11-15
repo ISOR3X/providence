@@ -13,6 +13,8 @@ using static Void.Styles;
 /// </summary>
 public class PawnSection_Abilities() : SectionWorker<Pawn>("Abilities", SectionCategory.General)
 {
+    public override int Order => 100;
+
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { abilities: not null };

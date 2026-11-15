@@ -15,6 +15,8 @@ using static Void.Styles;
 /// </summary>
 public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategory.General)
 {
+    public override int Order => 80;
+
 
     public override bool ShowFor(object obj)
     {

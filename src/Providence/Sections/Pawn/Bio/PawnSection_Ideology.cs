@@ -10,6 +10,8 @@ using static Void.Styles;
 
 public class PawnSection_Ideology() : SectionWorker<Pawn>("Ideoligion", SectionCategory.General)
 {
+    public override int Order => 110;
+
     public override bool ShowFor(object obj)
     {
         return ModsConfig.IdeologyActive && obj is Pawn { ideo: not null };
@@ -51,6 +53,8 @@ public class PawnSection_Ideology() : SectionWorker<Pawn>("Ideoligion", SectionC
 
 public class PawnSection_IdeologyCertainty() : SectionWorker<Pawn>("Certainty", SectionCategory.General)
 {
+    public override int Order => 120;
+
     public override bool ShowFor(object obj)
     {
         return ModsConfig.IdeologyActive && obj is Pawn { ideo.Ideo: not null };
@@ -69,6 +73,8 @@ public class PawnSection_IdeologyCertainty() : SectionWorker<Pawn>("Certainty", 
 
 public class PawnSection_IdeologyRole() : SectionWorker<Pawn>("Role", SectionCategory.General)
 {
+    public override int Order => 130;
+
     public override bool ShowFor(object obj)
     {
         return ModsConfig.IdeologyActive && obj is Pawn { Ideo: not null };

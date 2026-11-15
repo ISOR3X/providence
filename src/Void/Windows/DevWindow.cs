@@ -66,7 +66,7 @@ public abstract class DevWindow : Window
     protected virtual Style? ContentStyle => null;
 
     private static Style DefaultContentStyle =>
-        Column(GenUI.GapSmall).WidthFull().Flex1().MinHeight(0f).Padding(GenUI.GapSmall);
+        Column(GenUI.GapSmall).WidthFull().Flex1().MinHeight(0f).Padding(0f);
 
     /// <summary>Override to give the window a settings sidebar; the title bar then shows a Settings button.</summary>
     protected virtual void DrawSettings(UIBranch b)

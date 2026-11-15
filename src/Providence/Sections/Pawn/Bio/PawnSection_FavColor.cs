@@ -13,6 +13,8 @@ using static Void.Styles;
 /// </summary>
 public class PawnSection_FavColor() : SectionWorker<Pawn>("Favorite color", SectionCategory.General)
 {
+    public override int Order => 160;
+
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { story.favoriteColor: not null } p && ModsConfig.IdeologyActive &&

@@ -2,9 +2,9 @@ namespace Providence;
 
 public sealed record SectionCategory(string Id, string Label, int Priority = 0)
 {
-    public static readonly SectionCategory General = new("General", "General");
-    public static readonly SectionCategory Appearance = new("Appearance", "Appearance", 10);
-    public static readonly SectionCategory Links = new("Links", "Links", 100);
+    public static readonly SectionCategory General = new("general", "General");
+    public static readonly SectionCategory Appearance = new("appearance", "Appearance", 10);
+    public static readonly SectionCategory Links = new("links", "Links", 100);
 
     public bool Equals(SectionCategory? o)
     {

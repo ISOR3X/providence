@@ -9,6 +9,8 @@ using static Void.Styles;
 
 public class PawnSection_EmpireTitle() : SectionWorker<Pawn>("Imperial title", SectionCategory.General)
 {
+    public override int Order => 140;
+
     public override bool ShowFor(object obj)
     {
         return ModsConfig.RoyaltyActive && Faction.OfEmpire != null && obj is Pawn { royalty: not null };
@@ -47,6 +49,8 @@ public class PawnSection_EmpireTitle() : SectionWorker<Pawn>("Imperial title", S
 /// <summary>Honor (favor) with the empire, up to what the next title costs.</summary>
 public class PawnSection_EmpireHonor() : SectionWorker<Pawn>("Honor", SectionCategory.General)
 {
+    public override int Order => 150;
+
     public override bool ShowFor(object obj)
     {
         return ModsConfig.RoyaltyActive && Faction.OfEmpire != null && obj is Pawn { royalty: not null } p &&

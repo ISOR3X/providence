@@ -4,6 +4,7 @@ using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.ProfilerUI;
 using Void;
 using Void.Components;
 using static Void.Styles;
@@ -23,6 +24,9 @@ internal class Window_Editor : DevWindow, IEditorContext
     /// <summary>Static for the same reason: the sidebar stays hidden when the editor is opened again.</summary>
     private static bool _sidebarOpen = true;
 
+    /// <summary>The open tab's category. Static for the same reason; falls back to the first tab if there is no such one.</summary>
+    private static string? _tabId;
+
     public Window_Editor()
     {
         closeOnClickedOutside = true;
@@ -36,6 +40,7 @@ internal class Window_Editor : DevWindow, IEditorContext
         Navigate(target);
     }
 
+    // protected override Style? ContentStyle => Box().Padding(0f);
     public override Vector2 InitialSize => Page.StandardSize;
 
     protected override string Title => "Editor";
@@ -62,13 +67,84 @@ internal class Window_Editor : DevWindow, IEditorContext
     {
         if (!_editable.TryGetTarget(out var target)) return;
 
-        DrawHeader(b, target);
-        DrawBreadCrumbs(b, target);
+        // Each category with something to show is a tab. The one that was open stays so across objects that have it too.
+        var categories = SectionWorker.ForCategorised(target).ToList();
+        var current = categories.FirstOrDefault(g => g.Key.Id == _tabId) ?? categories.FirstOrDefault();
+
         b.Div(b2 =>
         {
             if (_sidebarOpen) DrawSidebar(b2, target);
-            DrawSections(b2, target);
-        }, style: Row(GenUI.GapSmall).Flex1().MinHeight(0f));
+            b2.Div(b3 =>
+            {
+                DrawHeader(b3, target);
+                DrawBreadCrumbs(b3, target);
+
+                b3.Div(b4 =>
+                {
+                    b4.Button("◀", onClick: _ =>
+                        {
+                            var p = _hist.Back();
+                            if (p != null) _editable.SetTarget(p);
+                        }, disabled: !_hist.CanGoBack, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
+                        style: Box().Height(30f));
+                    b4.Button("▶", onClick: _ =>
+                        {
+                            var p = _hist.Forward();
+                            if (p != null) _editable.SetTarget(p);
+                        }, disabled: !_hist.CanGoForward, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
+                        style: Box().Height(30f));
+
+                    b4.Div(draw: r => { ProfilerGui.Fill(r, ProfilerGui.Divider); }, style: Box().Width(1f));
+
+                    DrawTabs(b4, categories, current);
+                }, style: Row(), draw: r =>
+                {
+                    ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider);
+                    ProfilerGui.Fill(r.TopPartPixels(1f), ProfilerGui.Divider);
+                });
+
+                DrawContent(b3, target, current);
+            }, style: Column().HeightFull().Flex1());
+        }, style: Row().HeightFull());
+
+
+        // b.Div(b2 =>
+        // {
+        //     b2.Div(b3 =>
+        //     {
+        //         // DrawBreadCrumbs(b3, target);
+        //         
+        //         // Should become DrawTabs(b2, target);
+        //         b3.Div(b4 =>
+        //         {
+        //             
+        //             b2.Button("◀", onClick: _ =>
+        //             {
+        //                 var p = _hist.Back();
+        //                 if (p != null) _editable.SetTarget(p);
+        //             }, disabled: !_hist.CanGoBack, variant: ComponentVariant.Ghost, size: ComponentSize.Small, style: Box().Height(30f));
+        //             b2.Button("▶", onClick: _ =>
+        //             {
+        //                 var p = _hist.Forward();
+        //                 if (p != null) _editable.SetTarget(p);
+        //             }, disabled: !_hist.CanGoForward, variant: ComponentVariant.Ghost, size: ComponentSize.Small, style: Box().Height(30f));
+        //             
+        //             b4.Div(draw: r => { ProfilerGui.Fill(r, ProfilerGui.Divider); }, style: Box().Width(1f));
+        //
+        //
+        //             b4.Button("General", variant: ComponentVariant.Ghost, size: ComponentSize.Default);
+        //             b4.Button("Appearance", variant: ComponentVariant.Soft, size: ComponentSize.Default);
+        //             b4.Button("Bio", variant: ComponentVariant.Ghost, size: ComponentSize.Default);
+        //             b4.Button("Equipment", variant: ComponentVariant.Ghost, size: ComponentSize.Default);
+        //             b4.Button("Mods", variant: ComponentVariant.Ghost, size: ComponentSize.Default);
+        //         }, style: Row().PadY(1f).Gap(GenUI.GapTiny), draw: r =>
+        //         {
+        //             ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider);
+        //             ProfilerGui.Fill(r.TopPartPixels(1f), ProfilerGui.Divider);
+        //         });
+        //         DrawSections(b3, target);
+        //     }, style: Column().Flex1());
+        // }, style: Row(GenUI.GapSmall).Flex1().MinHeight(0f));
     }
 
     protected override void DrawFooter(UIBranch b)
@@ -77,23 +153,23 @@ internal class Window_Editor : DevWindow, IEditorContext
             _sidebarOpen ? "Hide the explorer" : "Show the explorer");
     }
 
-    private void DrawSections(UIBranch b, object t)
+    private static void DrawTabs(UIBranch b, List<IGrouping<SectionCategory, SectionWorker>> categories,
+        IGrouping<SectionCategory, SectionWorker>? current)
     {
-        b.Div(b2 =>
-        {
-            foreach (var (i, worker) in SectionWorker.ForCategorised(t).SelectMany(g => g).Index())
-            {
-                // Component state is keyed by call site, and sections that share a base class share their call sites
-                // (the style item tables, the thing tables). Each section gets a node of its own to keep them apart:
-                // two of them in one parent would otherwise share a table's state, even of another row type.
-                var section = worker;
-                b2.Div(b3 =>
-                {
-                    b3.Heading(section.Label, i == 0);
-                    section.DrawSectionContents(b3, t, this);
-                }, style: Column(), id: section.GetType().FullName);
-            }
-        }, style: Column().OverflowYAuto().Flex1().MinHeight(0f));
+        b.Tabs([.. categories.Select(g => g.Key)], current?.Key, c => c.Label, c => _tabId = c.Id,
+            style: Box().PadBottom(1f), draw: r => { ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider); });
+    }
+
+    /// <summary>The open tab, drawn by the object's <see cref="ObjectLayout" />.</summary>
+    private void DrawContent(UIBranch b, object t, IGrouping<SectionCategory, SectionWorker>? tab)
+    {
+        if (tab == null) return;
+
+        var scope = new LayoutScope(t, this, tab.Key, [.. tab]);
+        // A fresh id per tab, so one tab's nodes and state never leak into another's.
+        b.Div(b2 => ObjectLayout.For(t).DrawCategory(b2, scope),
+            style: Column(GenUI.GapSmall).OverflowYAuto().Flex1().MinHeight(0f).Padding(GenUI.GapSmall),
+            id: "tab:" + tab.Key.Id);
     }
 
     private void DrawSidebar(UIBranch b, object t)
@@ -106,31 +182,32 @@ internal class Window_Editor : DevWindow, IEditorContext
         var (icon, color) = CrumbInfo.Icon(t);
 
         b.Div(b2 =>
-        {
-            if (t is Thing thing)
-                b2.Div(draw: r => Widgets.ThingIcon(r, thing),
-                    style: Box().Size(GenUI.SmallIconSize, GenUI.SmallIconSize).SelfCenter().Shrink(0f));
-            else
-                b2.Icon(icon ?? Widgets.PlaceholderIconTex, color, ComponentSize.Large);
-            b2.Text(CrumbInfo.Label(t), Box().Font(GameFont.Medium));
-        }, style: Row(GenUI.GapTiny));
+            {
+                if (t is Thing thing)
+                    b2.Div(draw: r => Widgets.ThingIcon(r, thing),
+                        style: Box().Size(GenUI.SmallIconSize, GenUI.SmallIconSize).SelfCenter().Shrink(0f));
+                else
+                    b2.Icon(icon ?? Widgets.PlaceholderIconTex, color, ComponentSize.Large);
+                b2.Text(CrumbInfo.Label(t), Box().Font(GameFont.Medium));
+            },
+            style: Row(GenUI.GapTiny).Padding(GenUI.GapSmall).PadBottom(GenUI.GapTiny));
     }
 
     private void DrawBreadCrumbs(UIBranch b, object t)
     {
         b.Div(b2 =>
         {
-            b2.Button("◀", onClick: _ =>
-            {
-                var p = _hist.Back();
-                if (p != null) _editable.SetTarget(p);
-            }, disabled: !_hist.CanGoBack, variant: ComponentVariant.Soft, size: ComponentSize.Small);
-            b2.Button("▶", onClick: _ =>
-                {
-                    var p = _hist.Forward();
-                    if (p != null) _editable.SetTarget(p);
-                }, disabled: !_hist.CanGoForward, variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                style: Box().MarginRight(GenUI.GapSmall));
+            // b2.Button("◀", onClick: _ =>
+            // {
+            //     var p = _hist.Back();
+            //     if (p != null) _editable.SetTarget(p);
+            // }, disabled: !_hist.CanGoBack, variant: ComponentVariant.Soft, size: ComponentSize.Small);
+            // b2.Button("▶", onClick: _ =>
+            //     {
+            //         var p = _hist.Forward();
+            //         if (p != null) _editable.SetTarget(p);
+            //     }, disabled: !_hist.CanGoForward, variant: ComponentVariant.Soft, size: ComponentSize.Small,
+            //     style: Box().MarginRight(GenUI.GapSmall));
 
             var chain = CrumbInfo.Ancestry(t).Reverse().Append(t);
             foreach (var (idx, e) in chain.Index())
@@ -138,27 +215,29 @@ internal class Window_Editor : DevWindow, IEditorContext
                 var siblings = CrumbInfo.Siblings(e) ?? [e];
                 if (idx > 0)
                     b2.Button("›", onClick: _ =>
-                    {
-                        // This feels funky, needs a better solution at some point.
-                        List<FloatMenuOption> opts = [];
-                        foreach (var s in siblings)
                         {
-                            var label = CrumbInfo.Label(s);
-                            var (icon, color) = CrumbInfo.Icon(s, 24f);
-                            opts.Add(s is Thing thing
-                                ? new FloatMenuOption(label, () => Navigate(s), thing, Color.white)
-                                : new FloatMenuOption(label, () => Navigate(s),
-                                    icon as Texture2D ?? Widgets.PlaceholderIconTex, color));
-                        }
+                            // This feels funky, needs a better solution at some point.
+                            List<FloatMenuOption> opts = [];
+                            foreach (var s in siblings)
+                            {
+                                var label = CrumbInfo.Label(s);
+                                var (icon, color) = CrumbInfo.Icon(s, 24f);
+                                opts.Add(s is Thing thing
+                                    ? new FloatMenuOption(label, () => Navigate(s), thing, Color.white)
+                                    : new FloatMenuOption(label, () => Navigate(s),
+                                        icon as Texture2D ?? Widgets.PlaceholderIconTex, color));
+                            }
 
-                        Find.WindowStack.Add(new FloatMenu(opts));
-                    }, variant: ComponentVariant.Soft, size: ComponentSize.Small);
+                            Find.WindowStack.Add(new FloatMenu(opts));
+                        }, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
+                        style: Box().TextColor(ColoredText.SubtleGrayColor));
 
                 b2.Button(CrumbInfo.Label(e), onClick: _ =>
-                {
-                    if (e != t) Navigate(e);
-                }, variant: ComponentVariant.Soft, size: ComponentSize.Small);
+                    {
+                        if (e != t) Navigate(e);
+                    }, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
+                    style: Box().TextColor(ColoredText.SubtleGrayColor).PadX(GenUI.GapTiny));
             }
-        }, style: Box().Gap(GenUI.GapTiny));
+        }, style: Box().Gap(GenUI.GapTiny).Margin(GenUI.GapSmall).MarginTop(0f));
     }
 }

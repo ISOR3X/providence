@@ -9,6 +9,8 @@ using static Void.Styles;
 
 public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionCategory.General)
 {
+    public override int Order => 70;
+
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { story: not null };

@@ -40,6 +40,8 @@ public abstract class ThingSection(string label) : SectionWorker<Thing>(label, S
 
 public class ThingSection_StackCount() : ThingSection("Stack")
 {
+    public override int Order => 10;
+
     protected override bool Applies(Thing thing)
     {
         return thing.def.stackLimit > 1;
@@ -53,6 +55,8 @@ public class ThingSection_StackCount() : ThingSection("Stack")
 
 public class ThingSection_HitPoints() : ThingSection("Hit points")
 {
+    public override int Order => 20;
+
     protected override bool Applies(Thing thing)
     {
         return thing.def.useHitPoints;
@@ -71,6 +75,8 @@ public class ThingSection_HitPoints() : ThingSection("Hit points")
 
 public class ThingSection_Quality() : ThingSection("Quality")
 {
+    public override int Order => 30;
+
     protected override bool Applies(Thing thing)
     {
         return thing.HasComp<CompQuality>();
@@ -89,6 +95,8 @@ public class ThingSection_Quality() : ThingSection("Quality")
 
 public class ThingSection_Material() : ThingSection("Material")
 {
+    public override int Order => 40;
+
     protected override bool Applies(Thing thing)
     {
         return thing.def.MadeFromStuff;
@@ -117,6 +125,8 @@ public class ThingSection_Material() : ThingSection("Material")
 
 public class ThingSection_Color() : ThingSection("Color")
 {
+    public override int Order => 50;
+
     protected override bool Applies(Thing thing)
     {
         return thing.HasComp<CompColorable>();
@@ -150,6 +160,8 @@ public class ThingSection_Color() : ThingSection("Color")
 /// <summary>The ideology styles a def can have (a different look for the same thing).</summary>
 public class ThingSection_Style() : ThingSection("Style")
 {
+    public override int Order => 60;
+
     private static Dictionary<ThingDef, List<ThingStyleDef>>? _styles;
 
     // Not built at startup: the defs are not all there yet.
@@ -196,6 +208,8 @@ public class ThingSection_Style() : ThingSection("Style")
 
 public class ThingSection_Tainted() : ThingSection("Tainted")
 {
+    public override int Order => 70;
+
     protected override bool Applies(Thing thing)
     {
         return thing is Apparel;
@@ -212,6 +226,8 @@ public class ThingSection_Tainted() : ThingSection("Tainted")
 /// <summary>The name and the persona traits of a bladelink weapon.</summary>
 public class ThingSection_Persona() : ThingSection("Persona weapon")
 {
+    public override int Order => 80;
+
     protected override bool Applies(Thing thing)
     {
         return thing.HasComp<CompBladelinkWeapon>() || thing.HasComp<CompGeneratedNames>();

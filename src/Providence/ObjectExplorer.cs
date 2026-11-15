@@ -48,7 +48,7 @@ internal sealed class ObjectExplorer
 
     // Keyed on whole pixels: every width dragged through registers a style, and styles are never freed.
     private static readonly StyleCache<int> RootStyles = new(width =>
-        Column(GenUI.GapTiny).Width(width).FlexNone().MinHeight(0f));
+        Column(GenUI.GapTiny).Width(width).FlexNone().MinHeight(0f).Padding(GenUI.GapTiny));
 
     private static readonly Style ToolbarStyle = Row(GenUI.GapTiny).ItemsCenter().WidthFull().FlexNone();
     private static readonly Style SearchStyle = Box().Flex1().MinWidth(0f);
@@ -71,7 +71,7 @@ internal sealed class ObjectExplorer
     ];
 
     /// <summary>The filters whose groups are shown; all of them to begin with.</summary>
-    private readonly HashSet<ExplorerFilter> _shown = [.. Filters.Select(f => f.filter)];
+    private readonly HashSet<ExplorerFilter> _shown = [ExplorerFilter.Pawns, ExplorerFilter.Animals, ExplorerFilter.Mechanoids, ExplorerFilter.Factions, ExplorerFilter.WorldPawns];
 
     /// <summary>
     ///     Per object, which of its folds are open: "" for the object itself, otherwise the <see cref="ExplorerGroup.Id" />

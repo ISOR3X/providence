@@ -7,6 +7,8 @@ using static Void.Styles;
 
 public class PawnSection_ShapeBody() : SectionWorker<Pawn>("Body", SectionCategory.Appearance)
 {
+    public override int Order => 20;
+
     public override bool ShowFor(object obj)
     {
         return obj is Pawn p && p.kindDef.RaceProps.Humanlike;

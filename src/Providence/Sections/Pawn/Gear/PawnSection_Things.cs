@@ -67,6 +67,8 @@ public abstract class PawnSection_Things(string label, string addLabel)
 
 public class PawnSection_Inventory() : PawnSection_Things("Inventory", "Add item")
 {
+    public override int Order => 30;
+
     protected override IEnumerable<Thing> Things(Pawn pawn)
     {
         return pawn.inventory?.innerContainer ?? [];
@@ -80,6 +82,8 @@ public class PawnSection_Inventory() : PawnSection_Things("Inventory", "Add item
 
 public class PawnSection_Equipment() : PawnSection_Things("Equipment", "Add equipment")
 {
+    public override int Order => 10;
+
     protected override IEnumerable<Thing> Things(Pawn pawn)
     {
         return pawn.equipment?.AllEquipmentListForReading ?? [];
@@ -93,6 +97,8 @@ public class PawnSection_Equipment() : PawnSection_Things("Equipment", "Add equi
 
 public class PawnSection_Apparel() : PawnSection_Things("Apparel", "Add apparel")
 {
+    public override int Order => 20;
+
     protected override IEnumerable<Thing> Things(Pawn pawn)
     {
         return pawn.apparel?.WornApparel ?? [];

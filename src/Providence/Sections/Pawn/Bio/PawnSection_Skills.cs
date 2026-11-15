@@ -13,6 +13,8 @@ using static Void.Styles;
 /// </summary>
 public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategory.General)
 {
+    public override int Order => 90;
+
     private const float RowHeight = 24f;
 
     private static readonly int PassionCount = Enum.GetValues(typeof(Passion)).Length;

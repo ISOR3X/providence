@@ -9,6 +9,8 @@ using static Void.Styles;
 
 public class PawnSection_HairColor() : SectionWorker<Pawn>("Hair color", SectionCategory.Appearance)
 {
+    public override int Order => 40;
+
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { story: not null, style: not null } p && p.kindDef.RaceProps.Humanlike;

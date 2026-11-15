@@ -53,6 +53,8 @@ public class PawnSection_Info() : SectionWorker<Pawn>("Info", SectionCategory.Ge
 /// <summary>Shown, not changed: the life stage follows from the age.</summary>
 public class PawnSection_Lifestage() : SectionWorker<Pawn>("Life stage", SectionCategory.General)
 {
+    public override int Order => 40;
+
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { ageTracker: not null };
@@ -71,6 +73,8 @@ public class PawnSection_Lifestage() : SectionWorker<Pawn>("Life stage", Section
 
 public class PawnSection_Xenotype() : SectionWorker<Pawn>("Xenotype", SectionCategory.General)
 {
+    public override int Order => 50;
+
     public override bool ShowFor(object obj)
     {
         return ModsConfig.BiotechActive && obj is Pawn { genes: not null } p && p.RaceProps.Humanlike;

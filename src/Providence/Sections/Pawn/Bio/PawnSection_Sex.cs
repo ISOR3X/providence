@@ -10,6 +10,8 @@ using static Void.Styles;
 
 public class PawnSection_Sex() : SectionWorker<Pawn>("Sex", SectionCategory.General)
 {
+    public override int Order => 20;
+
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { story: not null } p && p.RaceProps.Humanlike;

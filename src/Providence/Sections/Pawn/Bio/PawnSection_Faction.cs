@@ -10,6 +10,8 @@ using static Void.Styles;
 
 public class PawnSection_Faction() : SectionWorker<Pawn>("Faction", SectionCategory.General)
 {
+    public override int Order => 60;
+
     public override bool ShowFor(object obj)
     {
         return obj is Pawn p && p.def.CanHaveFaction;
