@@ -19,12 +19,12 @@ public class PawnSection_SkinColor() : SectionWorker<Pawn>("Skin color", Section
 
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
-        b.Div(row =>
+        var color = t.story.SkinColor;
+        b.LabeledWidget("Skin color", b2 =>
         {
-            row.ColorSwatch(t.story.SkinColor);
-            row.Button("Change...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                onClick: _ => Open(t, ctx));
-        }, style: Row(GenUI.GapSmall).ItemsCenter());
+            b2.Button("Change...", onClick: _ => Open(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
+            b2.ColorSwatch(color);
+        }, labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 
     /// <summary>

@@ -17,6 +17,10 @@ public static class ComponentCarousel
     // be scrolled to, which puts scroll positions out of step with the items.
     private static readonly StyleCache<float> ListGapStyles = new(gap => Box().Gap(gap));
 
+    // The same for a block carousel, whose list fills the room the arrows leave: a flex basis of 0 replaces the width of all its items,
+    // and the minimum width of 0 lets it be narrower than its content, which is what scrolls.
+    private static readonly StyleCache<float> BlockListGapStyles = new(gap => Box().Gap(gap).Flex1().MinWidth(0f));
+
     private static readonly Style ArrowStyle = Box().Width(Widgets.BackButtonHeight).PadX(0f);
 
     /// <summary>
@@ -30,6 +34,9 @@ public static class ComponentCarousel
     ///     <para>
     ///         With <paramref name="loop" /> the buttons wrap around at either end instead of being disabled there.
     ///         <paramref name="onHover" /> is called every frame the mouse is over an item, for tooltips.
+    ///         With <paramref name="block" /> the carousel is as wide as its parent, as with a block button, and the list takes
+    ///         the room the arrows leave instead of showing every item or <paramref name="maxItemsVisibleAtOnce" /> of
+    ///         them.
     ///     </para>
     /// </summary>
     public static UINode Carousel<T>(
@@ -43,6 +50,7 @@ public static class ComponentCarousel
         Action<int>? onSelect = null,
         bool loop = true,
         Action<Rect, T>? onHover = null,
+        bool block = false,
         Style? style = null,
         string? id = null,
         [CallerFilePath] string? file = null,
@@ -50,6 +58,15 @@ public static class ComponentCarousel
     {
         var key = UIBranch.ResolveKey(id, file, line);
         var baseStyle = Row(GenUI.GapTiny).ItemsCenter().Shrink(0f).GapX(GenUI.GapTiny);
+        // Like a block button, a block carousel takes the width of its parent, but never more than it needs: wider than
+        // its arrows and every item it would only leave the items to one side and the arrows far from them.
+        if (block)
+        {
+            var gap = style?.gap?.Width.value ?? GenUI.GapTiny;
+            var contentWidth = items.Count * itemWidth + Math.Max(0, items.Count - 1) * gap;
+            baseStyle = baseStyle.WidthFull().MaxWidth(2f * ArrowStyle.width!.Value.value + 2f * gap + contentWidth);
+        }
+
         var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
 
         return b.Div(row =>
@@ -99,7 +116,7 @@ public static class ComponentCarousel
                 size: ComponentSize.Large, style: ArrowStyle);
 
             row.HorizontalList(items, drawItem, itemWidth, maxItemsVisibleAtOnce, itemKey, itemDraw: itemDraw,
-                handle: handle, style: ListGapStyles.Get(mergedStyle.gap?.Width.value ?? 0f));
+                handle: handle, style: (block ? BlockListGapStyles : ListGapStyles).Get(mergedStyle.gap?.Width.value ?? 0f));
 
             row.Button("▶", onClick: _ => Step(1), variant: ComponentVariant.Ghost, disabled: !canForward,
                 size: ComponentSize.Large, style: ArrowStyle);

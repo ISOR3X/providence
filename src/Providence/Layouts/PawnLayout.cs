@@ -18,8 +18,9 @@ namespace Providence;
 /// </summary>
 public class PawnLayout : ObjectLayout<Pawn>
 {
-    private static readonly Style WidgetGrid = Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(240f));
-    
+    private static readonly Style WidgetGrid =
+        Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(240f));
+
     protected override void DrawCategory(UIBranch b, LayoutScope scope, Pawn pawn)
     {
         if (scope.Category == SectionCategory.General) DrawGeneral(b, scope);
@@ -31,26 +32,27 @@ public class PawnLayout : ObjectLayout<Pawn>
 
     private static void DrawGeneral(UIBranch b, LayoutScope scope)
     {
-        // scope.Section<PawnSection_Info>(b);
         b.Heading("Basic", true);
         b.Div(b2 =>
         {
             b2.Div(b3 => { scope.Section<PawnSection_Name>(b3, false); }, style: Column(GenUI.GapTiny).Flex1());
             b2.Div(b3 =>
-            {
-                scope.Section<PawnSection_Age>(b3, false);
-                scope.Section<PawnSection_Backstory>(b3, false);
-            }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel) .GridCols(TrackSizingFunction.AutoFit(240f)).ItemsStart().AlignContent(TaffyAlignContent.Start));
+                {
+                    scope.Section<PawnSection_Age>(b3, false);
+                    scope.Section<PawnSection_Backstory>(b3, false);
+                },
+                style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(240f)).ItemsStart()
+                    .AlignContent(TaffyAlignContent.Start));
         }, style: Grid().GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr()));
-        
+
         b.Heading("Identity");
         b.Div(b2 =>
         {
+            scope.Section<PawnSection_Xenotype>(b2, false);
             scope.Section<PawnSection_Sex>(b2, false);
             scope.Section<PawnSection_Lifestage>(b2, false);
-            scope.Section<PawnSection_Xenotype>(b2, false);
             scope.Section<PawnSection_FavColor>(b2, false);
-        }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(300f)));
+        }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(340f)));
 
         b.Div(b2 =>
             {
@@ -74,7 +76,6 @@ public class PawnLayout : ObjectLayout<Pawn>
                     scope.Section<PawnSection_Faction>(b3, false);
                     b3.Div(b4 =>
                     {
-                        
                         scope.Section<PawnSection_EmpireTitle>(b4, false);
                         scope.Section<PawnSection_EmpireHonor>(b4, false);
                     }, style: Column(GenUI.GapTiny));
@@ -86,19 +87,49 @@ public class PawnLayout : ObjectLayout<Pawn>
                     scope.Section<PawnSection_IdeologyRole>(b3, false);
                 }, style: Column(GenUI.GapTiny));
             },
-            style: Grid().GapX(GenUI.GapLabel) .GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr()));
+            style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
+                .GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr()));
     }
 
     private static void DrawAppearance(UIBranch b, LayoutScope scope)
     {
-        scope.Section<PawnSection_ShapeHead>(b);
-        scope.Section<PawnSection_ShapeBody>(b);
-        scope.Section<PawnSection_SkinColor>(b);
-        scope.Section<PawnSection_HairColor>(b);
-        scope.Section<PawnSection_Hair>(b);
-        scope.Section<PawnSection_Beard>(b);
-        scope.Section<PawnSection_TattooFace>(b);
-        scope.Section<PawnSection_TattooBody>(b);
+        b.Div(b2 =>
+        {
+            b2.Heading("Head");
+            scope.Section<PawnSection_ShapeHead>(b2, false, style: Box().ItemsCenter());
+            b2.Heading("Body");
+            scope.Section<PawnSection_ShapeBody>(b2, false, style: Box().ItemsCenter());
+        }, style: Grid(GenUI.GapTiny).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr())
+            .GridFlow(TaffyGridAutoFlow.Column)
+            .GridRows(TrackSizingFunction.AutoTrack(), TrackSizingFunction.AutoTrack()));
+
+        b.Heading("Color");
+        b.Div(b2 =>
+        {
+            scope.Section<PawnSection_SkinColor>(b2, false);
+            scope.Section<PawnSection_HairColor>(b2, false);
+        }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
+            .GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr()));
+        
+        b.Div(b2 =>
+        {
+            b.Heading("Hair");
+            scope.Section<PawnSection_Hair>(b2, false);
+            b.Heading("Beard");
+            scope.Section<PawnSection_Beard>(b2, false);
+        }, style: Grid(GenUI.GapTiny).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr())
+            .GridFlow(TaffyGridAutoFlow.Column)
+            .GridRows(TrackSizingFunction.AutoTrack(), TrackSizingFunction.AutoTrack()));
+        
+        b.Div(b2 =>
+        {
+            b.Heading("Tattoo, face");
+            scope.Section<PawnSection_TattooFace>(b2, false);
+            b.Heading("Tattoo, body");
+            scope.Section<PawnSection_TattooBody>(b2, false);
+        }, style: Grid(GenUI.GapTiny).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr())
+            .GridFlow(TaffyGridAutoFlow.Column)
+            .GridRows(TrackSizingFunction.AutoTrack(), TrackSizingFunction.AutoTrack()));
     }
 
     private static void DrawLinks(UIBranch b, LayoutScope scope)

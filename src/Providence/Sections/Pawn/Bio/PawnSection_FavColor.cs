@@ -26,7 +26,7 @@ public class PawnSection_FavColor() : SectionWorker<Pawn>("Favorite color", Sect
         var color = t.story.favoriteColor;
         b.LabeledWidget("Favorite color", b2 =>
         {
-            b2.Button("Select...", onClick: _ => OpenGrid(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
+            b2.Button("Change...", onClick: _ => OpenGrid(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
             b2.ColorSwatch(color.color);
         }, labelWidth: StandardComponentSize.LabelSpacing_Large);
     }

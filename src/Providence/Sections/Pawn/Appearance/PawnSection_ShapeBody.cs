@@ -29,11 +29,11 @@ public class PawnSection_ShapeBody() : SectionWorker<Pawn>("Body", SectionCatego
                     Widgets.DrawTextureFitted(r with { y = r.y - 8f }, AppearanceUtility.BodyTypes[def], 1.6f);
                 }
             }, style: Box().WidthFull().HeightFull()),
-            64f, 3,
+            64f, null,
             d => d.defName,
             bodies.IndexOf(currentBody),
             i => AppearanceUtility.TrySetBodyType(bodies[i], t),
             onHover: (r, def) => TooltipHandler.TipRegion(r, def.ReadableDefName()),
-            style: Box().Height(96f));
+            block: true, style: Box().Height(96f));
     }
 }

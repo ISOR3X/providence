@@ -20,9 +20,20 @@ public class PawnSection_Faction() : SectionWorker<Pawn>("Faction", SectionCateg
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var (label, icon, color) = Meta(t.Faction);
-        b.LabeledWidget("Faction", b2 => b2.Button(label, icon, color,
-            onHover: r => TooltipHandler.TipRegion(r, Tooltip(t.Faction)),
-            onClick: _ => OpenMenu(t), style: Box().Width(180f)), labelWidth: 140f);
+        b.LabeledWidget("Faction", b2 =>
+        {
+            b2.Div(b3 =>
+                {
+                    b3.Button(label, icon, color,
+                        onHover: r => TooltipHandler.TipRegion(r, Tooltip(t.Faction)),
+                        onClick: _ => OpenMenu(t), style: Box().Flex1());
+                    b3.Button("→", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                        onClick: _ => ctx.Navigate(t.Faction), style: Box().PadX(GenUI.GapTiny),
+                        onHover: r => TooltipHandler.TipRegion(r, "Open " + t.Faction.Name));
+                },
+                style: Row(GenUI.GapTiny).Width(StandardComponentSize.ButtonWidth_Default).JustifyBetween()
+                    .ItemsCenter());
+        }, labelWidth: 140f);
     }
 
     private static void OpenMenu(Pawn pawn)
@@ -33,7 +44,8 @@ public class PawnSection_Faction() : SectionWorker<Pawn>("Faction", SectionCateg
             var f = faction;
             var (label, icon, color) = Meta(f);
             options.Add(new FloatMenuOption(label, () => pawn.SetFaction(f), icon, color,
-                f == null ? MenuOptionPriority.Low : f.IsPlayer ? MenuOptionPriority.High : MenuOptionPriority.Default));
+                f == null ? MenuOptionPriority.Low :
+                f.IsPlayer ? MenuOptionPriority.High : MenuOptionPriority.Default));
         }
 
         Find.WindowStack.Add(new FloatMenu(options));
@@ -50,6 +62,7 @@ public class PawnSection_Faction() : SectionWorker<Pawn>("Faction", SectionCateg
     private static string Tooltip(Faction? faction)
     {
         if (faction == null) return "Wildlife";
-        return $"{faction.Name.Colorize(ColoredText.TipSectionTitleColor)}\n{faction.def.LabelCap}\n\n{faction.def.Description}";
+        return
+            $"{faction.Name.Colorize(ColoredText.TipSectionTitleColor)}\n{faction.def.LabelCap}\n\n{faction.def.Description}";
     }
 }

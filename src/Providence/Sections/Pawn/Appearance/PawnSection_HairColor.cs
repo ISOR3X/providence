@@ -18,12 +18,12 @@ public class PawnSection_HairColor() : SectionWorker<Pawn>("Hair color", Section
 
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
-        b.Div(row =>
+        var color = t.story.HairColor;
+        b.LabeledWidget("Hair color", b2 =>
         {
-            row.ColorSwatch(t.story.HairColor);
-            row.Button("Change...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                onClick: _ => Open(t, ctx));
-        }, style: Row(GenUI.GapSmall).ItemsCenter());
+            b2.Button("Change...", onClick: _ => Open(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
+            b2.ColorSwatch(color);
+        }, labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 
     private static void Open(Pawn pawn, IEditorContext ctx)

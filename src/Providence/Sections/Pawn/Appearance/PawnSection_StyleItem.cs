@@ -68,7 +68,7 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
                 b3.Button("Browse...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                     onClick: _ => OpenGrid(items, t, ctx));
                 b3.Input(_query, v => _query = v, placeholder: "Search",
-                    style: Box().Width(180f).MarginLeft(Dimension.Auto()));
+                    style: Box().Width(180f).MarginLeft(Dimension.Auto()), size: ComponentSize.Small);
             }, style: Row(GenUI.GapTiny).WidthFull());
         }, style: Column(GenUI.GapTiny));
     }
