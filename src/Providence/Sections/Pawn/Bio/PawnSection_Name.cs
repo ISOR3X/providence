@@ -28,21 +28,21 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
                     {
                         b3.LabeledWidget("First name",
                             b4 => b4.Input(triple.First, v => SetName(v), 12, CharacterCardUtility.ValidNameRegex),
-                            r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"));
+                            r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"), labelWidth: StandardComponentSize.LabelSpacing_Large);
                         b3.LabeledWidget("Nickname",
                             b4 => b4.Input(triple.NickSet ? triple.Nick : "", v => SetName(nick: v), 16,
                                 CharacterCardUtility.ValidNameRegex, placeholder: triple.Nick),
-                            r => TooltipHandler.TipRegionByKey(r, "ShortIdentifierDesc"));
+                            r => TooltipHandler.TipRegionByKey(r, "ShortIdentifierDesc"), labelWidth: StandardComponentSize.LabelSpacing_Large);
                         b3.LabeledWidget("Last name",
                             b4 => b4.Input(triple.Last, v => SetName(last: v), 12, CharacterCardUtility.ValidNameRegex),
-                            r => TooltipHandler.TipRegionByKey(r, "LastNameDesc"));
+                            r => TooltipHandler.TipRegionByKey(r, "LastNameDesc"), labelWidth: StandardComponentSize.LabelSpacing_Large);
                         break;
                     }
                     case NameSingle single:
                         b3.LabeledWidget("First name",
                             b4 => b4.Input(single.Name, v => t.Name = new NameSingle(v), 12,
                                 CharacterCardUtility.ValidNameRegex),
-                            r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"));
+                            r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"), labelWidth: StandardComponentSize.LabelSpacing_Large);
                         break;
                     default:
                         b3.Text(t.Name.ToStringFull);
@@ -53,7 +53,7 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
             if (t.story is { } story)
                 b2.LabeledWidget("Title",
                     b3 => b3.Input(story.title ?? "", txt => story.Title = txt, 16, placeholder: story.TitleCap,
-                        style: Box().Width(160f)));
+                        style: Box().Width(StandardComponentSize.ButtonWidth_Default)), labelWidth: StandardComponentSize.LabelSpacing_Large);
 
 
         }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(240f)).ItemsStart());

@@ -40,8 +40,7 @@ public class PawnLayout : ObjectLayout<Pawn>
             {
                 scope.Section<PawnSection_Age>(b3, false);
                 scope.Section<PawnSection_Backstory>(b3, false);
-            }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
-                .GridCols(TrackSizingFunction.AutoFit(240f)).ItemsStart());
+            }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel) .GridCols(TrackSizingFunction.AutoFit(240f)).ItemsStart().AlignContent(TaffyAlignContent.Start));
         }, style: Grid().GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr()));
         
         b.Heading("Identity");
