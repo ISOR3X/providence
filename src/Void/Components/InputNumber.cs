@@ -1,7 +1,9 @@
 using System.Runtime.CompilerServices;
 using System.Text;
+using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.Sound;
 
 namespace Void.Components;
 
@@ -92,22 +94,28 @@ public static partial class Components
 
                 var scrolled = disabled ? value : UIUtility.IncrementWithScroll(r, value, 5);
                 var scrollFired = scrolled != value;
-                if (scrollFired) Commit(scrolled);
+                if (scrollFired) PlayStepSound(Commit(scrolled), SoundDefOf.DragSlider, true);
+
+                // Both buttons must run every frame: an else-if would skip drawing the lower one on frames the upper fires.
+                var upFired = HoldButton(spinner.TopHalf(), "▲", ref state.Up, disabled, color);
+                var downFired = HoldButton(spinner.BottomHalf(), "▼", ref state.Down, disabled, color);
 
                 var buttonFired = false;
-                if (HoldButton(spinner.TopHalf(), "▲", ref state.Up, disabled, color))
+                if (upFired)
                 {
-                    Commit(value + 1);
+                    PlayStepSound(Commit(value + 1), state.Up.Repeated ? SoundDefOf.DragSlider : SoundDefOf.Tick_High,
+                        state.Up.Repeated);
                     buttonFired = true;
                 }
-                else if (HoldButton(spinner.BottomHalf(), "▼", ref state.Down, disabled, color))
+                else if (downFired)
                 {
-                    Commit(value - 1);
+                    PlayStepSound(Commit(value - 1), state.Down.Repeated ? SoundDefOf.DragSlider : SoundDefOf.Tick_Low,
+                        state.Down.Repeated);
                     buttonFired = true;
                 }
 
                 using (new TextBlock(InputMetrics(size)))
-                using (new GUIColor(disabled ? textColor with { a = textColor.a * 0.5f } : textColor))
+                using (new GUIColor(textColor))
                 {
                     // When genuinely focused use the original style, so its focused.background (the
                     // white border) renders naturally. Otherwise the locked style keeps a stray
@@ -115,8 +123,12 @@ public static partial class Components
                     var inputStyle = ResolveTextFieldStyle(variant, effectivelyFocused);
                     if (disabled)
                     {
-                        TakeControlId();
-                        GUI.Label(r, state.Buffer, inputStyle);
+                        // A real text field with GUI.enabled off keeps its background and border (a Label drops them),
+                        // gets dimmed by Unity, ignores input, and takes its own control id.
+                        var wasEnabled = GUI.enabled;
+                        GUI.enabled = false;
+                        GUI.TextField(r, state.Buffer, inputStyle);
+                        GUI.enabled = wasEnabled;
                     }
                     else
                     {
@@ -142,19 +154,35 @@ public static partial class Components
                 Commit(int.TryParse(buf, out var parsed) ? parsed : value);
             }, style: mergedStyle, id: key);
 
-            void Commit(int newValue)
+            // Returns whether the value changed, so a step against min/max can be told apart from a real one.
+            bool Commit(int newValue)
             {
-                if (disabled) return;
+                if (disabled) return false;
                 var clamped = Mathf.Clamp(newValue, min, max);
                 state.Buffer = clamped.ToString();
-                if (clamped == value) return;
+                if (clamped == value) return false;
                 value = clamped;
                 state.Seen = clamped;
                 // If the caller ignores onChange, its value will differ from Seen next frame and the widget reverts,
                 // which is the correct outcome for a rejected commit.
                 onChange(clamped);
+                return true;
             }
         }
+    }
+
+    private static float _lastStepSound = -1f;
+
+    /// <summary>
+    ///     Plays <paramref name="sound" /> for a step, or <c>ClickReject</c> when the step was refused at min/max.
+    ///     Rapid steps (hold-repeat, scrolling) share one throttle, the same one vanilla uses for slider drags.
+    /// </summary>
+    private static void PlayStepSound(bool changed, SoundDef sound, bool throttle)
+    {
+        var now = Time.realtimeSinceStartup;
+        if (throttle && now <= _lastStepSound + 0.075f) return;
+        _lastStepSound = now;
+        (changed ? sound : SoundDefOf.ClickReject).PlayOneShotOnCamera();
     }
 
     /// <summary>

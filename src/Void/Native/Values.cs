@@ -54,7 +54,7 @@ public partial struct TaffyTrackSizingFunction : IEquatable<TaffyTrackSizingFunc
 
     public bool Equals(TaffyTrackSizingFunction other)
     {
-        return min == other.min && max == other.max;
+        return min == other.min && max == other.max && repeat == other.repeat;
     }
 
     public override bool Equals(object? obj)
@@ -64,7 +64,7 @@ public partial struct TaffyTrackSizingFunction : IEquatable<TaffyTrackSizingFunc
 
     public override int GetHashCode()
     {
-        return HashCode.Combine(min, max);
+        return HashCode.Combine(min, max, repeat);
     }
 }
 
@@ -204,5 +204,30 @@ public static class TrackSizingFunction
     public static TaffyTrackSizingFunction MinMax(TaffyDimension min, TaffyDimension max)
     {
         return new TaffyTrackSizingFunction(min, max);
+    }
+
+    /// <summary>
+    ///     <c>repeat(auto-fill, minmax(minPx, 1fr))</c>: as many columns (or rows) of at least <paramref name="minPx" />
+    ///     as fit, sharing the width between them. Empty tracks are kept, so a lone item does not stretch over the row.
+    ///     Only for <c>GridCols</c> and <c>GridRows</c>, and the minimum must be a fixed length.
+    /// </summary>
+    public static TaffyTrackSizingFunction AutoFill(float minPx)
+    {
+        return AutoFill(Dimension.Px(minPx), Dimension.Fr());
+    }
+
+    /// <summary><c>repeat(auto-fill, minmax(min, max))</c>; see <see cref="AutoFill(float)" />.</summary>
+    public static TaffyTrackSizingFunction AutoFill(TaffyDimension min, TaffyDimension max)
+    {
+        return new TaffyTrackSizingFunction(min, max) { repeat = 1 };
+    }
+
+    /// <summary>
+    ///     <c>repeat(auto-fit, minmax(minPx, 1fr))</c>: like <see cref="AutoFill(float)" />, but tracks left without an
+    ///     item collapse, so a few items stretch over the whole row.
+    /// </summary>
+    public static TaffyTrackSizingFunction AutoFit(float minPx)
+    {
+        return new TaffyTrackSizingFunction(Dimension.Px(minPx), Dimension.Fr()) { repeat = 2 };
     }
 }

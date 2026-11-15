@@ -7,7 +7,7 @@
 #![allow(non_snake_case)]
 
 use taffy::prelude::*;
-use taffy::style::{MaxTrackSizingFunction, MinTrackSizingFunction, Overflow, Position};
+use taffy::style::{GridTemplateRepetition, MaxTrackSizingFunction, MinTrackSizingFunction, Overflow, Position};
 
 /// Implements a checked conversion from the raw `u32` C# sends. Enum values cross the boundary as plain
 /// numbers, so a bad cast on the C# side becomes an error instead of undefined behaviour.
@@ -168,6 +168,9 @@ pub struct TaffyDimension {
 pub struct TaffyTrackSizingFunction {
     pub min: TaffyDimension,
     pub max: TaffyDimension,
+    /// How the track repeats: 0 is a single track, 1 is `repeat(auto-fill, track)`, 2 is `repeat(auto-fit, track)`.
+    /// Only grid template columns and rows can repeat.
+    pub repeat: u32,
 }
 
 /// `start`/`end` are grid lines (0 = auto). `span` is only used when `start` is 0.
@@ -354,8 +357,27 @@ fn max_track(field: &str, d: TaffyDimension) -> R<MaxTrackSizingFunction> {
     }
 }
 
-fn track(field: &str, t: TaffyTrackSizingFunction) -> R<TrackSizingFunction> {
+/// A template track, which unlike an auto track may repeat to fill the container.
+fn template_component(field: &str, t: TaffyTrackSizingFunction) -> R<GridTemplateComponent<String>> {
+    let count = match t.repeat {
+        0 => return track(field, t).map(GridTemplateComponent::Single),
+        1 => RepetitionCount::AutoFill,
+        2 => RepetitionCount::AutoFit,
+        r => return Err(format!("{field}: unknown repeat mode {r}")),
+    };
+    Ok(GridTemplateComponent::Repeat(GridTemplateRepetition { count, tracks: vec![sizing(field, t)?], line_names: vec![] }))
+}
+
+/// The sizes of a track, whether or not it repeats.
+fn sizing(field: &str, t: TaffyTrackSizingFunction) -> R<TrackSizingFunction> {
     Ok(TrackSizingFunction { min: min_track(field, t.min)?, max: max_track(field, t.max)? })
+}
+
+fn track(field: &str, t: TaffyTrackSizingFunction) -> R<TrackSizingFunction> {
+    if t.repeat != 0 {
+        return Err(format!("{field}: only grid template tracks can repeat"));
+    }
+    sizing(field, t)
 }
 
 /// # Safety
@@ -586,12 +608,12 @@ pub unsafe fn build(d: &StyleDesc) -> R<Style> {
     if has(STYLE_SET_GRID_TEMPLATE_COLUMNS) {
         let ts = unsafe { tracks("gridTemplateColumns", d.grid_template_columns, d.grid_template_columns_len)? };
         s.grid_template_columns =
-            ts.iter().map(|t| track("gridTemplateColumns", *t).map(GridTemplateComponent::Single)).collect::<R<_>>()?;
+            ts.iter().map(|t| template_component("gridTemplateColumns", *t)).collect::<R<_>>()?;
     }
     if has(STYLE_SET_GRID_TEMPLATE_ROWS) {
         let ts = unsafe { tracks("gridTemplateRows", d.grid_template_rows, d.grid_template_rows_len)? };
         s.grid_template_rows =
-            ts.iter().map(|t| track("gridTemplateRows", *t).map(GridTemplateComponent::Single)).collect::<R<_>>()?;
+            ts.iter().map(|t| template_component("gridTemplateRows", *t)).collect::<R<_>>()?;
     }
     if has(STYLE_SET_GRID_AUTO_COLUMNS) {
         let ts = unsafe { tracks("gridAutoColumns", d.grid_auto_columns, d.grid_auto_columns_len)? };

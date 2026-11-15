@@ -98,7 +98,7 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
             }
 
             MarkDirty();
-        }, size: ComponentSize.Small), size: ComponentSize.Small);
+        }, size: ComponentSize.Small), size: ComponentSize.Small, labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 
     private void DrawOption(Rect rect, K? category)

@@ -298,6 +298,12 @@ public static class StyleBuilder
         return s;
     }
 
+    public static Style GridFlow(this Style s, TaffyGridAutoFlow flow)
+    {
+        s.gridAutoFlow = flow;
+        return s;
+    }
+
     /// <summary>The gap between rows.</summary>
     public static Style GapY(this Style s, TaffyDimension gap)
     {
@@ -589,6 +595,12 @@ public static class StyleBuilder
     public static Style JustifyEvenly(this Style s)
     {
         s.justifyContent = TaffyAlignContent.SpaceEvenly;
+        return s;
+    }
+    
+    public static Style JustifyStretch(this Style s)
+    {
+        s.justifyContent = TaffyAlignContent.Stretch;
         return s;
     }
 

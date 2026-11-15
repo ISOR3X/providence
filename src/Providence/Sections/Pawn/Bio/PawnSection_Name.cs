@@ -4,6 +4,7 @@ using RimWorld;
 using Verse;
 using Void;
 using Void.Components;
+using Void.Native;
 using static Void.Styles;
 
 public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.General)
@@ -19,32 +20,35 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
     {
         b.Div(b2 =>
         {
-            switch (t.Name)
+            b2.Div(b3 =>
             {
-                case NameTriple triple:
+                switch (t.Name)
                 {
-                    b2.LabeledWidget("First",
-                        b3 => b3.Input(triple.First, t => SetName(t), 12, CharacterCardUtility.ValidNameRegex),
-                        r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"));
-                    b2.LabeledWidget("Nick",
-                        b3 => b3.Input(triple.NickSet ? triple.Nick : "", t => SetName(nick: t), 16,
-                            CharacterCardUtility.ValidNameRegex, placeholder: triple.Nick),
-                        r => TooltipHandler.TipRegionByKey(r, "ShortIdentifierDesc"));
-                    b2.LabeledWidget("Last",
-                        b3 => b3.Input(triple.Last, t => SetName(last: t), 12, CharacterCardUtility.ValidNameRegex),
-                        r => TooltipHandler.TipRegionByKey(r, "LastNameDesc"));
-                    break;
+                    case NameTriple triple:
+                    {
+                        b3.LabeledWidget("First name",
+                            b4 => b4.Input(triple.First, v => SetName(v), 12, CharacterCardUtility.ValidNameRegex),
+                            r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"));
+                        b3.LabeledWidget("Nickname",
+                            b4 => b4.Input(triple.NickSet ? triple.Nick : "", v => SetName(nick: v), 16,
+                                CharacterCardUtility.ValidNameRegex, placeholder: triple.Nick),
+                            r => TooltipHandler.TipRegionByKey(r, "ShortIdentifierDesc"));
+                        b3.LabeledWidget("Last name",
+                            b4 => b4.Input(triple.Last, v => SetName(last: v), 12, CharacterCardUtility.ValidNameRegex),
+                            r => TooltipHandler.TipRegionByKey(r, "LastNameDesc"));
+                        break;
+                    }
+                    case NameSingle single:
+                        b3.LabeledWidget("First name",
+                            b4 => b4.Input(single.Name, v => t.Name = new NameSingle(v), 12,
+                                CharacterCardUtility.ValidNameRegex),
+                            r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"));
+                        break;
+                    default:
+                        b3.Text(t.Name.ToStringFull);
+                        break;
                 }
-                case NameSingle single:
-                    b2.LabeledWidget("First",
-                        b3 => b3.Input(single.Name, txt => t.Name = new NameSingle(txt), 12,
-                            CharacterCardUtility.ValidNameRegex),
-                        r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"));
-                    break;
-                default:
-                    b2.Text(t.Name.ToStringFull);
-                    break;
-            }
+            }, style: Column(GenUI.GapTiny));
 
             if (t.story is { } story)
                 b2.LabeledWidget("Title",
@@ -52,10 +56,10 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
                         style: Box().Width(160f)));
 
 
-            b2.Button("Name generator...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                onClick: r => { Find.WindowStack.Add(new Window_NameGenerator(t, ctx.Window)); },
-                style: Box().SelfStart().MarginTop(GenUI.GapSmall));
-        }, style: Column(GenUI.GapTiny));
+        }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(240f)).ItemsStart());
+        b.Button("Name generator...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+            onClick: r => { Find.WindowStack.Add(new Window_NameGenerator(t, ctx.Window)); },
+            style: Box().SelfStart().MarginTop(GenUI.GapSmall));
 
         return;
 

@@ -24,12 +24,11 @@ public class PawnSection_FavColor() : SectionWorker<Pawn>("Favorite color", Sect
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var color = t.story.favoriteColor;
-        b.Div(row =>
+        b.LabeledWidget("Favorite color", b2 =>
         {
-            row.ColorSwatch(color.color);
-            row.Button(CrumbInfo.Label(color), variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                onClick: _ => OpenGrid(t, ctx));
-        }, style: Row(GenUI.GapSmall).ItemsCenter());
+            b2.Button("Select...", onClick: _ => OpenGrid(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
+            b2.ColorSwatch(color.color);
+        }, labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 
     private static void OpenGrid(Pawn pawn, IEditorContext ctx)

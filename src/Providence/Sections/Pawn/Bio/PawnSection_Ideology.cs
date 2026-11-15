@@ -24,7 +24,7 @@ public class PawnSection_Ideology() : SectionWorker<Pawn>("Ideoligion", SectionC
             ideo?.Color ?? Color.white, onHover: r =>
             {
                 if (ideo != null) TooltipHandler.TipRegion(r, Tooltip(t, ideo));
-            }, onClick: _ => OpenMenu(t), style: Box().Width(180f)));
+            }, onClick: _ => OpenMenu(t), style: Box().Width(180f)), labelWidth: 140f);
     }
 
     private static void OpenMenu(Pawn pawn)
@@ -63,11 +63,11 @@ public class PawnSection_IdeologyCertainty() : SectionWorker<Pawn>("Certainty", 
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var percent = Mathf.RoundToInt(t.ideo.Certainty * 100f);
-        b.LabeledWidget("Certainty", b2 =>
+        b.LabeledWidget("Ideology certainty", b2 =>
         {
-            b2.Slider(percent, v => t.ideo.certaintyInt = v / 100f, 0, 100, 5, style: Box().Width(180f));
+            b2.Slider(percent, v => t.ideo.certaintyInt = v / 100f, 0, 100, 5, style: Box().Width(180f).Height(UIUtility.ButtonHeight));
             b2.Text(t.ideo.Certainty.ToStringPercent());
-        });
+        }, labelWidth: 140f);
     }
 }
 
@@ -83,11 +83,11 @@ public class PawnSection_IdeologyRole() : SectionWorker<Pawn>("Role", SectionCat
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var role = t.Ideo.GetRole(t);
-        b.LabeledWidget("Role", b2 => b2.Button(role?.Label ?? "None", role?.Icon ?? Widgets.PlaceholderIconTex,
+        b.LabeledWidget("Ideology role", b2 => b2.Button(role?.Label ?? "None", role?.Icon ?? Widgets.PlaceholderIconTex,
             role != null ? t.Ideo.Color : Color.white, onHover: r =>
             {
                 if (role != null) TooltipHandler.TipRegion(r, role.GetTip());
-            }, onClick: _ => OpenMenu(t, role), style: Box().Width(180f)));
+            }, onClick: _ => OpenMenu(t, role), style: Box().Width(180f)), labelWidth: 140f);
     }
 
     private static void OpenMenu(Pawn pawn, Precept_Role? current)

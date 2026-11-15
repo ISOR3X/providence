@@ -20,13 +20,13 @@ public class PawnSection_EmpireTitle() : SectionWorker<Pawn>("Imperial title", S
     {
         var empire = Faction.OfEmpire;
         var title = t.royalty.GetCurrentTitle(empire);
-        b.LabeledWidget("Title", b2 => b2.Button(title?.GetLabelCapFor(t) ?? "None", onHover: r =>
+        b.LabeledWidget("Empire title", b2 => b2.Button(title?.GetLabelCapFor(t) ?? "None", onHover: r =>
         {
             if (title == null) return;
             var tip = CharacterCardUtility.GetTitleTipString(t, empire, t.royalty.GetCurrentTitleInFaction(empire),
                 t.royalty.GetFavor(empire));
             if (tip != null) TooltipHandler.TipRegion(r, tip);
-        }, onClick: _ => OpenMenu(t, empire), style: Box().Width(180f)));
+        }, onClick: _ => OpenMenu(t, empire), style: Box().Width(180f)), labelWidth: 140f);
     }
 
     private static void OpenMenu(Pawn pawn, Faction empire)
@@ -53,15 +53,17 @@ public class PawnSection_EmpireHonor() : SectionWorker<Pawn>("Honor", SectionCat
 
     public override bool ShowFor(object obj)
     {
-        return ModsConfig.RoyaltyActive && Faction.OfEmpire != null && obj is Pawn { royalty: not null } p &&
-               p.royalty.GetCurrentTitle(Faction.OfEmpire)?.GetNextTitle(Faction.OfEmpire) != null;
+        return ModsConfig.RoyaltyActive && Faction.OfEmpire != null && obj is Pawn { royalty: not null };
     }
 
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var empire = Faction.OfEmpire;
-        var max = t.royalty.GetCurrentTitle(empire).GetNextTitle(empire).favorCost;
-        b.LabeledWidget("Honor", b2 => b2.InputNumber(t.royalty.GetFavor(empire),
-            v => t.royalty.SetFavor(empire, v, false), 0, max));
+        // No next title at the top rank, and no current one without a title: nothing to earn honor towards.
+        var next = t.royalty.GetCurrentTitle(empire)?.GetNextTitle(empire);
+        var disabled = next == null;
+        var max = next?.favorCost ?? 0;
+        b.LabeledWidget("Empire honor", b2 => b2.InputNumber(t.royalty.GetFavor(empire),
+            v => t.royalty.SetFavor(empire, v, false), 0, max, disabled: disabled), labelWidth: 140f);
     }
 }

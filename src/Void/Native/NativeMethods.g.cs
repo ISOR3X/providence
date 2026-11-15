@@ -17,7 +17,7 @@ namespace Void.Native
         /// <summary>
         ///  Bumped whenever a shared struct or function signature changes.
         /// </summary>
-        public const uint ABI_VERSION = 6;
+        public const uint ABI_VERSION = 7;
         public const int STATUS_OK = 0;
         public const int STATUS_PANIC = 1;
         public const int STATUS_NULL_POINTER = 2;
@@ -164,6 +164,11 @@ namespace Void.Native
     {
         public TaffyDimension min;
         public TaffyDimension max;
+        /// <summary>
+        ///  How the track repeats: 0 is a single track, 1 is `repeat(auto-fill, track)`, 2 is `repeat(auto-fit, track)`.
+        ///  Only grid template columns and rows can repeat.
+        /// </summary>
+        public uint repeat;
     }
 
     /// <summary>

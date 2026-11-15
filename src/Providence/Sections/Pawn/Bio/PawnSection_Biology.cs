@@ -63,11 +63,12 @@ public class PawnSection_Lifestage() : SectionWorker<Pawn>("Life stage", Section
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var stage = t.DevelopmentalStage;
-        b.LabeledWidget("Life stage", b2 =>
-        {
-            b2.Icon(stage.Icon().Texture);
-            b2.Text(stage.ToString().ReadableCamelCase());
-        });
+        b.LabeledWidget("Life stage",
+            b2 =>
+            {
+                b2.Button(stage.ToString().ReadableCamelCase(), stage.Icon().Texture, disabled: true,
+                    style: Box().Width(StandardComponentSize.ButtonWidth_Default));
+            }, labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 }
 
@@ -83,7 +84,7 @@ public class PawnSection_Xenotype() : SectionWorker<Pawn>("Xenotype", SectionCat
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         b.LabeledWidget("Xenotype", b2 => b2.Button(t.genes.XenotypeLabelCap, t.genes.XenotypeIcon,
-            onClick: _ => OpenTable(t, ctx), style: Box().Width(180f)));
+            onClick: _ => OpenTable(t, ctx), style: Box().Width(180f)), labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 
     private static void OpenTable(Pawn pawn, IEditorContext ctx)

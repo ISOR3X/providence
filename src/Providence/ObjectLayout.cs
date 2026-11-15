@@ -86,7 +86,7 @@ public sealed class LayoutScope(object target, IEditorContext context, SectionCa
     ///     was drawn. A section is only drawn once, however often it is placed.
     /// </summary>
     /// <param name="heading">Whether the section's label is drawn over it; leave it off where the layout labels it.</param>
-    public bool Section<TSection>(UIBranch b, bool heading = true) where TSection : SectionWorker
+    public bool Section<TSection>(UIBranch b, bool heading = true, Style? style = null) where TSection : SectionWorker
     {
         var worker = sections.FirstOrDefault(s => s is TSection);
         if (worker == null)
@@ -100,7 +100,7 @@ public sealed class LayoutScope(object target, IEditorContext context, SectionCa
         }
 
         if (!_placed.Add(worker)) return false;
-        Draw(b, worker, heading, true);
+        Draw(b, worker, heading, true, style);
         return true;
     }
 
@@ -120,7 +120,9 @@ public sealed class LayoutScope(object target, IEditorContext context, SectionCa
         }
     }
 
-    private void Draw(UIBranch b, SectionWorker worker, bool heading, bool first)
+    private static Style BaseStyle = Column(GenUI.GapTiny);
+
+    private void Draw(UIBranch b, SectionWorker worker, bool heading, bool first, Style?  style = null)
     {
         // Component state is keyed by call site, and sections that share a base class share their call sites (the style
         // item tables, the thing tables). Each section gets a node of its own to keep them apart: two of them in one
@@ -129,6 +131,6 @@ public sealed class LayoutScope(object target, IEditorContext context, SectionCa
         {
             if (heading) b2.Heading(worker.Label, first);
             worker.DrawSectionContents(b2, Target, Context);
-        }, style: Column(), id: worker.GetType().FullName);
+        }, style: style?.Merge(BaseStyle) ?? BaseStyle, id: worker.GetType().FullName);
     }
 }

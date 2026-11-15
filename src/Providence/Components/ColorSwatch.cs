@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
+using Verse.ProfilerUI;
 using Void;
 using static Void.Styles;
 
@@ -20,8 +21,8 @@ public static class ComponentColorSwatch
         var key = UIBranch.ResolveKey(id, file, line);
         return b.Div(draw: r =>
         {
-            Widgets.DrawBoxSolid(r, new Color(1f, 1f, 1f, 0.6f));
-            Widgets.DrawRectFast(r.ContractedBy(1f), color);
+            Widgets.DrawLightHighlight(r);
+            ProfilerGui.Fill(r.ContractedBy(2f), color);
             if (onHover != null && Mouse.IsOver(r)) onHover(r);
         }, style: style == null ? SwatchStyle : style.Merge(SwatchStyle), id: key);
     }

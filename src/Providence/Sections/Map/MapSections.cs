@@ -43,12 +43,12 @@ public class MapSection_Conditions() : SectionWorker<Map>("Conditions", SectionC
     {
         b.Div(b2 =>
         {
-            b2.Div(chips =>
-            {
-                var active = t.gameConditionManager.ActiveConditions;
-                if (active.Count == 0) chips.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
-                foreach (var condition in active.ToList()) DrawCondition(chips, condition);
-            }, style: Chips.Wrap);
+            // b2.Div(chips =>
+            // {
+            //     var active = t.gameConditionManager.ActiveConditions;
+            //     if (active.Count == 0) chips.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
+            //     foreach (var condition in active.ToList()) DrawCondition(chips, condition);
+            // }, style: Chips.Wrap);
 
             b2.Button("Add condition", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenTable(t, ctx), style: Box().SelfStart());
@@ -57,14 +57,14 @@ public class MapSection_Conditions() : SectionWorker<Map>("Conditions", SectionC
 
     private static void DrawCondition(UIBranch b, GameCondition condition)
     {
-        b.Div(chip =>
-        {
-            chip.Text(condition.LabelCap + " (" + (condition.Permanent
-                ? "permanent"
-                : condition.TicksLeft.ToStringTicksToPeriod()) + ")", Box().NoWrap());
-            chip.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                onClick: _ => condition.End(), id: "end");
-        }, r => Chips.Draw(r, condition.TooltipString), id: condition.GetUniqueLoadID(), style: Chips.Chip);
+        // b.Div(chip =>
+        // {
+        //     chip.Text(condition.LabelCap + " (" + (condition.Permanent
+        //         ? "permanent"
+        //         : condition.TicksLeft.ToStringTicksToPeriod()) + ")", Box().NoWrap());
+        //     chip.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
+        //         onClick: _ => condition.End(), id: "end");
+        // }, r => Chips.Draw(r, condition.TooltipString), id: condition.GetUniqueLoadID(), style: Chips.Chip);
     }
 
     private static void OpenTable(Map map, IEditorContext ctx)

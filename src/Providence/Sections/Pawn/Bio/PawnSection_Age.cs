@@ -22,20 +22,21 @@ public class PawnSection_Age() : SectionWorker<Pawn>("Age", SectionCategory.Gene
 
         b.Div(b2 =>
         {
-            b2.LabeledWidget("Biological", b3 => b3.InputNumber(tracker.AgeBiologicalYears, t => SetAge(t)),
-                r => TooltipHandler.TipRegion(r, t.ageTracker.AgeTooltipString));
-            b2.LabeledWidget("Chronological",
-                b3 => b3.InputNumber(tracker.AgeChronologicalYears, t => SetAge(chrono: t)),
-                r => TooltipHandler.TipRegion(r, t.ageTracker.AgeTooltipString));
+            b2.LabeledWidget("Biological age", b3 => b3.InputNumber(tracker.AgeBiologicalYears, v => SetAge(v)),
+                r => TooltipHandler.TipRegion(r, t.ageTracker.AgeTooltipString), labelWidth: 140f );
+            b2.LabeledWidget("Chronological age",
+                b3 => b3.InputNumber(tracker.AgeChronologicalYears, v => SetAge(chrono: v)),
+                r => TooltipHandler.TipRegion(r, t.ageTracker.AgeTooltipString), labelWidth: 140f);
         }, style: Column(GenUI.GapTiny));
+        return;
 
 
         void SetAge(int? bio = null, int? chrono = null)
         {
-            if (bio is { } b)
+            if (bio is { } bv)
             {
                 var min = tracker.Adult ? Mathf.FloorToInt(tracker.AdultMinAge) : 0;
-                tracker.AgeBiologicalTicks = (long)Mathf.Max(b, min) * GenDate.TicksPerYear;
+                tracker.AgeBiologicalTicks = (long)Mathf.Max(bv, min) * GenDate.TicksPerYear;
             }
 
             if (chrono is { } c)

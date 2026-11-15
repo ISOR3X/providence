@@ -34,8 +34,8 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
         if (backstory != null)
             onHover = r => TooltipHandler.TipRegion(r, DescribeBackstory(backstory, pawn));
 
-        b.LabeledWidget(slot.ToString(), b2 => b2.Button(buttonLabel, onHover: onHover, disabled: backstory == null,
-            onClick: _ => OpenTable(pawn, slot), style: Box().Width(180f)));
+        b.LabeledWidget(slot + " story", b2 => b2.Button(buttonLabel, onHover: onHover, disabled: backstory == null,
+            onClick: _ => OpenTable(pawn, slot), style: Box().Width(180f)), labelWidth: 140f);
     }
 
     /// <summary>

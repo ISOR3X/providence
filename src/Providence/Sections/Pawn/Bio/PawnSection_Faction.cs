@@ -22,7 +22,7 @@ public class PawnSection_Faction() : SectionWorker<Pawn>("Faction", SectionCateg
         var (label, icon, color) = Meta(t.Faction);
         b.LabeledWidget("Faction", b2 => b2.Button(label, icon, color,
             onHover: r => TooltipHandler.TipRegion(r, Tooltip(t.Faction)),
-            onClick: _ => OpenMenu(t), style: Box().Width(180f)));
+            onClick: _ => OpenMenu(t), style: Box().Width(180f)), labelWidth: 140f);
     }
 
     private static void OpenMenu(Pawn pawn)

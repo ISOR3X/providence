@@ -44,16 +44,6 @@ public static partial class Components
         return PlaceholderStyles[font] = style;
     }
 
-    /// <summary>
-    ///     Makes a disabled field use up a control id like an enabled one does. IMGUI hands them out in call order and
-    ///     keyboard focus is one of them, so when a field is enabled and starts taking an id, every field after it would
-    ///     get the next one, and the focus would move to the field before the one that had it.
-    /// </summary>
-    private static void TakeControlId()
-    {
-        GUIUtility.GetControlID(FocusType.Passive);
-    }
-
     /// <summary>Clears keyboard focus. Can be called from any draw callback.</summary>
     private static void Unfocus()
     {
@@ -157,13 +147,17 @@ public static partial class Components
 
                 var next = value;
                 using (new TextBlock(InputMetrics(size)))
-                using (new GUIColor(disabled ? color with { a = color.a * 0.5f } : color))
+                using (new GUIColor(color))
                 {
                     var inputStyle = ResolveTextFieldStyle(variant, effectivelyFocused);
                     if (disabled)
                     {
-                        GUIUtility.GetControlID(FocusType.Passive);
-                        GUI.Label(r, value, inputStyle);
+                        // A real text field with GUI.enabled off keeps its background and border (a Label drops them),
+                        // gets dimmed by Unity, ignores input, and takes its own control id.
+                        var wasEnabled = GUI.enabled;
+                        GUI.enabled = false;
+                        GUI.TextField(r, value, inputStyle);
+                        GUI.enabled = wasEnabled;
                     }
                     else
                     {

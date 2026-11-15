@@ -254,21 +254,11 @@ public class ThingSection_Persona() : ThingSection("Persona weapon")
             {
                 if (link.TraitsListForReading.Count == 0)
                     chips.Text("No traits", Box().TextColor(ColoredText.SubtleGrayColor));
-                foreach (var trait in link.TraitsListForReading.ToList()) DrawTrait(chips, link, trait);
-            }, style: Chips.Wrap);
+                foreach (var trait in link.TraitsListForReading.ToList()) chips.Chip(trait.LabelCap, onClose:_ => link.TraitsListForReading.Remove(trait));
+            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap());
             b2.Button("Add trait", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenMenu(link, t), style: Box().SelfStart());
         }, style: Column(GenUI.GapSmall));
-    }
-
-    private static void DrawTrait(UIBranch b, CompBladelinkWeapon link, WeaponTraitDef trait)
-    {
-        b.Div(chip =>
-        {
-            chip.Text(trait.LabelCap, Box().NoWrap());
-            chip.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                onClick: _ => link.TraitsListForReading.Remove(trait), id: "remove");
-        }, r => Chips.Draw(r, trait.description), id: trait.defName, style: Chips.Chip);
     }
 
     private static void OpenMenu(CompBladelinkWeapon link, Thing thing)

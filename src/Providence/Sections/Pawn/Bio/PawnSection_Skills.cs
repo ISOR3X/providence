@@ -1,9 +1,11 @@
 using Providence;
+using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
+using Void.Native;
 using static Void.Components.Components;
 using static Void.Styles;
 
@@ -35,39 +37,34 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
         b.Div(b2 =>
         {
             foreach (var def in SkillUI.skillDefsInListOrderCached) DrawSkill(b2, t, def);
-
-            b2.Button("Presets", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                onClick: _ => Find.WindowStack.Add(new FloatMenu(Presets(t))), style: Box().SelfStart());
-        }, style: Column(GenUI.GapTiny));
+        }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapSmall).GridCols(TrackSizingFunction.AutoFill(240f)));
+        b.Button("Presets", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+            onClick: _ => Find.WindowStack.Add(new FloatMenu(Presets(t))), style: Box().SelfStart());
     }
 
     private static void DrawSkill(UIBranch b, Pawn pawn, SkillDef def)
     {
         var skill = pawn.skills.GetSkill(def);
 
-        b.Div(row =>
-        {
-            row.Text(def.LabelCap, Box().Width(LabelWidth));
-            row.Button(icon: PassionIcon(skill.passion), variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                onClick: _ => SetPassion(skill, (int)skill.passion + (Event.current.shift ? -1 : 1)),
-                style: Box().Size(RowHeight, RowHeight));
-
-            if (skill.TotallyDisabled)
+        b.LabeledWidget(def.LabelCap, b2 =>
             {
-                row.Text("-", Box().TextColor(SkillUI.DisabledSkillColor));
-                return;
-            }
+                b2.Button(icon: PassionIcon(skill.passion), variant: ComponentVariant.Ghost, size: ComponentSize.Small,
+                    onClick: _ => SetPassion(skill, (int)skill.passion + (Event.current.shift ? -1 : 1)));
 
-            var (min, max) = Bounds(skill);
-            row.InputNumber(skill.GetLevel(), v => SetLevel(skill, v), min, max,
-                draw: r => Widgets.FillableBar(r, skill.GetLevel() / (float)SkillRecord.MaxLevel,
-                    BarTexture(skill), InspectPaneFiller.HealthTex, false),
-                variant: ComponentVariant.Ghost, style: Box().Flex1().Height(RowHeight).TextColor(LevelColor(skill)));
-        }, r =>
-        {
-            Widgets.DrawHighlightIfMouseover(r);
-            TooltipHandler.TipRegion(r, SkillUI.GetSkillDescription(skill));
-        }, id: def.defName, style: Row(GenUI.GapTiny).ItemsCenter().Height(RowHeight).MaxWidth(320f));
+                if (skill.TotallyDisabled)
+                {
+                    b2.Text("-", Box().TextColor(SkillUI.DisabledSkillColor).Height(RowHeight).Anchor(TextAnchor.MiddleLeft));
+                    return;
+                }
+
+                var (min, max) = Bounds(skill);
+                b2.InputNumber(skill.GetLevel(), v => SetLevel(skill, v), min, max,
+                    draw: r => Widgets.FillableBar(r, skill.GetLevel() / (float)SkillRecord.MaxLevel,
+                        BarTexture(skill), InspectPaneFiller.HealthTex, false),
+                    variant: ComponentVariant.Ghost,
+                    style: Box().Flex1().Height(RowHeight).TextColor(LevelColor(skill)));
+            },
+            onHover: r => TooltipHandler.TipRegion(r, SkillUI.GetSkillDescription(skill)));
     }
 
     private static List<FloatMenuOption> Presets(Pawn p)

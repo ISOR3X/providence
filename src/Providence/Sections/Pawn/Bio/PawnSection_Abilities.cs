@@ -2,6 +2,7 @@ using Providence;
 using Providence.Components;
 using RimWorld;
 using Verse;
+using Verse.ProfilerUI;
 using Void;
 using Void.Components;
 using static Void.Components.Components;
@@ -24,34 +25,24 @@ public class PawnSection_Abilities() : SectionWorker<Pawn>("Abilities", SectionC
     {
         b.Div(b2 =>
         {
-            b2.Div(chips =>
+            b2.Div(b3 =>
             {
                 var abilities = t.abilities.AllAbilitiesForReading.Where(a => a.def.showOnCharacterCard)
                     .OrderBy(a => a.def.level).ThenBy(a => a.def.EntropyGain).ToList();
-                if (abilities.Count == 0) chips.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
+                if (abilities.Count == 0) b3.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
 
-                foreach (var ability in abilities) DrawAbility(chips, t, ability);
-            }, style: Chips.Wrap);
+                foreach (var ability in abilities)
+                    b3.Chip(icon: ability.def.uiIcon, onHover: r =>
+                    {
+                        TooltipHandler.TipRegion(r,
+                            ability.Tooltip + "\n\n" +
+                            "ClickToLearnMore".Translate().Colorize(ColoredText.SubtleGrayColor));
+                    }, onClick: _ => Find.WindowStack.Add(new Dialog_InfoCard(ability.def)), onClose: _ => t.abilities.RemoveAbility(ability.def), size: ComponentSize.Large);
+            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().ItemsStart().MinHeight(60f + GenUI.GapTiny * 3), draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground); });
 
             b2.Button("Add ability", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenTable(t, ctx), style: Box().SelfStart());
-        }, style: Column(GenUI.GapSmall));
-    }
-
-    private static void DrawAbility(UIBranch b, Pawn pawn, Ability ability)
-    {
-        var def = ability.def;
-        b.Div(chip =>
-        {
-            chip.Div(draw: r =>
-            {
-                if (Widgets.ButtonInvisible(r)) Find.WindowStack.Add(new Dialog_InfoCard(def));
-            }, builder: icon => icon.Icon(def.uiIcon, size: ComponentSize.Large), style: Box().Height(Chips.Height));
-            chip.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                onClick: _ => pawn.abilities.RemoveAbility(def), id: "remove");
-        }, r => Chips.Draw(r, ability.Tooltip + "\n\n" +
-                              "ClickToLearnMore".Translate().Colorize(ColoredText.SubtleGrayColor)),
-            id: def.defName, style: Chips.Chip);
+        }, style: Column(GenUI.GapTiny).HeightFull());
     }
 
     private static void OpenTable(Pawn pawn, IEditorContext ctx)

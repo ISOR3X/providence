@@ -3,6 +3,7 @@ using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.ProfilerUI;
 using Void;
 using Void.Components;
 using Void.Native;
@@ -27,39 +28,38 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
     {
         b.Div(b2 =>
         {
-            b2.Div(chips =>
+            b2.Div(b3 =>
             {
-                var traits = t.story.traits.TraitsSorted;
+                // b3.Text("Traits");
+                DrawTraits(b3, t);
+                // b3.Text("Incapable of");
+                DrawIncapableOf(b3, t);
+            }, style: Grid().GapX(GenUI.GapTiny).GridCols(TrackSizingFunction.Fr(3), TrackSizingFunction.Fr(2)).GridFlow(TaffyGridAutoFlow.Column));
+
+            b2.Button("Add trait...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                onClick: _ => OpenTable(t, ctx), style: Box().SelfStart());
+        }, style: Column(GenUI.GapTiny).HeightFull());
+    }
+
+    private static void DrawTraits(UIBranch b, Pawn pawn)
+    {
+        b.Div(chips =>
+            {
+                var traits = pawn.story.traits.TraitsSorted;
                 if (traits.Count == 0)
                 {
-                    var empty = t.DevelopmentalStage.Baby() ? "TraitsDevelopLaterBaby".Translate() : "None".Translate();
+                    var empty = pawn.DevelopmentalStage.Baby()
+                        ? "TraitsDevelopLaterBaby".Translate()
+                        : "None".Translate();
                     chips.Text(empty, Box().TextColor(ColoredText.SubtleGrayColor));
                 }
 
-                foreach (var trait in traits) DrawTrait(chips, t, trait);
-            }, style: Chips.Wrap);
-
-            b2.Button("Add trait", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                onClick: _ => OpenTable(t, ctx), style: Box().SelfStart());
-
-            DrawIncapableOf(b2, t);
-        }, style: Column(GenUI.GapSmall));
-    }
-
-    private static void DrawTrait(UIBranch b, Pawn pawn, Trait trait)
-    {
-        b.Div(chip =>
-        {
-            chip.Text(trait.LabelCap, Box().NoWrap().TextColor(TraitColor(trait)));
-            chip.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                onClick: _ => pawn.story.traits.RemoveTrait(trait), id: "remove");
-        }, r =>
-        {
-            Widgets.DrawRectFast(r, CharacterCardUtility.StackElementBackground);
-            if (!Mouse.IsOver(r)) return;
-            Widgets.DrawHighlight(r);
-            TooltipHandler.TipRegion(r, trait.TipString(pawn));
-        }, id: trait.def.defName + trait.Degree, style: Chips.Chip);
+                foreach (var trait in traits)
+                    chips.Chip(trait.LabelCap, onClose: _ => pawn.story.traits.RemoveTrait(trait),
+                        onHover: r => TooltipHandler.TipRegion(r, trait.TipString(pawn)),
+                        style: Box().TextColor(TraitColor(trait)));
+            }, style: Row(GenUI.GapTiny).MinHeight(48f + GenUI.GapTiny * 3).Padding(GenUI.GapTiny).FlexWrap(),
+            draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground); });
     }
 
     private static Color TraitColor(Trait trait)
@@ -71,23 +71,25 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
     private static void DrawIncapableOf(UIBranch b, Pawn pawn)
     {
         var tags = CharacterCardUtility.WorkTagsFrom(pawn.CombinedDisabledWorkTags).ToList();
-        if (tags.Count == 0) return;
 
-        b.Text("Incapable of", Box().TextColor(ColoredText.SubtleGrayColor));
-        b.Div(chips =>
-        {
-            foreach (var tag in tags)
-                chips.Div(chip => chip.Text(tag.LabelTranslated().CapitalizeFirst(),
-                        Box().NoWrap().TextColor(CharacterCardUtility.GetDisabledWorkTagLabelColor(pawn, tag))),
-                    r =>
-                    {
-                        Widgets.DrawRectFast(r, CharacterCardUtility.StackElementBackground);
-                        if (!Mouse.IsOver(r)) return;
-                        Widgets.DrawHighlight(r);
-                        TooltipHandler.TipRegion(r, CharacterCardUtility.GetWorkTypeDisabledCausedBy(pawn, tag) + "\n" +
-                                                    CharacterCardUtility.GetWorkTypesDisabledByWorkTag(tag));
-                    }, id: tag.ToString(), style: Chips.Chip);
-        }, style: Chips.Wrap);
+        b.Div(b2 =>
+            {
+                if (tags.Count == 0)
+                {
+                    b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
+                    return;
+                }
+
+                foreach (var tag in tags)
+                    b2.Chip(tag.LabelTranslated().CapitalizeFirst(), onHover: r =>
+                        {
+                            TooltipHandler.TipRegion(r,
+                                CharacterCardUtility.GetWorkTypeDisabledCausedBy(pawn, tag) + "\n" +
+                                CharacterCardUtility.GetWorkTypesDisabledByWorkTag(tag));
+                        },
+                        style: Box().TextColor(CharacterCardUtility.GetDisabledWorkTagLabelColor(pawn, tag)));
+            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
+            draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground); });
     }
 
     private static void OpenTable(Pawn pawn, IEditorContext ctx)

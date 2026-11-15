@@ -18,7 +18,7 @@ public static class ComponentLabeledWidget
     {
         var key = UIBranch.ResolveKey(id, file, line);
 
-        var widgetStyle = Row(new TaffyAxes(16f, 8f)).ItemsCenter();
+        var widgetStyle = Row(GenUI.GapTiny).ItemsCenter();
         var mergedStyle = style == null ? widgetStyle : style.Merge(widgetStyle);
 
         return b.Div(b2 =>

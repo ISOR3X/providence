@@ -40,7 +40,8 @@ internal class Window_Editor : DevWindow, IEditorContext
         Navigate(target);
     }
 
-    // protected override Style? ContentStyle => Box().Padding(0f);
+    protected override Style? ContentStyle => Box().Padding(0f);
+    
     public override Vector2 InitialSize => Page.StandardSize;
 
     protected override string Title => "Editor";
@@ -168,7 +169,7 @@ internal class Window_Editor : DevWindow, IEditorContext
         var scope = new LayoutScope(t, this, tab.Key, [.. tab]);
         // A fresh id per tab, so one tab's nodes and state never leak into another's.
         b.Div(b2 => ObjectLayout.For(t).DrawCategory(b2, scope),
-            style: Column(GenUI.GapSmall).OverflowYAuto().Flex1().MinHeight(0f).Padding(GenUI.GapSmall),
+            style: Column(GenUI.GapTiny).OverflowYAuto().Flex1().MinHeight(0f).Padding(GenUI.GapSmall),
             id: "tab:" + tab.Key.Id);
     }
 

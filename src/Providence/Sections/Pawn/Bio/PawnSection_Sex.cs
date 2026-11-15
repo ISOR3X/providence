@@ -20,7 +20,7 @@ public class PawnSection_Sex() : SectionWorker<Pawn>("Sex", SectionCategory.Gene
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         b.LabeledWidget("Sex", b2 => b2.Button(t.gender.GetLabel().CapitalizeFirst(), t.gender.GetIcon(),
-            onClick: _ => OpenMenu(t), style: Box().Width(180f)));
+            onClick: _ => OpenMenu(t), style: Box().Width(180f)), labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 
     private static void OpenMenu(Pawn pawn)
