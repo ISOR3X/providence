@@ -30,7 +30,14 @@ public unsafe class UITree : IDisposable
     internal readonly NodeTable Nodes = new();
 
     /// <summary>The scroll views currently open while drawing: the index at which each closes, and its state.</summary>
-    private readonly List<(int end, ScrollState state, WheelGuard guard)> _openScrollViews = [];
+    private readonly List<(int end, int order, ScrollState state, WheelGuard guard)> _openScrollViews = [];
+
+    /// <summary>
+    ///     The nodes with an after-callback whose subtree is being drawn: the index at which each ends, its rect, and
+    ///     whether the mouse was hidden from it. <c>order</c> is shared with <see cref="_openScrollViews" />, to tell
+    ///     which of the two opened last.
+    /// </summary>
+    private readonly List<(int end, int order, Action<Rect> hook, Rect rect, bool masked)> _openAfters = [];
 
     /// <summary>How many times the tree was built, so a rebuild within a frame is not mistaken for the same build.</summary>
     private int _buildCount;
@@ -188,6 +195,9 @@ public unsafe class UITree : IDisposable
             if (maskType) Event.current.type = EventType.Used;
         }
 
+        _openAfters.Clear();
+        var order = 0;
+
         // Closes the scroll views even if a draw callback throws, so IMGUI's clip stack stays balanced.
         try
         {
@@ -202,12 +212,8 @@ public unsafe class UITree : IDisposable
                     blocking = false;
                 }
 
-                // Close the scroll views whose content ended before this node.
-                while (_openScrollViews.Count > 0 && i >= _openScrollViews[^1].end)
-                {
-                    EndScrollView(_openScrollViews[^1].guard);
-                    _openScrollViews.RemoveAt(_openScrollViews.Count - 1);
-                }
+                // Close the scroll views whose content ended before this node, and run what comes after those nodes.
+                CloseScopes(i);
 
                 var layout = Frame.Layouts[i];
                 var rect = new Rect(layout.x, layout.y, layout.width, layout.height);
@@ -222,21 +228,76 @@ public unsafe class UITree : IDisposable
                 Frame.Draws[i]?.Invoke(rect);
                 if (debug) Widgets.DrawRectFast(rect, Color.red with { a = 0.25f });
 
+                // Before the scroll view of the same node, which then closes first: this node's own scrolling is
+                // inside it, so what runs after it is outside that.
+                if (Frame.DrawsAfter[i] is { } after)
+                    _openAfters.Add(((int)Frame.Records[i].subtree_end, order++, after, rect, blocking));
+
                 if ((layout.flags & (NODE_SCROLL_X | NODE_SCROLL_Y)) != 0)
                 {
                     var state = BeginScrollView(Frame.Records[i].key, rect, layout, out var guard);
-                    _openScrollViews.Add(((int)Frame.Records[i].subtree_end, state, guard));
+                    _openScrollViews.Add(((int)Frame.Records[i].subtree_end, order++, state, guard));
                 }
             }
+
+            CloseScopes(int.MaxValue);
         }
         finally
         {
             for (var i = _openScrollViews.Count - 1; i >= 0; i--) EndScrollView(_openScrollViews[i].guard);
             _openScrollViews.Clear();
+            _openAfters.Clear();
             if (blocking)
             {
                 Event.current.mousePosition = mouse;
                 if (maskType) Event.current.type = type;
+            }
+        }
+
+        // Closes what ended at or before `upTo`, innermost first: a scroll view ends, or a node's after-callback runs.
+        // The one opened last is the innermost, whichever kind it is.
+        void CloseScopes(int upTo)
+        {
+            while (true)
+            {
+                var view = _openScrollViews.Count > 0 && upTo >= _openScrollViews[^1].end;
+                var hasAfter = _openAfters.Count > 0 && upTo >= _openAfters[^1].end;
+                if (!view && !hasAfter) return;
+
+                if (!hasAfter || (view && _openScrollViews[^1].order > _openAfters[^1].order))
+                {
+                    EndScrollView(_openScrollViews[^1].guard);
+                    _openScrollViews.RemoveAt(_openScrollViews.Count - 1);
+                    continue;
+                }
+
+                var (_, _, hook, rect, masked) = _openAfters[^1];
+                _openAfters.RemoveAt(_openAfters.Count - 1);
+
+                // The node was drawn with the mouse hidden by a blocker that has since been passed (it is inside the
+                // node): hide it from this too, as it was from the node.
+                var hide = masked && !blocking;
+                var current = Event.current;
+                var position = current.mousePosition;
+                var currentType = current.type;
+                if (hide)
+                {
+                    current.mousePosition = new Vector2(-10000f, -10000f);
+                    if (maskType) current.type = EventType.Used;
+                }
+
+                try
+                {
+                    hook(rect);
+                }
+                finally
+                {
+                    if (hide)
+                    {
+                        current.mousePosition = position;
+                        if (maskType) current.type = currentType;
+                    }
+                }
             }
         }
     }

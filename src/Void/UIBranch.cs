@@ -68,13 +68,20 @@ public class UIBranch
     ///     node's rect, e.g. for an overlay. Only the node's own subtree still sees the mouse. Use it on a node that is
     ///     not inside a scroll container.
     /// </param>
+    /// <param name="drawAfter">
+    ///     Called once this node's whole subtree is drawn. A node's own <paramref name="draw" /> comes before its
+    ///     children's, so it cannot tell whether one of them took an input event; this can. IMGUI controls mark the
+    ///     events they act on as used (<c>Event.current.type == EventType.Used</c>), so a node that reacts to input
+    ///     (a clickable row) should do it here, and only for events still unused. The mouse is hidden from it by
+    ///     <paramref name="blocksInput" /> nodes exactly as it is from <paramref name="draw" />.
+    /// </param>
     public UINode Div(Action<UIBranch>? builder = null, Action<Rect>? draw = null, LeafContext? context = null,
-        Style? style = null, string? id = null, bool blocksInput = false, [CallerFilePath] string? file = null,
-        [CallerLineNumber] int line = 0)
+        Style? style = null, string? id = null, bool blocksInput = false, Action<Rect>? drawAfter = null,
+        [CallerFilePath] string? file = null, [CallerLineNumber] int line = 0)
     {
         var key = _tree.Nodes.Child(_key, ResolveKey(id, file, line));
         var index = _tree.Frame.Open(key, draw, _tree.Nodes.Style(key, style), context,
-            _tree.Nodes.Measure(key, context));
+            _tree.Nodes.Measure(key, context), drawAfter);
         if (blocksInput) _tree.Frame.Blockers.Add(index);
 
         // Children append themselves after this node; Close records where its subtree ends.

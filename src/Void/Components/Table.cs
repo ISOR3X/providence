@@ -128,8 +128,8 @@ public static partial class Components
         ///     The table remembers its sorted and filtered rows while <paramref name="rows" /> and
         ///     <paramref name="filter" /> are the same: to change the rows, pass a new list.
         ///     Columns may be built again every frame, to capture what is on screen.
-        ///     <paramref name="onRowClick" /> fires on mouse-down without consuming the event, so a button
-        ///     inside a cell will fire as well.
+        ///     <paramref name="onRowClick" /> fires on mouse-down, after the cells are drawn and without consuming the
+        ///     event. A control in a cell that took the click (a button, an input) keeps it from the row.
         ///     <paramref name="onRowHover" /> is called every frame the mouse is over a row, for tooltips.
         ///     By default the table is as tall as its rows, up to <paramref name="maxRowsVisibleAtOnce" />.
         ///     Give <paramref name="style" /> a height, or a flex grow (<c>Flex1().MinHeight(0f)</c> to take the space a
@@ -210,17 +210,28 @@ public static partial class Components
                                 style: GetTableCellStyle(column), id: TableCellId(c));
                         }
                     }, rowHeight, visibleRows, rowKey, overscan,
-                    (item, index) => r => DrawTableRow(r, index, item, highlightRow, onRowClick, onRowHover),
+                    (item, index) => r => DrawTableRow(r, index, item, highlightRow, onRowHover),
+                    onRowClick == null ? null : (item, _) => r => DoTableRowClick(r, item, onRowClick),
                     sizedByCaller ? TableListFillStyle : scrolls ? null : TableListFitsStyle);
             }, style: style == null ? TableRootStyle : style.Merge(TableRootStyle), id: key);
         }
     }
 
     /// <summary>
-    ///     Paints a row: selection or zebra, and hover; and reports the click.
+    ///     Reports a click on a row, from after its cells are drawn: a button or input in a cell has taken the event by
+    ///     then (it is no longer a mouse-down), and that click is not for the row.
+    /// </summary>
+    private static void DoTableRowClick<TRow>(Rect r, TRow item, Action<TRow> onRowClick)
+    {
+        if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(r))
+            onRowClick(item);
+    }
+
+    /// <summary>
+    ///     Paints a row: selection or zebra, and hover.
     /// </summary>
     private static void DrawTableRow<TRow>(Rect r, int index, TRow item,
-        Func<TRow, bool>? highlightRow, Action<TRow>? onRowClick, Action<Rect, TRow>? onRowHover)
+        Func<TRow, bool>? highlightRow, Action<Rect, TRow>? onRowHover)
     {
         if (highlightRow?.Invoke(item) ?? false) Widgets.DrawHighlightSelected(r);
         else if (index % 2 == 1) Widgets.DrawLightHighlight(r);
@@ -233,8 +244,6 @@ public static partial class Components
         if (!Mouse.IsOver(r)) return;
 
         onRowHover?.Invoke(r, item);
-        if (onRowClick != null && Event.current.type == EventType.MouseDown && Event.current.button == 0)
-            onRowClick(item);
     }
 
     /// <summary>

@@ -31,6 +31,8 @@ public static partial class Components
         ///         the list as of the last draw, which is <c>null</c> until the list has been drawn once or when it does not
         ///         scroll.
         ///     </para>
+        ///     <paramref name="rowDrawAfter" /> is the same but runs once the row's content is drawn, for a row that reacts
+        ///     to input (a click) only if nothing in it took the event; see <c>drawAfter</c> of <c>Div</c>.
         ///     TODO: Sounds on row hover
         /// </summary>
         public UINode List<T>(
@@ -41,6 +43,7 @@ public static partial class Components
             Func<T, string>? itemKey = null,
             int overscan = 2,
             Func<T, int, Action<Rect>?>? rowDraw = null,
+            Func<T, int, Action<Rect>?>? rowDrawAfter = null,
             Style? style = null,
             string? id = null,
             [CallerFilePath] string? file = null,
@@ -99,7 +102,8 @@ public static partial class Components
                     {
                         var item = items[i];
                         content.Div(row => drawItem(row, item), rowDraw?.Invoke(item, i),
-                            style: i == first ? firstRowStyle : rowStyle, id: itemKey?.Invoke(item) ?? $"i{i}");
+                            style: i == first ? firstRowStyle : rowStyle, id: itemKey?.Invoke(item) ?? $"i{i}",
+                            drawAfter: rowDrawAfter?.Invoke(item, i));
                     }
                 }, style: ListContentStyles.Get((contentHeight, gapY)));
             }, style: (style ?? new Style()).Merge(ListViewportStyles.Get(viewportHeight)), id: key);
