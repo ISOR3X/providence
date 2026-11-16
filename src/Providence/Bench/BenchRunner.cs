@@ -47,6 +47,7 @@ internal static class BenchRunner
     private static int _gcStart;
     private static Sample _current = new();
     private static bool _done;
+    private static bool _microDone;
 
     // Editor stage
     private static string _save = "";
@@ -123,6 +124,12 @@ internal static class BenchRunner
         // Only once startup is over: defs loaded (DefOfs are null before) and no loading screen.
         if (_scenario == null && (Current.ProgramState != ProgramState.Entry || LongEventHandler.AnyEventNowOrWaiting))
             return;
+        if (_scenario == null && !_microDone && GenCommandLine.CommandLineArgPassed("VoidBenchMicro"))
+        {
+            _microDone = true;
+            Notes.AppendLine("== Style construction micro-benchmark ==").Append(BenchStyleMicro.Run());
+        }
+
         if (_scenario == null && !StartNextRun()) return;
 
         var run = Runs[_runIndex];

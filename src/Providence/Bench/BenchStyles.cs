@@ -27,6 +27,8 @@ internal static class BenchStyles
 
     public static void Install(Harmony harmony)
     {
+        // The first Style also pays for type initialisation, which inflated this to 704 B once; measure the second.
+        _ = new Style();
         var before = GC.GetAllocatedBytesForCurrentThread();
         _ = new Style();
         StyleBytes = GC.GetAllocatedBytesForCurrentThread() - before;
