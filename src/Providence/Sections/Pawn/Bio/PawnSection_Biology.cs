@@ -1,6 +1,7 @@
 using Providence;
 using Providence.Components;
 using RimWorld;
+using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 using Void;
@@ -33,11 +34,76 @@ public class PawnSection_Info() : SectionWorker<Pawn>("Info", SectionCategory.Ge
                 if (t.needs?.energy != null) Widget(row, InspectPaneFiller.DrawMechEnergy, t);
             }, style: Row(new TaffyAxes(GenUI.GapSmall, GenUI.GapTiny)).FlexWrap());
             b2.Text(InspectString(t));
+
+            b2.Div(b3 =>
+            {
             if (t.Map == Find.CurrentMap)
-                // A column stretches its children across; SelfStart keeps the button as wide as its label.
-                b2.Button("Jump to", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                    onClick: _ => CameraJumper.TryJumpAndSelect(t), style: Box().SelfStart());
+                b3.Button("Jump to", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                    onClick: _ => CameraJumper.TryJumpAndSelect(t));
+            
+            if (CanTeleport(t))
+                b3.Button("Teleport to...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                    onClick: _ => BeginTeleport(t, ctx));
+            }, style: Row(GenUI.GapTiny));
+            
+
         }, style: Column(GenUI.GapTiny));
+    }
+
+    /// <summary>
+    ///     A spawned pawn can be moved on its map. A living world pawn (free, in a caravan and so on) is spawned onto the
+    ///     map in view, so that needs a map to be open.
+    /// </summary>
+    private static bool CanTeleport(Pawn pawn)
+    {
+        if (pawn.Spawned) return true;
+        return pawn is { Dead: false, Destroyed: false } && Find.CurrentMap != null && Find.WorldPawns.Contains(pawn);
+    }
+
+    /// <summary>
+    ///     Closes the editor so the map is clickable, lets the user pick a cell, and opens the editor again afterwards,
+    ///     also when the targeting is cancelled. From the world view it first goes back to the map, since a cell can
+    ///     only be picked there.
+    /// </summary>
+    private static void BeginTeleport(Pawn pawn, IEditorContext ctx)
+    {
+        // A spawned pawn moves on its own map, a world pawn arrives on the one in view.
+        var map = pawn.Map ?? Find.CurrentMap;
+        if (map == null) return;
+
+        ctx.Window.Close();
+        // Show that map, as there is nowhere else to click: the pawn's own map, or the map in view if the world is.
+        if (Find.CurrentMap != map || WorldRendererUtility.WorldRendered)
+            CameraJumper.TryJump(pawn.Spawned ? pawn.Position : map.Center, map);
+
+        Find.Targeter.BeginTargeting(TargetingParameters.ForCell(),
+            target => Teleport(pawn, map, target.Cell),
+            _ => { },
+            target => target.Cell.InBounds(map) && target.Cell.Standable(map),
+            actionWhenFinished: () => Find.WindowStack.Add(new Window_Editor()));
+    }
+
+    private static void Teleport(Pawn pawn, Map map, IntVec3 cell)
+    {
+        if (pawn.Spawned && pawn.Map == map)
+        {
+            pawn.Position = cell;
+            pawn.Notify_Teleported();
+            return;
+        }
+
+        // The pawn went elsewhere while picking (died, was spawned on another map): leave it.
+        if (pawn.Spawned || pawn.Dead || pawn.Destroyed)
+        {
+            Messages.Message("Providence: the pawn can no longer be teleported here.", MessageTypeDefOf.RejectInput,
+                false);
+            return;
+        }
+
+        // A caravan member is also a world pawn, but the caravan keeps its own list. Spawning removes it from the
+        // world pawns itself.
+        pawn.GetCaravan()?.RemovePawn(pawn);
+        GenSpawn.Spawn(pawn, cell, map);
     }
 
     private static void Widget(UIBranch b, Action<WidgetRow, Pawn> draw, Pawn pawn)
