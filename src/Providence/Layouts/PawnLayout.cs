@@ -93,6 +93,8 @@ public class PawnLayout : ObjectLayout<Pawn>
         }, style: HeadingOverSection());
     });
 
+    private static readonly LayoutNode Health = LayoutBuilder.Build(b => { b.Group<PawnSection_Hediffs>("Hediffs"); });
+
     private static readonly LayoutNode Gear = LayoutBuilder.Build(b =>
     {
         b.Group<PawnSection_Apparel>("Apparel");
@@ -125,6 +127,7 @@ public class PawnLayout : ObjectLayout<Pawn>
     {
         if (category == SectionCategory.General) return General;
         if (category == SectionCategory.Appearance) return Appearance;
+        if (category == SectionCategory.Health) return Health;
         if (category == SectionCategory.Gear) return Gear;
         return null;
     }

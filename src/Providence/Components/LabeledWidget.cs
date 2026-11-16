@@ -18,7 +18,8 @@ public static class ComponentLabeledWidget
     ///     Called when the row is clicked anywhere, the label included; for a row whose widget is a toggle.
     /// </param>
     public static UINode LabeledWidget(this UIBranch b, string label, Action<UIBranch> builder,
-        Action<Rect>? onHover = null, TaffyDimension? labelWidth = null, ComponentSize size = ComponentSize.Default,
+        Action<Rect>? onHover = null, TaffyDimension? labelWidth = null, bool disabled = false,
+        ComponentSize size = ComponentSize.Default,
         Style? style = null, string? id = null, Action? onClick = null,
         [CallerFilePath] string? file = null,
         [CallerLineNumber] int line = 0)
@@ -33,6 +34,8 @@ public static class ComponentLabeledWidget
         var labelStyle = labelWidth.Value.Unit == TaffyUnit.Auto
             ? Box().Flex1().MinWidth(0f).NoWrap().Font(SizeToFont(size))
             : Box().Width(labelWidth.Value).Font(SizeToFont(size));
+        if (disabled)
+            labelStyle.TextColor(ColoredText.SubtleGrayColor);
 
         return b.Div(b2 =>
         {
@@ -40,10 +43,45 @@ public static class ComponentLabeledWidget
             builder(b2);
         }, r =>
         {
-            Widgets.DrawHighlightIfMouseover(r);
+            if (onHover != null)
+                Widgets.DrawHighlightIfMouseover(r);
             onHover?.Invoke(r);
             if (onClick != null && Widgets.ButtonInvisible(r)) onClick();
         }, id: key, style: mergedStyle);
+    }
+
+    public static void LabeledSlider(this UIBranch b, string label, int value, Action<int> onChange, int min = 0,
+        int max = 9999, int step = 1, bool disabled = false, Func<int, string>? formatValue = null,
+        Action<Rect>? onHover = null)
+    {
+        b.LabeledWidget(label, b2 =>
+        {
+            b2.Div(b3 =>
+                {
+                    b3.Slider(value, onChange, min, max, step, style: Box().Flex1().Height(UIUtility.ButtonHeight),
+                        disabled: disabled);
+                    b3.Text(formatValue?.Invoke(value) ?? value.ToString(),
+                        style: Box().Anchor(TextAnchor.MiddleRight).Width(40f).TextColor(ColoredText.SubtleGrayColor));
+                },
+                style: Row(GenUI.GapTiny).Width(StandardComponentSize.ButtonWidth_Default).JustifyBetween()
+                    .ItemsCenter());
+        }, onHover: onHover, disabled: disabled);
+    }
+
+    public static void LabeledCheckbox(this UIBranch b, string label, bool value, Action<bool> onChange,
+        TaffyDimension? labelWidth = null)
+    {
+        labelWidth ??= Dimension.Px(100f + StandardComponentSize.ButtonWidth_Default - 24f);
+
+        b.LabeledWidget(label, b2 => b2.Checkbox(value, Set), onClick: () => Set(!value), labelWidth: labelWidth);
+        return;
+
+        void Set(bool newValue)
+        {
+            if (newValue == value) return;
+            onChange.Invoke(newValue);
+            // TODO: Checkbox sound
+        }
     }
 
     private static GameFont SizeToFont(ComponentSize size)
