@@ -78,6 +78,7 @@ internal static class BenchRunner
         BenchPhases.Install(harmony);
         _sampler = new AllocSampler();
         if (GenCommandLine.CommandLineArgPassed("VoidBenchStyles")) BenchStyles.Install(harmony);
+        if (GenCommandLine.CommandLineArgPassed("VoidBenchBuild")) BenchBuildProfile.Install(harmony);
 
         _save = GenCommandLine.TryGetCommandLineArg("VoidBenchSave", out var save) ? save : "New Arrivals2";
         Log.Message($"[Providence.Bench] {Runs.Count} grid runs queued, editor stage " +
@@ -151,6 +152,11 @@ internal static class BenchRunner
         {
             _current.Add(_layoutMs, ms, _frameAlloc, BenchPhases.Ms, BenchPhases.Bytes);
             _sampler.Label = $"{run.Case.Name} {(run.IsVoid ? "void" : "vanilla")}";
+            if (run.IsVoid)
+            {
+                BenchBuildProfile.Label = _sampler.Label;
+                BenchBuildProfile.CountFrame(_sampler.Label, BenchPhases.Ms[BenchPhases.Build]);
+            }
         }
 
         _frameAlloc = 0;
@@ -173,6 +179,7 @@ internal static class BenchRunner
         _frame = 0;
         _current = new Sample();
         _sampler.Label = null;
+        BenchBuildProfile.Label = null;
         BenchPhases.Reset();
         GC.Collect();
         _gcStart = GC.CollectionCount(0);
@@ -226,6 +233,8 @@ internal static class BenchRunner
             _current.Add(_layoutMs, repaintMs, _frameAlloc, BenchPhases.Ms, BenchPhases.Bytes);
             _sampler.Label = $"editor: {_tabs[_tabIndex]}";
             BenchStyles.Label = _sampler.Label;
+            BenchBuildProfile.Label = _sampler.Label;
+            BenchBuildProfile.CountFrame(_sampler.Label, BenchPhases.Ms[BenchPhases.Build]);
             BenchStyles.CountFrame(_sampler.Label);
             if (_current.Frame.Count >= MeasuredFrames)
             {
@@ -243,6 +252,7 @@ internal static class BenchRunner
     {
         _sampler.Label = null;
         BenchStyles.Label = null;
+        BenchBuildProfile.Label = null;
         if (++_tabIndex >= _tabs.Count)
         {
             Finish();
@@ -284,6 +294,16 @@ internal static class BenchRunner
         if (pawn == null) throw new InvalidOperationException("The save has no pawn to open the editor on.");
 
         _tabs = SectionWorker.ForCategorised(pawn).Select(g => g.Key.Id).ToList();
+        // What Window_Editor does on every frame to find its tabs.
+        for (var i = 0; i < 200; i++) SectionWorker.ForCategorised(pawn).ToList();
+        var categorised = Stopwatch.GetTimestamp();
+        const int categoriseRuns = 2000;
+        var categoriseBytes = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < categoriseRuns; i++) SectionWorker.ForCategorised(pawn).ToList();
+        categoriseBytes = GC.GetAllocatedBytesForCurrentThread() - categoriseBytes;
+        Notes.AppendLine($"SectionWorker.ForCategorised(pawn).ToList(): " +
+                         $"{(Stopwatch.GetTimestamp() - categorised) * 1e6 / Stopwatch.Frequency / categoriseRuns:0.0} us, " +
+                         $"{categoriseBytes / 1024.0 / categoriseRuns:0.0} KB per call");
         Notes.AppendLine($"Editor target: {pawn.LabelShort} ({pawn.GetType().Name}); tabs: {string.Join(", ", _tabs)}");
         var window = new Window_Editor(pawn);
         _editor = window;
@@ -331,6 +351,14 @@ internal static class BenchRunner
             foreach (var (tab, _, _) in EditorResults)
             foreach (var line in BenchStyles.Report($"editor: {tab}", 10))
                 text.AppendLine(line);
+        }
+
+        if (GenCommandLine.CommandLineArgPassed("VoidBenchBuild"))
+        {
+            text.AppendLine().AppendLine("== Build profile (timers add overhead: compare shares, not absolute us) ==");
+            var labels = Cases.Where(c => c.Rows > 0).Select(c => $"{c.Name} void")
+                .Concat(EditorResults.Select(r => $"editor: {r.tab}"));
+            foreach (var line in BenchBuildProfile.Report(labels)) text.AppendLine(line);
         }
 
         if (Notes.Length > 0) text.AppendLine().Append(Notes);
