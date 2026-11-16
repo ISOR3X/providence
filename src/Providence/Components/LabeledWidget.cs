@@ -10,6 +10,17 @@ namespace Providence.Components;
 
 public static class ComponentLabeledWidget
 {
+    private static readonly Style WidgetStyle = Row(GenUI.GapTiny).ItemsCenter();
+
+    // The label styles come in a handful of combinations, so each is built once.
+    private static readonly StyleCache<(TaffyDimension width, GameFont font, bool disabled)> LabelStyles = new(k =>
+    {
+        var s = k.width.Unit == TaffyUnit.Auto
+            ? Box().Flex1().MinWidth(0f).NoWrap().Font(k.font)
+            : Box().Width(k.width).Font(k.font);
+        return k.disabled ? s.TextColor(ColoredText.SubtleGrayColor) : s;
+    });
+
     /// <param name="labelWidth">
     ///     The label's width, 100px by default. <see cref="Dimension.Auto" /> makes the label take all the room the
     ///     widget leaves (cut off with an ellipsis when it does not fit), so the widget ends up at the right edge.
@@ -28,14 +39,9 @@ public static class ComponentLabeledWidget
 
         var key = UIBranch.ResolveKey(id, file, line);
 
-        var widgetStyle = Row(GenUI.GapTiny).ItemsCenter();
-        var mergedStyle = style == null ? widgetStyle : style.Merge(widgetStyle);
+        var mergedStyle = style == null ? WidgetStyle : style.Merge(WidgetStyle);
 
-        var labelStyle = labelWidth.Value.Unit == TaffyUnit.Auto
-            ? Box().Flex1().MinWidth(0f).NoWrap().Font(SizeToFont(size))
-            : Box().Width(labelWidth.Value).Font(SizeToFont(size));
-        if (disabled)
-            labelStyle.TextColor(ColoredText.SubtleGrayColor);
+        var labelStyle = LabelStyles.Get((labelWidth.Value, SizeToFont(size), disabled));
 
         return b.Div(b2 =>
         {

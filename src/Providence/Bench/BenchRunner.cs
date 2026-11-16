@@ -48,6 +48,7 @@ internal static class BenchRunner
     private static Sample _current = new();
     private static bool _done;
     private static bool _microDone;
+    private static float? _originalVolume;
 
     // Editor stage
     private static string _save = "";
@@ -125,6 +126,13 @@ internal static class BenchRunner
         // Only once startup is over: defs loaded (DefOfs are null before) and no loading screen.
         if (_scenario == null && (Current.ProgramState != ProgramState.Entry || LongEventHandler.AnyEventNowOrWaiting))
             return;
+        if (_originalVolume == null && GenCommandLine.CommandLineArgPassed("VoidBenchMute"))
+        {
+            // Master volume only: Prefs saves nothing for this setter, and it is put back before the game quits.
+            _originalVolume = Prefs.VolumeMaster;
+            Prefs.VolumeMaster = 0f;
+        }
+
         if (_scenario == null && !_microDone && GenCommandLine.CommandLineArgPassed("VoidBenchMicro"))
         {
             _microDone = true;
@@ -364,6 +372,7 @@ internal static class BenchRunner
         if (Notes.Length > 0) text.AppendLine().Append(Notes);
 
         var path = Path.Combine(GenFilePaths.SaveDataFolderPath, "VoidBench.txt");
+        if (_originalVolume is { } volume) Prefs.VolumeMaster = volume;
         File.WriteAllText(path, text.ToString());
         Log.Message($"[Providence.Bench] Done, wrote {path}\n{text}");
         Root.Shutdown();

@@ -8,7 +8,7 @@ namespace Void;
 /// </summary>
 public class UIBranch
 {
-    private static readonly Dictionary<(string file, int line), string> CallerKeys = [];
+    private static readonly Dictionary<(string file, int line), string> CallerKeys = new(new CallerComparer());
     private readonly ulong _key;
     private readonly UITree _tree;
 
@@ -101,5 +101,23 @@ public class UIBranch
         if (file == null) throw new ArgumentNullException(nameof(file), "No id and no caller file path.");
         if (CallerKeys.TryGetValue((file, line), out var key)) return key;
         return CallerKeys[(file, line)] = $"{file}_{line}";
+    }
+
+    /// <summary>
+    ///     Call sites by the instance of their file path, not its text: the compiler passes the same interned literal
+    ///     from every call in a file, and hashing a 90 character path on every node was a measurable cost. A different
+    ///     instance of the same path just gets a key of its own, which is equal by text (see <c>SiteKey</c>).
+    /// </summary>
+    private sealed class CallerComparer : IEqualityComparer<(string file, int line)>
+    {
+        public bool Equals((string file, int line) x, (string file, int line) y)
+        {
+            return ReferenceEquals(x.file, y.file) && x.line == y.line;
+        }
+
+        public int GetHashCode((string file, int line) obj)
+        {
+            return HashCode.Combine(RuntimeHelpers.GetHashCode(obj.file), obj.line);
+        }
     }
 }

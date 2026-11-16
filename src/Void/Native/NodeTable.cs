@@ -4,7 +4,50 @@ namespace Void.Native;
 ///     Where a node sits in the tree: its parent, its sibling key (call site or explicit id) and, when siblings share
 ///     that key, which of them it is in call order.
 /// </summary>
-internal readonly record struct NodePath(ulong Parent, string Sibling, int Occurrence);
+internal readonly record struct NodePath(ulong Parent, SiteKey Sibling, int Occurrence);
+
+/// <summary>
+///     A sibling key (a call site or an explicit id) with its hash computed once. Hashing the text of a call-site key
+///     (a file path and a line) for every node of every frame was the single most expensive step of a build.
+///     Equality is by text, so two keys made from different instances of the same string are still the same key; the
+///     reference check just makes the usual case a pointer comparison.
+/// </summary>
+internal sealed class SiteKey : IEquatable<SiteKey>
+{
+    // Weak on the string instance: call sites and literal ids live for ever, an id built per frame goes with its string.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, SiteKey> Known = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, SiteKey>.CreateValueCallback Create =
+        name => new SiteKey(name);
+
+    public readonly int Hash;
+    public readonly string Name;
+
+    private SiteKey(string name)
+    {
+        Name = name;
+        Hash = name.GetHashCode();
+    }
+
+    public bool Equals(SiteKey? other)
+    {
+        return ReferenceEquals(this, other) || (other is not null && Hash == other.Hash && Name == other.Name);
+    }
+
+    public static SiteKey Of(string name)
+    {
+        return Known.GetValue(name, Create);
+    }
+
+    public override bool Equals(object? obj)
+    {
+        return obj is SiteKey other && Equals(other);
+    }
+
+    public override int GetHashCode()
+    {
+        return Hash;
+    }
+}
 
 /// <summary>
 ///     Everything C# keeps per node, in one place and indexed by the node's key.
@@ -36,7 +79,7 @@ internal sealed class NodeTable
     private readonly Dictionary<NodePath, ulong> _keys = [];
 
     /// <summary>How often each parent/sibling key pair was used this frame, to tell repeated siblings apart.</summary>
-    private readonly Dictionary<(ulong parent, string sibling), int> _occurrences = [];
+    private readonly Dictionary<(ulong parent, SiteKey sibling), int> _occurrences = [];
 
     private int _build;
 
@@ -57,10 +100,14 @@ internal sealed class NodeTable
         _slots[Root].lastSeen = _build;
     }
 
-    public ulong Child(ulong parent, string sibling)
+    public ulong Child(ulong parent, string siblingName)
     {
-        _occurrences.TryGetValue((parent, sibling), out var occurrence);
-        _occurrences[(parent, sibling)] = occurrence + 1;
+        var sibling = SiteKey.Of(siblingName);
+
+        // One lookup both finds how often this sibling key was used and counts this use.
+        ref var uses = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(
+            _occurrences, (parent, sibling), out _);
+        var occurrence = uses++;
 
         var path = new NodePath(parent, sibling, occurrence);
         if (_keys.TryGetValue(path, out var key))
@@ -107,7 +154,7 @@ internal sealed class NodeTable
             _free.Push((ulong)key);
 
             // Components keep their state on their parent under their own sibling key, so that goes as well.
-            if (path.Occurrence == 0) _slots[path.Parent].state?.Remove(path.Sibling);
+            if (path.Occurrence == 0) _slots[path.Parent].state?.Remove(path.Sibling.Name);
         }
     }
 

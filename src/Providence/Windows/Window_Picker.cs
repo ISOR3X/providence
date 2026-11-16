@@ -68,7 +68,9 @@ public abstract class Window_Picker<T>(
     private const float MinFiltersWidth = 120f;
     private const float MaxFiltersWidth = 360f;
     private const float SearchWidth = 200f;
-    protected override Style? ContentStyle => Box().Padding(0f);
+    private static readonly Style NoPadding = Box().Padding(0f);
+
+    protected override Style? ContentStyle => NoPadding;
 
     private readonly IReadOnlyList<RowFilter<T>> _filters = filters ?? [];
     private bool _applied;
