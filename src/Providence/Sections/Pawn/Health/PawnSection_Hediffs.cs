@@ -103,34 +103,36 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             // The colors of the health tab: the hediff's own label color, and the part's by how hurt it is (red for
             // the whole body, as there).
             new TableColumn<Hediff>("Hediff", (cell, h) => cell.Text(h.LabelCap, LabelStyles.Get(h.LabelColor)))
-                { Width = TableColumnWidth.Fill(3f), Align = TableCellAlign.Start },
+                { Width = TableColumnWidth.Fill(4f), Align = TableCellAlign.Start },
             new TableColumn<Hediff>("Part", (cell, h) => cell.Text(h.Part != null
                 ? h.Part.LabelCap
                 : "WholeBody".Translate(), LabelStyles.Get(h.Part != null
                 ? HealthUtility.GetPartConditionLabel(pawn, h.Part).Second
-                : HealthUtility.RedColor))) { Width = TableColumnWidth.Fill(2f), Align = TableCellAlign.Start },
-            new TableColumn<Hediff>("Stage", (cell, h) =>
-            {
-                cell.Button(StageText(h), variant: ComponentVariant.Soft, size: ComponentSize.Small );
-            }){ Width = TableColumnWidth.Fixed(140f), Align = TableCellAlign.Center},
+                : HealthUtility.RedColor))) { Width = TableColumnWidth.Fill(4f), Align = TableCellAlign.Start },
+            TableColumn<Hediff>.Text("Stage", StageText, TableColumnWidth.Fill(1f), ColoredText.SubtleGrayColor),
             new TableColumn<Hediff>("Severity", (cell, h) =>
             {
                 // A level is not shown here: under a severity header its number reads as a severity. It is edited in
                 // the options below.
                 if (!HasSeverity(h) || h is Hediff_Level)
                 {
-                    cell.Text("-", UnitStyle);
+                    cell.Text("-", UnitStyle);  
                     return;
                 }
 
                 var edit = EditOf(h);
-                cell.InputNumber(edit.Value, edit.Set, edit.Min, edit.Max,
-                    size: ComponentSize.Small, style: Box().Width(80f), id: "severity");
-                cell.Text(edit.Suffix.Trim(), UnitStyle);
-            }) { Width = TableColumnWidth.Fixed(140f), Align = TableCellAlign.Center },
+                // cell.InputNumber(edit.Value, edit.Set, edit.Min, edit.Max,
+                //     size: ComponentSize.Small, style: Box().Width(80f), id: "severity");
+                cell.Text(edit.Value + edit.Suffix.Trim(), UnitStyle);
+            }) { Width = TableColumnWidth.Fill(1f), Align = TableCellAlign.Start },
             // TableColumn<Hediff>.Text("Tended", h => h.TryGetComp<HediffComp_TendDuration>() is { IsTended: true }
             //     ? "Yes"
             //     : "", TableColumnWidth.Fixed(80f), ColoredText.SubtleGrayColor, align: TableCellAlign.Center),
+            // The "i" of the health tab: opens vanilla's info card for the hediff.
+            new TableColumn<Hediff>("", (cell, h) => cell.Button(icon: TexButton.Info, variant: ComponentVariant.Ghost,
+                    size: ComponentSize.Small, onClick: _ => Find.WindowStack.Add(new Dialog_InfoCard(h)),
+                    onHover: r => TooltipHandler.TipRegion(r, "DefInfoTip".Translate()), id: "info"))
+                { Width = TableColumnWidth.Fixed(24f) },
             new TableColumn<Hediff>("", (cell, h) => cell.Button("×", variant: ComponentVariant.Ghost,
                     size: ComponentSize.Small, onClick: _ => pawn.health.RemoveHediff(h), id: "remove"))
                 { Width = TableColumnWidth.Fixed(36f) }
@@ -221,7 +223,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
     /// </summary>
     private static string StageText(Hediff h)
     {
-        if (h.CurStage is not { } stage) return "";
+        if (h.CurStage is not { } stage) return "-";
         var index = h.CurStageIndex;
         return !stage.label.NullOrEmpty() || h.def.stages.Count > 1 ? StageLabel(stage, index) : "";
     }

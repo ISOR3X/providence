@@ -24,6 +24,7 @@ public static partial class Components
             Action<bool> onToggle,
             string title,
             Action<UIBranch> content,
+            bool disabled = false,
             Style? style = null,
             string? id = null,
             [CallerFilePath] string? file = null,
@@ -40,6 +41,7 @@ public static partial class Components
                         inner.Text(open ? "▼" : "◀");
                     }, r =>
                     {
+                        if (disabled) return;
                         Widgets.DrawHighlightIfMouseover(r);
                         if (Widgets.ButtonInvisible(r))
                         {
@@ -62,6 +64,7 @@ public static partial class Components
             string title,
             Action<UIBranch> content,
             bool defaultOpen = false,
+            bool disabled = false,
             Style? style = null,
             string? id = null,
             [CallerFilePath] string? file = null,
@@ -70,7 +73,7 @@ public static partial class Components
             var key = UIBranch.ResolveKey(id, file, line);
             var state = branch.UpsertState(key, () => new CollapsibleState { Open = defaultOpen });
 
-            branch.Collapsible(state.Open, f => state.Open = f, title, content, style, key);
+            branch.Collapsible(state.Open, f => state.Open = f, title, content, disabled, style, key);
         }
     }
 

@@ -133,13 +133,14 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
             new TableColumn<T>("", (cell, def) =>
             {
                 if (def.Icon != null) cell.Icon(def.Icon, IconColor(pawn), ComponentSize.Large);
-            }) { Width = TableColumnWidth.Fixed(36f) },
+            }) { Width = TableColumnWidth.Fixed(36f)},
             TableColumn<T>.Text("Label", def => def.LabelCap, TableColumnWidth.Fill(3f),
-                comparison: StringComparison.CurrentCultureIgnoreCase),
+                comparison: StringComparison.CurrentCultureIgnoreCase, align: TableCellAlign.Start),
             new TableColumn<T>("Gender", (cell, def) => cell.Icon(GenderIcon(def)))
             {
-                Width = TableColumnWidth.Fixed(80f),
-                Sort = TableColumn<T>.By(def => GenderOrder(def))
+                Width = TableColumnWidth.Fill(1f),
+                Sort = TableColumn<T>.By(def => GenderOrder(def)),
+                Align = TableCellAlign.Center
             },
             TableColumn<T>.Text("Style", def => def.StyleItemCategory?.LabelCap ?? ""),
             TableColumn<T>.Text("Source", def => def.modContentPack?.Name ?? "",

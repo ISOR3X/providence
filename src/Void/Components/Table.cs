@@ -44,13 +44,16 @@ public static partial class Components
 
     // Fills the header cell; the arrow is drawn over it, so it does not move the label.
     // (Not set, but tried: ItemsCenter() and SelfStretch().)
-    // The horizontal padding keeps a start-aligned label off the edge of the button's hover highlight.
+    // The horizontal padding keeps a start-aligned label off the edge of the button's hover highlight. The negative
+    // left margin cancels the header cell's left padding (same as a row cell's), so the highlight starts at the cell's
+    // edge and the label still sits at the same x as the row text.
     private static readonly Style SortableHeaderStyle =
-        Box().Flex().Padding(0f).PadX(GenUI.GapTiny).Grow().MinWidth(0f);
+        Box().Flex().Padding(0f).PadX(GenUI.GapTiny).MarginLeft(-GenUI.GapTiny).Grow().MinWidth(0f);
 
     // A header that does not sort is a disabled button, which would grey its label out: it is not disabled content.
     private static readonly Style PlainHeaderStyle =
-        Box().Flex().Padding(0f).PadX(GenUI.GapTiny).Grow().MinWidth(0f).TextColor(UnityEngine.Color.white);
+        Box().Flex().Padding(0f).PadX(GenUI.GapTiny).MarginLeft(-GenUI.GapTiny).Grow().MinWidth(0f)
+            .TextColor(UnityEngine.Color.white);
 
     // Cell style per width and column style, made on first use. Keyed on what the style is made of and not on the
     // column, so columns can be built again every frame (to capture what is on screen) without leaving a style
@@ -85,10 +88,10 @@ public static partial class Components
         return k.align is { } align ? Justify(align).Merge(style) : style;
     });
 
-    // A header cell has no left padding of its own: its button pads the label inside the hover highlight, so the label
-    // lines up with the text of the rows below. The right padding is the cell's, as in the rows.
-    private static readonly StyleCache<ValueTuple<Style>> TableHeaderCellStyles =
-        new(k => Box().PadLeft(0f).PadRight(GenUI.GapSmall).Merge(k.Item1));
+    // A header cell has the same padding as a row cell. Fill columns are sized from a zero basis, so padding is part of
+    // the width they get: with different padding the header's columns would drift away from the rows'. The header
+    // button cancels the left padding with a negative margin (see SortableHeaderStyle) to keep its highlight padded.
+    private static readonly StyleCache<ValueTuple<Style>> TableHeaderCellStyles = new(k => k.Item1);
 
     private static Style GetTableCellStyle<TRow>(TableColumn<TRow> column)
     {

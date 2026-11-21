@@ -50,14 +50,14 @@ public abstract class PawnSection_Things(string label, string addLabel)
             new TableColumn<Thing>("", (cell, thing) => cell.Div(draw: r => Widgets.ThingIcon(r, thing),
                 style: Box().Size(GenUI.SmallIconSize, GenUI.SmallIconSize).Shrink(0f)))
                 { Width = TableColumnWidth.Fixed(36f) },
-            TableColumn<Thing>.Text("Label", thing => thing.LabelCap, TableColumnWidth.Fill(3f)),
-            TableColumn<Thing>.Text("Material", thing => thing.Stuff?.LabelCap ?? "", TableColumnWidth.Fill(2f),
+            TableColumn<Thing>.Text("Label", thing => thing.LabelCap, TableColumnWidth.Fill(4f), align: TableCellAlign.Start),
+            TableColumn<Thing>.Text("Material", thing => thing.Stuff?.LabelCap ?? "", TableColumnWidth.Fill(3f),
                 ColoredText.SubtleGrayColor),
             TableColumn<Thing>.Text("Quality",
                 thing => thing.TryGetQuality(out var q) ? q.GetLabel().CapitalizeFirst() : "",
-                TableColumnWidth.Fixed(90f), ColoredText.SubtleGrayColor),
+                TableColumnWidth.Fill(1f), ColoredText.SubtleGrayColor),
             TableColumn<Thing>.Text("Mass", thing => (thing.GetStatValue(StatDefOf.Mass) * thing.stackCount)
-                .ToStringMass(), TableColumnWidth.Fixed(70f), ColoredText.SubtleGrayColor),
+                .ToStringMass(), TableColumnWidth.Fill(1f), ColoredText.SubtleGrayColor),
             new TableColumn<Thing>("", (cell, thing) => cell.Button("View", variant: ComponentVariant.Soft,
                 size: ComponentSize.Small, onClick: _ => ctx.Navigate(thing), id: "view"))
                 { Width = TableColumnWidth.Fixed(64f) }
