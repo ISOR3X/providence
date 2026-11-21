@@ -73,11 +73,11 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             }, style: Row(GenUI.GapTiny));
             
 
-            b2.Collapsible(selected != null ? "Options: " + selected.LabelCap : "No item selected", b3 =>
+            b2.Collapsible("Selected: ".Colorize(ColoredText.SubtleGrayColor) + (selected != null ? selected.LabelCap : "None"), b3 =>
             {
                 if (selected == null) return;
                 DrawDetails(b3, t, selected);
-            });
+            }, disabled: selected == null);
         }, style: Column(GenUI.GapSmall));
     }
 
