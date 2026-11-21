@@ -149,7 +149,19 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
         // No limit in the def: the point of death if there is one, or a whole.
         if (max > 100000f) max = h.def.lethalSeverity > 0f ? h.def.lethalSeverity : 1f;
         return new SeverityEdit(Mathf.RoundToInt(h.Severity * scale), 1, Mathf.Max(1, Mathf.RoundToInt(max * scale)),
-            v => h.Severity = v / scale, scale != 1f);
+            v => SetSeverity(h, v / scale, $"Setting {h.LabelCap} to {v}{(scale != 1f ? "%" : "")}"), scale != 1f);
+    }
+
+    /// <summary>Sets a severity, asking first if it would kill the pawn.</summary>
+    private static void SetSeverity(Hediff h, float severity, string what)
+    {
+        DeathGuard.Confirm(h.pawn, () => DeathGuard.CauseIfSeverity(h, severity), () => h.Severity = severity, what);
+    }
+
+    private static void SetPart(Hediff h, BodyPartRecord? part)
+    {
+        DeathGuard.Confirm(h.pawn, () => DeathGuard.CauseIfPart(h, part), () => h.Part = part,
+            $"Moving {h.LabelCap} to {part?.LabelCap ?? "the whole body"}");
     }
 
     /// <summary>
@@ -173,7 +185,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
     {
         var min = h.def.stages[index].minSeverity;
         if (h is Hediff_Level level) SetLevel(level, Mathf.Max(1, Mathf.CeilToInt(min)));
-        else h.Severity = min;
+        else SetSeverity(h, min, $"Moving {h.LabelCap} to {StageLabel(h.def.stages[index], index)}");
     }
 
     private static string StageLabel(HediffStage stage, int index)
@@ -210,7 +222,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
 
                 if (h is Hediff_Injury)
                     d.LabeledWidget("Body part", w => w.Button(h.Part?.LabelCap ?? "Whole body",
-                            onClick: _ => OpenPartMenu(pawn, p => h.Part = p), style: Box().Width(180f)),
+                            onClick: _ => OpenPartMenu(pawn, p => SetPart(h, p)), style: Box().Width(180f)),
                         labelWidth: StandardComponentSize.LabelSpacing_Default);
 
                 if (h.TryGetComp<HediffComp_TendDuration>() is { } tend)
@@ -299,8 +311,13 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.description),
             onApply: def =>
             {
-                var added = pawn.health.AddHediff(def, part);
-                _selected = new System.WeakReference<Hediff>(added);
+                var added = HediffMaker.MakeHediff(def, pawn, part);
+                // The hediff that was tried out is the one that is added.
+                DeathGuard.Confirm(pawn, () => DeathGuard.CauseIfAdded(pawn, added), () =>
+                {
+                    pawn.health.AddHediff(added, part);
+                    _selected = new System.WeakReference<Hediff>(added);
+                }, $"Adding {CrumbInfo.Label(def)}");
             }));
     }
 
