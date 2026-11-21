@@ -19,7 +19,8 @@ public static class DeathGuard
 
     /// <summary>
     ///     Why the pawn should be dead in its present state (the same checks as <see cref="Pawn_HealthTracker.ShouldBeDead" />,
-    ///     to name the one that fails), or null when it should not be.
+    ///     to name the one that fails), or null when it should not be. Worded as a clause that stands alone, for
+    ///     "{edit} would kill {pawn} ({cause})": "consciousness drops too low", "the torso is destroyed".
     /// </summary>
     public static string? Cause(Pawn pawn)
     {
@@ -28,11 +29,11 @@ public static class DeathGuard
 
         foreach (var h in health.hediffSet.hediffs)
             if (h.CauseDeathNow())
-                return h.LabelCap;
-        if (health.ShouldBeDeadFromRequiredCapacity() is { } capacity) return $"it can no longer {capacity.label}";
+                return $"{h.Label} reaches a lethal level";
+        if (health.ShouldBeDeadFromRequiredCapacity() is { } capacity) return $"{capacity.label} drops too low";
         if (PawnCapacityUtility.CalculatePartEfficiency(health.hediffSet, pawn.RaceProps.body.corePart) <= 0.0001f)
-            return $"its {pawn.RaceProps.body.corePart.Label} is gone";
-        return health.ShouldBeDeadFromLethalDamageThreshold() ? "it has taken too much damage" : "of its condition";
+            return $"the {pawn.RaceProps.body.corePart.Label} is destroyed";
+        return health.ShouldBeDeadFromLethalDamageThreshold() ? "the total damage is too high" : "its condition is fatal";
     }
 
     /// <summary>

@@ -26,6 +26,9 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
     // Keyed on the color: styles are never freed, so one per color seen, not one per row and frame.
     private static readonly StyleCache<Color> LabelStyles = new(c => Box().NoWrap().MinWidth(0f).TextColor(c));
 
+    // The unit after a severity in the table.
+    private static readonly Style UnitStyle = Box().NoWrap().TextColor(ColoredText.SubtleGrayColor);
+
     private System.WeakReference<Hediff>? _selected;
 
     private bool _showHidden;
@@ -106,15 +109,28 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
                 : "WholeBody".Translate(), LabelStyles.Get(h.Part != null
                 ? HealthUtility.GetPartConditionLabel(pawn, h.Part).Second
                 : HealthUtility.RedColor))) { Width = TableColumnWidth.Fill(2f), Align = TableCellAlign.Start },
+            new TableColumn<Hediff>("Stage", (cell, h) =>
+            {
+                cell.Button(StageText(h), variant: ComponentVariant.Soft, size: ComponentSize.Small );
+            }){ Width = TableColumnWidth.Fixed(140f), Align = TableCellAlign.Center},
             new TableColumn<Hediff>("Severity", (cell, h) =>
             {
+                // A level is not shown here: under a severity header its number reads as a severity. It is edited in
+                // the options below.
+                if (!HasSeverity(h) || h is Hediff_Level)
+                {
+                    cell.Text("-", UnitStyle);
+                    return;
+                }
+
                 var edit = EditOf(h);
                 cell.InputNumber(edit.Value, edit.Set, edit.Min, edit.Max,
                     size: ComponentSize.Small, style: Box().Width(80f), id: "severity");
-            }) { Width = TableColumnWidth.Fixed(110f), Align = TableCellAlign.Center },
-            TableColumn<Hediff>.Text("Tended", h => h.TryGetComp<HediffComp_TendDuration>() is { IsTended: true }
-                ? "Yes"
-                : "", TableColumnWidth.Fixed(80f), ColoredText.SubtleGrayColor, align: TableCellAlign.Center),
+                cell.Text(edit.Suffix.Trim(), UnitStyle);
+            }) { Width = TableColumnWidth.Fixed(140f), Align = TableCellAlign.Center },
+            // TableColumn<Hediff>.Text("Tended", h => h.TryGetComp<HediffComp_TendDuration>() is { IsTended: true }
+            //     ? "Yes"
+            //     : "", TableColumnWidth.Fixed(80f), ColoredText.SubtleGrayColor, align: TableCellAlign.Center),
             new TableColumn<Hediff>("", (cell, h) => cell.Button("×", variant: ComponentVariant.Ghost,
                     size: ComponentSize.Small, onClick: _ => pawn.health.RemoveHediff(h), id: "remove"))
                 { Width = TableColumnWidth.Fixed(36f) }
@@ -123,15 +139,24 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
 
     /// <summary>
     ///     How a hediff's severity is edited, as the whole number shown, its range, and how to set it.
-    ///     <see cref="Suffix" /> is the unit shown after the number: "%" for a fraction of the whole, " HP" for an
-    ///     injury, nothing for a level.
+    ///     <see cref="Suffix" /> is the unit shown after the number: "%" for everything but a level, which is a plain
+    ///     number (and has the word "Level" as its label instead).
     /// </summary>
     private readonly record struct SeverityEdit(int Value, int Min, int Max, Action<int> Set, string Suffix);
 
     /// <summary>
+    ///     Whether the severity means anything for the hediff. An implant, an added part or a missing part just is or
+    ///     is not there: the number would only be one that does nothing.
+    /// </summary>
+    private static bool HasSeverity(Hediff h)
+    {
+        return h is not (Hediff_Implant or Hediff_MissingPart);
+    }
+
+    /// <summary>
     ///     Levels (a psylink) are their own number that overwrites the severity every tick, so they are edited through
-    ///     it. Injuries have their severity in hit points, shown as they are; for the rest it is a fraction of the
-    ///     whole, shown as a percentage.
+    ///     it. Everything else is shown as a percentage: a fraction of the whole, and for an injury (whose severity is
+    ///     the damage taken, in hit points) the share of what its part can take, so that higher is worse as with the rest.
     /// </summary>
     private static SeverityEdit EditOf(Hediff h)
     {
@@ -144,14 +169,14 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
                 "");
         }
 
-        var scale = h is Hediff_Injury ? 1f : 100f;
         var max = h.def.maxSeverity;
         if (h is Hediff_Injury && h.Part != null) max = Mathf.Min(max, h.Part.def.GetMaxHealth(h.pawn));
         // No limit in the def: the point of death if there is one, or a whole.
         if (max > 100000f) max = h.def.lethalSeverity > 0f ? h.def.lethalSeverity : 1f;
-        var suffix = h is Hediff_Injury ? " HP" : "%";
+        // An injury's 100% is what its part can take; for the rest it is a whole (1.0), as vanilla's own severities go.
+        var scale = h is Hediff_Injury ? 100f / Mathf.Max(max, 1f) : 100f;
         return new SeverityEdit(Mathf.RoundToInt(h.Severity * scale), 1, Mathf.Max(1, Mathf.RoundToInt(max * scale)),
-            v => SetSeverity(h, v / scale, $"Setting {h.LabelCap} to {v}{suffix}"), suffix);
+            v => SetSeverity(h, v / scale, $"Setting {h.LabelCap} to {v}%"), "%");
     }
 
     /// <summary>Sets a severity, asking first if it would kill the pawn.</summary>
@@ -190,6 +215,17 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
         else SetSeverity(h, min, $"Moving {h.LabelCap} to {StageLabel(h.def.stages[index], index)}");
     }
 
+    /// <summary>
+    ///     The stage the hediff is in: its label, or "Stage N" for an unlabeled one when there are several to tell apart.
+    ///     A hediff with one unlabeled stage (or none) has nothing to show.
+    /// </summary>
+    private static string StageText(Hediff h)
+    {
+        if (h.CurStage is not { } stage) return "";
+        var index = h.CurStageIndex;
+        return !stage.label.NullOrEmpty() || h.def.stages.Count > 1 ? StageLabel(stage, index) : "";
+    }
+
     private static string StageLabel(HediffStage stage, int index)
     {
         return stage.label.NullOrEmpty() ? $"Stage {index + 1}" : stage.label.CapitalizeFirst();
@@ -215,9 +251,13 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
                             onClick: _ => OpenStageMenu(h), style: Box().Width(180f)),
                         labelWidth: StandardComponentSize.LabelSpacing_Default);
 
-                var edit = EditOf(h);
-                d.LabeledSlider(h is Hediff_Level ? "Level" : "Severity", Mathf.Clamp(edit.Value, edit.Min, edit.Max),
-                    edit.Set, edit.Min, edit.Max, formatValue: v => v + edit.Suffix);
+                if (HasSeverity(h))
+                {
+                    var edit = EditOf(h);
+                    d.LabeledSlider(h is Hediff_Level ? "Level" : "Severity",
+                        Mathf.Clamp(edit.Value, edit.Min, edit.Max), edit.Set, edit.Min, edit.Max,
+                        formatValue: v => v + edit.Suffix);
+                }
 
                 d.LabeledWidget("Age (days)", w => w.InputNumber(h.ageTicks / GenDate.TicksPerDay,
                     v => h.ageTicks = v * GenDate.TicksPerDay));
