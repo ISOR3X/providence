@@ -96,6 +96,11 @@ public static partial class Components
         return LockedTextFields[font] = locked;
     }
 
+    private sealed class FocusOnceState
+    {
+        public bool Done;
+    }
+
     private static GameFont InputMetrics(ComponentSize size)
     {
         return size switch
@@ -111,6 +116,7 @@ public static partial class Components
     {
         /// <summary>
         ///     Adds a text-input leaf. The value passed in is the source of truth every frame;
+        ///     <paramref name="autoFocus" /> gives the field keyboard focus the first time it is drawn, once.
         ///     <paramref name="onChange" /> fires from the draw callback with the newly typed value,
         ///     so there is no internal buffer that can drift from it.
         ///     <code>
@@ -125,12 +131,13 @@ public static partial class Components
         public UINode Input(string value, Action<string> onChange, int? maxLength = null,
             Regex? pattern = null, Action<Rect>? onHover = null, Action<Rect>? draw = null,
             bool disabled = false, ComponentSize size = ComponentSize.Default,
-            ComponentVariant variant = ComponentVariant.Solid, string? placeholder = null,
+            ComponentVariant variant = ComponentVariant.Solid, string? placeholder = null, bool autoFocus = false,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {
             var key = UIBranch.ResolveKey(id, file, line);
             var controlName = $"VoidInput_{key}";
+            var focusOnce = autoFocus ? branch.UpsertState(key, () => new FocusOnceState()) : null;
 
             var baseStyle = InputStyles.Get(size);
             var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
@@ -163,6 +170,13 @@ public static partial class Components
                     {
                         GUI.SetNextControlName(controlName);
                         next = GUI.TextField(r, value, inputStyle);
+
+                        // Once, the first time it is drawn: the control has to exist before it can be focused.
+                        if (focusOnce is { Done: false } && Event.current.type == EventType.Repaint)
+                        {
+                            GUI.FocusControl(controlName);
+                            focusOnce.Done = true;
+                        }
                     }
 
                     if (!placeholder.NullOrEmpty() && next.NullOrEmpty())

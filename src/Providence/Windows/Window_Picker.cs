@@ -222,7 +222,7 @@ public abstract class Window_Picker<T>(
                     {
                         _query = v;
                         MarkViewDirty();
-                    }, placeholder: "Search",
+                    }, placeholder: "Search", autoFocus: true,
                     style: Box().Width(SearchWidth).FlexNone().MarginLeft(Dimension.Auto()));
         }, style: Row(GenUI.Gap).ItemsCenter().WidthFull().FlexNone());
     }
