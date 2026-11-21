@@ -40,6 +40,17 @@ internal class Window_Editor : DevWindow, IEditorContext
         Navigate(target);
     }
 
+    protected override void DoTitleBarButtons(UIBranch b)
+    {
+        if (!_editable.TryGetTarget(out var target)) return;
+
+        if (target is Pawn p)
+        {
+            b.Button("Save", size: ComponentSize.Small);
+        }
+        b.Button("Load", size: ComponentSize.Small);
+    }
+
     private static readonly Style NoPadding = Box().Padding(0f);
 
     protected override Style? ContentStyle => NoPadding;

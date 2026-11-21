@@ -1,0 +1,267 @@
+using System.Text;
+using System.Xml;
+using HarmonyLib;
+using RimWorld;
+using UnityEngine;
+using Verse;
+
+namespace Providence.Persistence;
+
+/// <summary>
+///     Unattended save/load scenarios (<c>-ProvidenceTests</c>, with <c>-NoWindow</c>), run in a loaded game:
+///     <c>-ProvidenceTestsSave=Name</c> picks the save (default: the bench's). Results go to ProvidenceTests.txt in the
+///     save data folder, and the game quits. Every test also fails on any error the game logs while it runs.
+/// </summary>
+internal static class PersistenceTests
+{
+    private static readonly StringBuilder Report = new();
+    private static readonly List<string> Errors = [];
+    private static string _save = "";
+    private static bool _loadRequested;
+    private static bool _done;
+    private static int _waited;
+    private static int _failures;
+    private static float? _originalVolume;
+
+    public static bool Requested => GenCommandLine.CommandLineArgPassed("ProvidenceTests");
+
+    public static void Install()
+    {
+        _save = GenCommandLine.TryGetCommandLineArg("ProvidenceTestsSave", out var save) ? save : "New Arrivals2";
+        var harmony = new Harmony("providence.persistence-tests");
+        harmony.Patch(AccessTools.Method(typeof(Root), nameof(Root.OnGUI)),
+            postfix: new HarmonyMethod(typeof(PersistenceTests), nameof(AfterOnGui)));
+        Application.logMessageReceived += (message, _, type) =>
+        {
+            if (type is LogType.Error or LogType.Exception) Errors.Add(message);
+        };
+    }
+
+    private static void AfterOnGui()
+    {
+        if (_done || Event.current is not { type: EventType.Layout }) return;
+        if (_originalVolume == null)
+        {
+            // Always muted. Master volume only: Prefs saves nothing for this setter, and it is put back before the game quits.
+            _originalVolume = Prefs.VolumeMaster;
+            Prefs.VolumeMaster = 0f;
+        }
+
+        if (!_loadRequested)
+        {
+            if (Current.ProgramState != ProgramState.Entry || LongEventHandler.AnyEventNowOrWaiting) return;
+            _loadRequested = true;
+            GameDataSaveLoader.LoadGame(_save);
+            return;
+        }
+
+        if (Current.ProgramState != ProgramState.Playing || LongEventHandler.AnyEventNowOrWaiting)
+        {
+            // The save did not load (the error is in the game log): do not hang forever.
+            if (++_waited > 20000) Abort($"save {_save} never finished loading");
+            return;
+        }
+
+        _done = true;
+        try
+        {
+            RunAll();
+        }
+        catch (Exception e)
+        {
+            Fail("harness", e.ToString());
+        }
+
+        Finish();
+    }
+
+    private static void RunAll()
+    {
+        var colonist = Find.CurrentMap.mapPawns.FreeColonists.First();
+        var dir = Path.Combine(GenFilePaths.SaveDataFolderPath, "Providence", "Tests");
+        if (Directory.Exists(dir)) Directory.Delete(dir, true);
+
+        Test("round trip", () => RoundTrip(colonist, dir));
+        Test("fresh ids", () => FreshIds(colonist, dir));
+        Test("other faction wins over the saved load id", () => OtherFaction(colonist, dir));
+        Test("unknown faction def falls back to the colony", () => UnknownFaction(colonist, dir));
+        Test("no faction stays none", () => NoFaction(colonist, dir));
+        Test("previous ideos and precept thoughts are dropped", () => IdeoLeftovers(colonist, dir));
+        Test("corrupt file fails cleanly", () => Corrupt(dir));
+    }
+
+    // ---- Scenarios ---------------------------------------------------------------------------------------------
+
+    private static void RoundTrip(Pawn colonist, string dir)
+    {
+        var loaded = SaveAndLoad(colonist, "roundtrip", dir);
+        Expect(loaded.Name.ToStringFull == colonist.Name.ToStringFull, "name differs");
+        Expect(loaded.Faction == Faction.OfPlayer, $"faction is {loaded.Faction}");
+        Expect(loaded.skills.skills.Count == colonist.skills.skills.Count, "skills differ");
+        Expect(loaded.health.hediffSet.hediffs.Count == colonist.health.hediffSet.hediffs.Count, "hediffs differ");
+        Expect(loaded.relations.directRelations.All(r => r.otherPawn != null), "null relation left");
+        if (ModsConfig.IdeologyActive && loaded.Faction.ideos != null)
+            Expect(loaded.ideo.Ideo == loaded.Faction.ideos.PrimaryIdeo, $"ideo is {loaded.ideo.Ideo}");
+        Expect(Current.ProgramState == ProgramState.Playing, "program state not restored");
+        Expect(Scribe.mode == LoadSaveMode.Inactive, "scribe left running");
+    }
+
+    private static void FreshIds(Pawn colonist, string dir)
+    {
+        var loaded = SaveAndLoad(colonist, "ids", dir);
+        Expect(loaded.thingIDNumber != colonist.thingIDNumber, "same thing id");
+        var original = colonist.health.hediffSet.hediffs.Select(h => h.loadID).ToHashSet();
+        Expect(loaded.health.hediffSet.hediffs.All(h => !original.Contains(h.loadID)), "hediff load id reused");
+    }
+
+    private static void OtherFaction(Pawn colonist, string dir)
+    {
+        var other = Find.FactionManager.AllFactionsListForReading.FirstOrDefault(f => !f.IsPlayer && !f.Hidden);
+        if (other == null) throw new InvalidOperationException("the save has no other faction");
+
+        var original = colonist.Faction;
+        string path;
+        try
+        {
+            colonist.SetFactionDirect(other);
+            path = PersistenceUtility.SavePawn(colonist, "other", dir) ?? throw new InvalidOperationException("save failed");
+        }
+        finally
+        {
+            colonist.SetFactionDirect(original);
+        }
+
+        // As if the pawn came from a world where the colony was this faction's id.
+        var doc = new XmlDocument();
+        doc.Load(path);
+        doc.DocumentElement!["pawn"]!["faction"]!.InnerText = Faction.OfPlayer.GetUniqueLoadID();
+        doc.Save(path);
+
+        var loaded = PersistenceUtility.LoadPawn(path) ?? throw new InvalidOperationException("load failed");
+        Expect(loaded.Faction == other, $"faction is {loaded.Faction}, expected {other}");
+        if (ModsConfig.IdeologyActive && other.ideos != null)
+            Expect(loaded.ideo.Ideo == other.ideos.PrimaryIdeo, $"ideo is {loaded.ideo.Ideo}");
+    }
+
+    private static void UnknownFaction(Pawn colonist, string dir)
+    {
+        var path = PersistenceUtility.SavePawn(colonist, "unknown", dir) ?? throw new InvalidOperationException("save failed");
+        var doc = new XmlDocument();
+        doc.Load(path);
+        var node = doc.DocumentElement!["identity"]!;
+        node["isPlayer"]!.InnerText = "False";
+        node["factionDef"]!.InnerText = "NoSuchFactionDef";
+        doc.Save(path);
+
+        var loaded = PersistenceUtility.LoadPawn(path) ?? throw new InvalidOperationException("load failed");
+        Expect(loaded.Faction == Faction.OfPlayer, $"faction is {loaded.Faction}");
+    }
+
+    private static void NoFaction(Pawn colonist, string dir)
+    {
+        var original = colonist.Faction;
+        try
+        {
+            colonist.SetFactionDirect(null);
+            var loaded = SaveAndLoad(colonist, "none", dir);
+            Expect(loaded.Faction == null, $"faction is {loaded.Faction}");
+        }
+        finally
+        {
+            colonist.SetFactionDirect(original);
+        }
+    }
+
+    private static void IdeoLeftovers(Pawn colonist, string dir)
+    {
+        if (!ModsConfig.IdeologyActive) return;
+        var ideo = Find.IdeoManager.IdeosListForReading.First();
+        var precept = ideo.PreceptsListForReading.First();
+        colonist.ideo.PreviousIdeos.Add(ideo);
+        var memoryDef = DefDatabase<ThoughtDef>.AllDefs.First(d => d.IsMemory && d.thoughtClass == typeof(Thought_Memory));
+        var memory = (Thought_Memory)ThoughtMaker.MakeThought(memoryDef);
+        memory.sourcePrecept = precept;
+        colonist.needs.mood.thoughts.memories.Memories.Add(memory);
+        try
+        {
+            var loaded = SaveAndLoad(colonist, "ideo", dir);
+            Expect(loaded.ideo.PreviousIdeos.Count == 0, "previous ideos kept");
+            Expect(loaded.needs.mood.thoughts.memories.Memories.All(m => m.sourcePrecept == null),
+                "precept thought kept");
+        }
+        finally
+        {
+            colonist.ideo.PreviousIdeos.Remove(ideo);
+            colonist.needs.mood.thoughts.memories.Memories.Remove(memory);
+        }
+    }
+
+    private static void Corrupt(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "corrupt.xml");
+        File.WriteAllText(path, "<pawnPreset><pawn Class=\"Verse.Pawn\"><kindDef>");
+        var before = Errors.Count;
+        var loaded = PersistenceUtility.LoadPawn(path);
+        Expect(loaded == null, "returned a pawn");
+        Expect(Scribe.mode == LoadSaveMode.Inactive, "scribe left running");
+        Expect(Current.ProgramState == ProgramState.Playing, "program state not restored");
+        // The failure is logged, which is what is wanted here.
+        Errors.RemoveRange(before, Errors.Count - before);
+    }
+
+    // ---- Harness -----------------------------------------------------------------------------------------------
+
+    private static Pawn SaveAndLoad(Pawn pawn, string name, string dir)
+    {
+        var path = PersistenceUtility.SavePawn(pawn, name, dir) ?? throw new InvalidOperationException("save failed");
+        return PersistenceUtility.LoadPawn(path) ?? throw new InvalidOperationException("load failed");
+    }
+
+    private static readonly List<string> Problems = [];
+
+    private static void Expect(bool ok, string problem)
+    {
+        if (!ok) Problems.Add(problem);
+    }
+
+    private static void Test(string name, Action body)
+    {
+        Problems.Clear();
+        Errors.Clear();
+        try
+        {
+            body();
+        }
+        catch (Exception e)
+        {
+            var frames = (e.StackTrace ?? "").Split('\n').Take(4).Select(l => l.Trim());
+            Problems.Add($"threw {e.GetType().Name}: {e.Message} at {string.Join(" < ", frames)}");
+        }
+
+        foreach (var error in Errors) Problems.Add($"logged error: {error.Split('\n')[0]}");
+        if (Problems.Count == 0) Report.AppendLine($"PASS  {name}");
+        else Fail(name, string.Join("; ", Problems));
+    }
+
+    private static void Abort(string why)
+    {
+        _done = true;
+        Fail("harness", why);
+        Finish();
+    }
+
+    private static void Fail(string name, string why)
+    {
+        _failures++;
+        Report.AppendLine($"FAIL  {name}: {why}");
+    }
+
+    private static void Finish()
+    {
+        Report.AppendLine(_failures == 0 ? "ALL PASSED" : $"{_failures} FAILED");
+        if (_originalVolume is { } volume) Prefs.VolumeMaster = volume;
+        File.WriteAllText(Path.Combine(GenFilePaths.SaveDataFolderPath, "ProvidenceTests.txt"), Report.ToString());
+        Root.Shutdown();
+    }
+}
