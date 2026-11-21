@@ -40,7 +40,9 @@ internal class Window_Editor : DevWindow, IEditorContext
         Navigate(target);
     }
 
-    protected override Style? ContentStyle => Box().Padding(0f);
+    private static readonly Style NoPadding = Box().Padding(0f);
+
+    protected override Style? ContentStyle => NoPadding;
     
     public override Vector2 InitialSize => Page.StandardSize;
 

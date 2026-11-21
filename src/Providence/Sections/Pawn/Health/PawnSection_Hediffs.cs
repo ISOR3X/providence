@@ -123,9 +123,10 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
 
     /// <summary>
     ///     How a hediff's severity is edited, as the whole number shown, its range, and how to set it.
-    ///     <see cref="Percent" /> is whether the number is a percentage rather than hit points or a level.
+    ///     <see cref="Suffix" /> is the unit shown after the number: "%" for a fraction of the whole, " HP" for an
+    ///     injury, nothing for a level.
     /// </summary>
-    private readonly record struct SeverityEdit(int Value, int Min, int Max, Action<int> Set, bool Percent);
+    private readonly record struct SeverityEdit(int Value, int Min, int Max, Action<int> Set, string Suffix);
 
     /// <summary>
     ///     Levels (a psylink) are their own number that overwrites the severity every tick, so they are edited through
@@ -140,7 +141,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             // A level has no limit in some defs; the input has its own then.
             var levelMax = level.def.maxSeverity > 9999f ? 9999 : Mathf.FloorToInt(level.def.maxSeverity);
             return new SeverityEdit(level.level, levelMin, Mathf.Max(levelMin, levelMax), v => SetLevel(level, v),
-                false);
+                "");
         }
 
         var scale = h is Hediff_Injury ? 1f : 100f;
@@ -148,8 +149,9 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
         if (h is Hediff_Injury && h.Part != null) max = Mathf.Min(max, h.Part.def.GetMaxHealth(h.pawn));
         // No limit in the def: the point of death if there is one, or a whole.
         if (max > 100000f) max = h.def.lethalSeverity > 0f ? h.def.lethalSeverity : 1f;
+        var suffix = h is Hediff_Injury ? " HP" : "%";
         return new SeverityEdit(Mathf.RoundToInt(h.Severity * scale), 1, Mathf.Max(1, Mathf.RoundToInt(max * scale)),
-            v => SetSeverity(h, v / scale, $"Setting {h.LabelCap} to {v}{(scale != 1f ? "%" : "")}"), scale != 1f);
+            v => SetSeverity(h, v / scale, $"Setting {h.LabelCap} to {v}{suffix}"), suffix);
     }
 
     /// <summary>Sets a severity, asking first if it would kill the pawn.</summary>
@@ -215,7 +217,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
 
                 var edit = EditOf(h);
                 d.LabeledSlider(h is Hediff_Level ? "Level" : "Severity", Mathf.Clamp(edit.Value, edit.Min, edit.Max),
-                    edit.Set, edit.Min, edit.Max, formatValue: v => edit.Percent ? $"{v}%" : v.ToString());
+                    edit.Set, edit.Min, edit.Max, formatValue: v => v + edit.Suffix);
 
                 d.LabeledWidget("Age (days)", w => w.InputNumber(h.ageTicks / GenDate.TicksPerDay,
                     v => h.ageTicks = v * GenDate.TicksPerDay));

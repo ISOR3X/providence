@@ -19,6 +19,9 @@ internal sealed class FrameBuffer
 
     public int Count;
     public Action<Rect>?[] Draws = new Action<Rect>?[InitialCapacity];
+
+    /// <summary>The callbacks that run after a node's whole subtree is drawn, see <see cref="UIBranch.Div" />.</summary>
+    public Action<Rect>?[] DrawsAfter = new Action<Rect>?[InitialCapacity];
     public NodeOut[] Layouts = new NodeOut[InitialCapacity];
     public NodeRecord[] Records = new NodeRecord[InitialCapacity];
 
@@ -26,6 +29,7 @@ internal sealed class FrameBuffer
     {
         // Release the previous frame's callbacks and contents so whatever they captured can be collected.
         Array.Clear(Draws, 0, Count);
+        Array.Clear(DrawsAfter, 0, Count);
         Array.Clear(Contexts, 0, Count);
         Blockers.Clear();
         Count = 0;
@@ -35,19 +39,22 @@ internal sealed class FrameBuffer
     ///     Appends a node and returns its index. Its children are the nodes appended until the matching
     ///     <see cref="Close" />.
     /// </summary>
-    public int Open(ulong key, Action<Rect>? draw, uint style, LeafContext? context, ulong measureHash)
+    public int Open(ulong key, Action<Rect>? draw, uint style, LeafContext? context, ulong measureHash,
+        Action<Rect>? drawAfter = null)
     {
         if (Count == Records.Length)
         {
             Array.Resize(ref Records, Count * 2);
             Array.Resize(ref Contexts, Count * 2);
             Array.Resize(ref Draws, Count * 2);
+            Array.Resize(ref DrawsAfter, Count * 2);
             Array.Resize(ref Layouts, Count * 2);
         }
 
         Records[Count] = new NodeRecord { key = key, style = style, measure_hash = measureHash };
         Contexts[Count] = measureHash != 0 ? context : null;
         Draws[Count] = draw;
+        DrawsAfter[Count] = drawAfter;
         return Count++;
     }
 

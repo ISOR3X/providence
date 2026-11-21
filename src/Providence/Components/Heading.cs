@@ -7,6 +7,11 @@ namespace Providence.Components;
 
 public static class ComponentHeading
 {
+    private static readonly Style FirstStyle = Box().TextColor(Widgets.SeparatorLabelColor).MarginBottom(GenUI.GapTiny);
+
+    private static readonly Style LaterStyle =
+        Box().TextColor(Widgets.SeparatorLabelColor).MarginTop(GenUI.GapSmall).MarginBottom(GenUI.GapTiny);
+
     /// <param name="first">The first heading in a list has no top margin, so the list does not start with a gap.</param>
     public static void Heading(this UIBranch b, string label, bool first = false)
     {
@@ -17,7 +22,6 @@ public static class ComponentHeading
                     Widgets.DrawLineHorizontal(r.x, r.yMax, r.width);
                 }
             },
-            style: Box().TextColor(Widgets.SeparatorLabelColor).MarginTop(first ? 0f : GenUI.GapSmall)
-                .MarginBottom(GenUI.GapTiny));
+            style: first ? FirstStyle : LaterStyle);
     }
 }

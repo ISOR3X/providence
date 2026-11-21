@@ -8,7 +8,7 @@ namespace Void;
 /// </summary>
 public class UIBranch
 {
-    private static readonly Dictionary<(string file, int line), string> CallerKeys = [];
+    private static readonly Dictionary<(string file, int line), string> CallerKeys = new(new CallerComparer());
     private readonly ulong _key;
     private readonly UITree _tree;
 
@@ -68,13 +68,20 @@ public class UIBranch
     ///     node's rect, e.g. for an overlay. Only the node's own subtree still sees the mouse. Use it on a node that is
     ///     not inside a scroll container.
     /// </param>
+    /// <param name="drawAfter">
+    ///     Called once this node's whole subtree is drawn. A node's own <paramref name="draw" /> comes before its
+    ///     children's, so it cannot tell whether one of them took an input event; this can. IMGUI controls mark the
+    ///     events they act on as used (<c>Event.current.type == EventType.Used</c>), so a node that reacts to input
+    ///     (a clickable row) should do it here, and only for events still unused. The mouse is hidden from it by
+    ///     <paramref name="blocksInput" /> nodes exactly as it is from <paramref name="draw" />.
+    /// </param>
     public UINode Div(Action<UIBranch>? builder = null, Action<Rect>? draw = null, LeafContext? context = null,
-        Style? style = null, string? id = null, bool blocksInput = false, [CallerFilePath] string? file = null,
-        [CallerLineNumber] int line = 0)
+        Style? style = null, string? id = null, bool blocksInput = false, Action<Rect>? drawAfter = null,
+        [CallerFilePath] string? file = null, [CallerLineNumber] int line = 0)
     {
         var key = _tree.Nodes.Child(_key, ResolveKey(id, file, line));
         var index = _tree.Frame.Open(key, draw, _tree.Nodes.Style(key, style), context,
-            _tree.Nodes.Measure(key, context));
+            _tree.Nodes.Measure(key, context), drawAfter);
         if (blocksInput) _tree.Frame.Blockers.Add(index);
 
         // Children append themselves after this node; Close records where its subtree ends.
@@ -94,5 +101,23 @@ public class UIBranch
         if (file == null) throw new ArgumentNullException(nameof(file), "No id and no caller file path.");
         if (CallerKeys.TryGetValue((file, line), out var key)) return key;
         return CallerKeys[(file, line)] = $"{file}_{line}";
+    }
+
+    /// <summary>
+    ///     Call sites by the instance of their file path, not its text: the compiler passes the same interned literal
+    ///     from every call in a file, and hashing a 90 character path on every node was a measurable cost. A different
+    ///     instance of the same path just gets a key of its own, which is equal by text (see <c>SiteKey</c>).
+    /// </summary>
+    private sealed class CallerComparer : IEqualityComparer<(string file, int line)>
+    {
+        public bool Equals((string file, int line) x, (string file, int line) y)
+        {
+            return ReferenceEquals(x.file, y.file) && x.line == y.line;
+        }
+
+        public int GetHashCode((string file, int line) obj)
+        {
+            return HashCode.Combine(RuntimeHelpers.GetHashCode(obj.file), obj.line);
+        }
     }
 }
