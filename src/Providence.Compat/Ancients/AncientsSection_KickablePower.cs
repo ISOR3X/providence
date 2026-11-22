@@ -1,8 +1,8 @@
 using Providence.Components;
-using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
+using VanillaQuestsExpandedAncients;
 using static Void.Components.Components;
 using static Void.Styles;
 
@@ -20,22 +20,26 @@ public class AncientsSection_KickablePower() : ModSectionWorker<Thing>("Kickable
 
     public override bool ShowFor(object obj)
     {
-        return obj is Thing t && KickablePower.Instance?.Find(t) != null;
+        return obj is Thing t && t.TryGetComp<CompKickablePower>() != null;
     }
 
     public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
-        var plant = KickablePower.Instance!;
-        var comp = plant.Find(t)!;
+        var comp = t.TryGetComp<CompKickablePower>()!;
 
         b.Heading(Label);
-        b.LabeledCheckbox("Running", plant.Active(comp), v => plant.SetActive(comp, v),
+        // Starting it also flicks the switch on, as a kick does, or it would stay off.
+        b.LabeledCheckbox("Running", comp.active, v =>
+            {
+                comp.active = v;
+                if (v) comp.FlickOn();
+            },
             onHover: r => TooltipHandler.TipRegion(r, "Whether it gives power. It stops by itself when the time is up."));
-        b.LabeledWidget("Extra power", b2 => b2.InputNumber(plant.ExtraPower(comp), v => plant.SetExtraPower(comp, v),
+        b.LabeledWidget("Extra power", b2 => b2.InputNumber(comp.extraJuice, v => comp.extraJuice = v,
                 0, 10000, style: Box().Flex1()),
             labelWidth: StandardComponentSize.LabelSpacing_Large,
             onHover: r => TooltipHandler.TipRegion(r, "Power it gives on top of what it usually does, in W."));
-        b.LabeledWidget("Ticks left", b2 => b2.InputNumber(plant.TicksLeft(comp), v => plant.SetTicksLeft(comp, v),
+        b.LabeledWidget("Ticks left", b2 => b2.InputNumber(comp.countDown, v => comp.countDown = v,
                 0, 600000, style: Box().Flex1()),
             labelWidth: StandardComponentSize.LabelSpacing_Large,
             onHover: r => TooltipHandler.TipRegion(r, "Ticks until it stops and needs another kick."));

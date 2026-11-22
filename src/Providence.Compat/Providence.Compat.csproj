@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
-        Sections for other mods, found by Providence like its own. Everything here reaches the mods it is for by
-        reflection, so there is no reference to their assemblies (nothing to ship, nothing to keep in the repo), and
-        every section says which mod it needs with [RequiresMod]: without it the section is never created.
+        Sections for other mods, found by Providence like its own. They are compiled against the mods' own assemblies,
+        fetched into refs/ by scripts/fetch_compat_refs.py (run it before building; the build fails without them).
+        The references are never copied (Private=false), so none is shipped, and every section says which mod it needs
+        with [RequiresMod]: without it the section is never created, so its references are never resolved.
         It only uses the public API of Providence, which is what makes it a test of that API.
     -->
     <PropertyGroup>
@@ -42,6 +43,12 @@
         <ProjectReference Include="..\Void\Void.csproj">
             <Private>false</Private>
         </ProjectReference>
+    </ItemGroup>
+    <ItemGroup>
+        <Reference Include="VanillaQuestsExpandedAncients">
+            <HintPath>..\..\refs\vqe-ancients\VanillaQuestsExpandedAncients.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.4979-alpha"/>
