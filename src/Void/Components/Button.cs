@@ -80,7 +80,7 @@ public static partial class Components
             }, builder: b =>
             {
                 if (icon != null)
-                    b.Icon(icon, iconColor ?? textColor, size);
+                    b.Icon(icon, iconColor ?? Color.white, size);
                 if (label != null)
                     b.Text(label, ButtonLabelStyles.Get((size, textColor)));
             }, style: mergedStyle, id: key);
