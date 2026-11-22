@@ -1,0 +1,239 @@
+using System.Xml;
+using RimWorld;
+using UnityEngine;
+using Verse;
+using static Providence.Tests.TestFixture;
+
+namespace Providence.Tests;
+
+/// <summary>Saving and loading a pawn: what comes back, what is renumbered, what the file library shows.</summary>
+internal static class PersistenceTests
+{
+    public static IEnumerable<TestCase> Cases()
+    {
+        yield return new TestCase("persistence", "round trip", () => RoundTrip(Colonist, Dir));
+        yield return new TestCase("persistence", "fresh ids", () => FreshIds(Colonist, Dir));
+        yield return new TestCase("persistence", "other faction wins over the saved load id", () => OtherFaction(Colonist, Dir));
+        yield return new TestCase("persistence", "unknown faction def falls back to the colony", () => UnknownFaction(Colonist, Dir));
+        yield return new TestCase("persistence", "no faction stays none", () => NoFaction(Colonist, Dir));
+        yield return new TestCase("persistence", "previous ideos and precept thoughts are dropped", () => IdeoLeftovers(Colonist, Dir));
+        yield return new TestCase("persistence", "loading renumbers nothing outside the file", () => LeavesWorldAlone(Colonist, Dir));
+        yield return new TestCase("persistence", "portraits and pawn ids stay distinct after a load", () => CachesSurvive(Colonist, Dir));
+        yield return new TestCase("persistence", "corrupt file fails cleanly", () => Corrupt(Dir));
+        yield return new TestCase("persistence", "library lists summary and thumbnail, delete removes both", () => Library(Colonist, Dir));
+    }
+
+    private static void RoundTrip(Pawn colonist, string dir)
+    {
+        var loaded = SaveAndLoad(colonist, "roundtrip", dir);
+        Expect(loaded.Name.ToStringFull == colonist.Name.ToStringFull, "name differs");
+        Expect(loaded.Faction == Faction.OfPlayer, $"faction is {loaded.Faction}");
+        Expect(loaded.skills.skills.Count == colonist.skills.skills.Count, "skills differ");
+        Expect(colonist.apparel.WornApparelCount > 0, "the test pawn wears nothing, so apparel is not tested");
+        Expect(loaded.apparel.WornApparelCount == colonist.apparel.WornApparelCount,
+            $"apparel: {loaded.apparel.WornApparelCount} worn, expected {colonist.apparel.WornApparelCount}");
+        Expect(loaded.health.hediffSet.hediffs.Count == colonist.health.hediffSet.hediffs.Count, "hediffs differ");
+        Expect(loaded.relations.directRelations.All(r => r.otherPawn != null), "null relation left");
+        if (ModsConfig.IdeologyActive && loaded.Faction.ideos != null)
+            Expect(loaded.ideo.Ideo == loaded.Faction.ideos.PrimaryIdeo, $"ideo is {loaded.ideo.Ideo}");
+        Expect(Current.ProgramState == ProgramState.Playing, "program state not restored");
+        Expect(Scribe.mode == LoadSaveMode.Inactive, "scribe left running");
+    }
+
+    private static void FreshIds(Pawn colonist, string dir)
+    {
+        var loaded = SaveAndLoad(colonist, "ids", dir);
+        Expect(loaded.thingIDNumber != colonist.thingIDNumber, "same thing id");
+        var original = colonist.health.hediffSet.hediffs.Select(h => h.loadID).ToHashSet();
+        Expect(loaded.health.hediffSet.hediffs.All(h => !original.Contains(h.loadID)), "hediff load id reused");
+    }
+
+    private static void OtherFaction(Pawn colonist, string dir)
+    {
+        var other = Find.FactionManager.AllFactionsListForReading.FirstOrDefault(f => !f.IsPlayer && !f.Hidden);
+        if (other == null) throw new InvalidOperationException("the save has no other faction");
+
+        var original = colonist.Faction;
+        string path;
+        try
+        {
+            colonist.SetFactionDirect(other);
+            path = PersistenceUtility.SavePawn(colonist, "other", dir) ?? throw new InvalidOperationException("save failed");
+        }
+        finally
+        {
+            colonist.SetFactionDirect(original);
+        }
+
+        // As if the pawn came from a world where the colony was this faction's id.
+        var doc = new XmlDocument();
+        doc.Load(path);
+        doc.DocumentElement!["pawn"]!["faction"]!.InnerText = Faction.OfPlayer.GetUniqueLoadID();
+        doc.Save(path);
+
+        var loaded = PersistenceUtility.LoadPawn(path) ?? throw new InvalidOperationException("load failed");
+        Expect(loaded.Faction == other, $"faction is {loaded.Faction}, expected {other}");
+        if (ModsConfig.IdeologyActive && other.ideos != null)
+            Expect(loaded.ideo.Ideo == other.ideos.PrimaryIdeo, $"ideo is {loaded.ideo.Ideo}");
+    }
+
+    private static void UnknownFaction(Pawn colonist, string dir)
+    {
+        var path = PersistenceUtility.SavePawn(colonist, "unknown", dir) ?? throw new InvalidOperationException("save failed");
+        var doc = new XmlDocument();
+        doc.Load(path);
+        var node = doc.DocumentElement!["identity"]!;
+        node["isPlayer"]!.InnerText = "False";
+        node["factionDef"]!.InnerText = "NoSuchFactionDef";
+        doc.Save(path);
+
+        var loaded = PersistenceUtility.LoadPawn(path) ?? throw new InvalidOperationException("load failed");
+        Expect(loaded.Faction == Faction.OfPlayer, $"faction is {loaded.Faction}");
+    }
+
+    private static void NoFaction(Pawn colonist, string dir)
+    {
+        var original = colonist.Faction;
+        try
+        {
+            colonist.SetFactionDirect(null);
+            var loaded = SaveAndLoad(colonist, "none", dir);
+            Expect(loaded.Faction == null, $"faction is {loaded.Faction}");
+        }
+        finally
+        {
+            colonist.SetFactionDirect(original);
+        }
+    }
+
+    private static void IdeoLeftovers(Pawn colonist, string dir)
+    {
+        if (!ModsConfig.IdeologyActive) return;
+        var ideo = Find.IdeoManager.IdeosListForReading.First();
+        var precept = ideo.PreceptsListForReading.First();
+        colonist.ideo.PreviousIdeos.Add(ideo);
+        var memoryDef = DefDatabase<ThoughtDef>.AllDefs.First(d => d.IsMemory && d.thoughtClass == typeof(Thought_Memory));
+        var memory = (Thought_Memory)ThoughtMaker.MakeThought(memoryDef);
+        memory.sourcePrecept = precept;
+        colonist.needs.mood.thoughts.memories.Memories.Add(memory);
+        try
+        {
+            var loaded = SaveAndLoad(colonist, "ideo", dir);
+            Expect(loaded.ideo.PreviousIdeos.Count == 0, "previous ideos kept");
+            Expect(loaded.needs.mood.thoughts.memories.Memories.All(m => m.sourcePrecept == null),
+                "precept thought kept");
+        }
+        finally
+        {
+            colonist.ideo.PreviousIdeos.Remove(ideo);
+            colonist.needs.mood.thoughts.memories.Memories.Remove(memory);
+        }
+    }
+
+    private static void Library(Pawn colonist, string dir)
+    {
+        // The library reads the real preset folder, so this uses a name nobody would pick and removes it again.
+        var path = PersistenceUtility.SavePawn(colonist, "__providence_test_library") ??
+                   throw new InvalidOperationException("save failed");
+        try
+        {
+            Expect(File.Exists(PresetPortrait.PathFor(path)), "no thumbnail written");
+            var entry = PresetLibrary.List().FirstOrDefault(e => e.Path == path);
+            if (entry == null) throw new InvalidOperationException("preset not listed");
+            try
+            {
+                Expect(entry.Name == colonist.Name.ToStringFull, $"name is {entry.Name}");
+                Expect(entry.Summary.Age == colonist.ageTracker.AgeBiologicalYears, "age differs");
+                Expect(entry.Summary.Faction == colonist.Faction.Name, $"faction is {entry.Summary.Faction}");
+                Expect(entry.Portrait != null, "thumbnail did not load");
+            }
+            finally
+            {
+                entry.Release();
+            }
+
+            PresetLibrary.Delete(entry);
+            Expect(!File.Exists(path) && !File.Exists(PresetPortrait.PathFor(path)), "files left after delete");
+        }
+        finally
+        {
+            File.Delete(path);
+            File.Delete(PresetPortrait.PathFor(path));
+        }
+    }
+
+
+    /// <summary>
+    ///     Every id the game already handed out, before and after a load. A load that renumbers a faction, an ideo or
+    ///     another pawn (by following a reference out of the loaded pawn) breaks the game's own lookups.
+    /// </summary>
+    private static List<string> WorldIds()
+    {
+        var ids = new List<string>();
+        ids.AddRange(PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead.Select(p => $"pawn {p.LabelShort} {p.thingIDNumber}"));
+        ids.AddRange(Find.FactionManager.AllFactionsListForReading.Select(f => $"faction {f.Name} {f.loadID}"));
+        ids.AddRange(Find.IdeoManager.IdeosListForReading.Select(i => $"ideo {i.name} {i.id}"));
+        ids.Add($"colonist {Find.CurrentMap.mapPawns.FreeColonists.First().thingIDNumber}");
+        return ids;
+    }
+
+    private static void LeavesWorldAlone(Pawn colonist, string dir)
+    {
+        var before = WorldIds();
+        var loaded = SaveAndLoad(colonist, "world", dir);
+        var after = WorldIds();
+        foreach (var id in before.Except(after)) Problems.Add($"changed: {id}");
+        Expect(loaded.thingIDNumber != colonist.thingIDNumber, "loaded pawn kept the saved id");
+    }
+
+    /// <summary>
+    ///     The game caches pawn portraits in dictionaries keyed by the pawn, which compares pawns by id. A loaded pawn
+    ///     that shares an id with another pawn (even for a moment) can take over its entry.
+    /// </summary>
+    private static void CachesSurvive(Pawn colonist, string dir)
+    {
+        RenderTexture Portrait(Pawn p)
+        {
+            return PortraitsCache.Get(p, new Vector2(64f, 64f), Rot4.South);
+        }
+
+        var pawns = PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead.Where(p => p.RaceProps.Humanlike).Take(12).ToList();
+        var before = pawns.Select(p => (p, rt: Portrait(p))).ToList();
+        Expect(before.Select(b => b.rt).Distinct().Count() == before.Count, "portraits shared before the load");
+
+        var savedPath = PersistenceUtility.SavePawn(colonist, "caches", dir) ?? throw new InvalidOperationException("save failed");
+        foreach (var (p, rt) in before) Expect(Portrait(p) == rt, $"after save: {p.LabelShort} portrait changed");
+        var loaded = PersistenceUtility.LoadPawn(savedPath) ?? throw new InvalidOperationException("load failed");
+        foreach (var (p, rt) in before) Expect(Portrait(p) == rt, $"after load: {p.LabelShort} (colonist: {p == colonist}) portrait changed");
+        PersistenceUtility.AddToWorldPawns(loaded);
+        Expect(loaded.Faction == colonist.Faction, $"faction after passing to the world: {loaded.Faction}");
+        Expect(loaded.apparel.WornApparelCount == colonist.apparel.WornApparelCount,
+            $"apparel after passing to the world: {loaded.apparel.WornApparelCount}");
+        var loadedRt = Portrait(loaded);
+        PortraitsCache.PortraitsCacheUpdate();
+
+        Expect(!before.Any(b => b.rt == loadedRt), "the loaded pawn got another pawn's portrait");
+        foreach (var (p, rt) in before) Expect(Portrait(p) == rt, $"{p.LabelShort}'s portrait changed");
+
+        var ids = PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead.Select(p => p.thingIDNumber).ToList();
+        Expect(ids.Distinct().Count() == ids.Count, "two pawns share an id");
+        Expect(Find.WorldPawns.AllPawnsAliveOrDead.Contains(loaded), "loaded pawn is not in the world pawns");
+        Expect(Find.WorldPawns.AllPawnsAliveOrDead.Count(p => ReferenceEquals(p, loaded)) == 1, "loaded pawn listed twice");
+    }
+
+
+    private static void Corrupt(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "corrupt.xml");
+        File.WriteAllText(path, "<pawnPreset><pawn Class=\"Verse.Pawn\"><kindDef>");
+        var before = Errors.Count;
+        var loaded = PersistenceUtility.LoadPawn(path);
+        Expect(loaded == null, "returned a pawn");
+        Expect(Scribe.mode == LoadSaveMode.Inactive, "scribe left running");
+        Expect(Current.ProgramState == ProgramState.Playing, "program state not restored");
+        // The failure is logged, which is what is wanted here.
+        Errors.RemoveRange(before, Errors.Count - before);
+    }
+
+}

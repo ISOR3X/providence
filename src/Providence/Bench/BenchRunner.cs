@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using HarmonyLib;
+using Providence.Harness;
 using UnityEngine;
 using Verse;
 using Void;
@@ -19,7 +20,6 @@ internal static class BenchRunner
 {
     private const int WarmupFrames = 60;
     private const int MeasuredFrames = 240;
-    private const int WaitFramesLimit = 20000;
     private static readonly Rect DrawRect = new(0f, 0f, 900f, 800f);
 
     private static readonly BenchCase[] Cases =
@@ -48,12 +48,10 @@ internal static class BenchRunner
     private static Sample _current = new();
     private static bool _done;
     private static bool _microDone;
-    private static float? _originalVolume;
 
     // Editor stage
     private static string _save = "";
-    private static bool _loadRequested;
-    private static int _waited;
+    private static GameHarness.SaveLoader _loader = null!;
     private static int _settled;
     private static List<string> _tabs = [];
     private static int _tabIndex = -1;
@@ -71,8 +69,7 @@ internal static class BenchRunner
             Runs.Add(new Run(c, isVoid));
 
         var harmony = new Harmony("providence.bench");
-        harmony.Patch(AccessTools.Method(typeof(Root), nameof(Root.OnGUI)),
-            postfix: new HarmonyMethod(typeof(BenchRunner), nameof(AfterOnGui)));
+        GameHarness.EveryGuiEvent(_ => AfterOnGui());
         harmony.Patch(AccessTools.Method(typeof(DevWindow), nameof(DevWindow.DoWindowContents), [typeof(Rect)]),
             new HarmonyMethod(typeof(BenchRunner), nameof(WindowPre)),
             new HarmonyMethod(typeof(BenchRunner), nameof(WindowPost)));
@@ -81,7 +78,8 @@ internal static class BenchRunner
         if (GenCommandLine.CommandLineArgPassed("VoidBenchStyles")) BenchStyles.Install(harmony);
         if (GenCommandLine.CommandLineArgPassed("VoidBenchBuild")) BenchBuildProfile.Install(harmony);
 
-        _save = GenCommandLine.TryGetCommandLineArg("VoidBenchSave", out var save) ? save : "New Arrivals2";
+        _save = GameHarness.Arg("VoidBenchSave", "New Arrivals2");
+        _loader = new GameHarness.SaveLoader(_save);
         Log.Message($"[Providence.Bench] {Runs.Count} grid runs queued, editor stage " +
                     $"{(GenCommandLine.CommandLineArgPassed("VoidBenchEditor") ? $"on ({_save})" : "off")}.");
     }
@@ -126,12 +124,8 @@ internal static class BenchRunner
         // Only once startup is over: defs loaded (DefOfs are null before) and no loading screen.
         if (_scenario == null && (Current.ProgramState != ProgramState.Entry || LongEventHandler.AnyEventNowOrWaiting))
             return;
-        if (_originalVolume == null && GenCommandLine.CommandLineArgPassed("VoidBenchMute"))
-        {
-            // Master volume only: Prefs saves nothing for this setter, and it is put back before the game quits.
-            _originalVolume = Prefs.VolumeMaster;
-            Prefs.VolumeMaster = 0f;
-        }
+        // Opt-in here, unlike the tests, which are always muted.
+        if (GameHarness.Flag("VoidBenchMute")) GameHarness.Mute();
 
         if (_scenario == null && !_microDone && GenCommandLine.CommandLineArgPassed("VoidBenchMicro"))
         {
@@ -277,20 +271,7 @@ internal static class BenchRunner
     private static void WaitForGameAndOpenEditor(EventType type)
     {
         if (type != EventType.Layout) return;
-        if (++_waited > WaitFramesLimit) throw new TimeoutException($"Game '{_save}' did not finish loading.");
-
-        if (!_loadRequested)
-        {
-            if (Current.ProgramState != ProgramState.Entry || LongEventHandler.AnyEventNowOrWaiting) return;
-            _loadRequested = true;
-            Log.Message($"[Providence.Bench] Loading {_save}.");
-            GameDataSaveLoader.LoadGame(_save);
-            _waited = 0;
-            return;
-        }
-
-        if (Current.ProgramState != ProgramState.Playing || LongEventHandler.AnyEventNowOrWaiting ||
-            Find.CurrentMap == null || Find.WindowStack == null) return;
+        if (!_loader.Poll()) return;
 
         // Let the map settle: the first frames after a load are not representative.
         if (_settled++ < 180) return;
@@ -371,11 +352,8 @@ internal static class BenchRunner
 
         if (Notes.Length > 0) text.AppendLine().Append(Notes);
 
-        var path = Path.Combine(GenFilePaths.SaveDataFolderPath, "VoidBench.txt");
-        if (_originalVolume is { } volume) Prefs.VolumeMaster = volume;
-        File.WriteAllText(path, text.ToString());
-        Log.Message($"[Providence.Bench] Done, wrote {path}\n{text}");
-        Root.Shutdown();
+        Log.Message($"[Providence.Bench] Done.\n{text}");
+        GameHarness.Quit("VoidBench.txt", text.ToString());
     }
 
     private static IEnumerable<string> AllLabels()

@@ -1,0 +1,114 @@
+using System.Text;
+using Providence.Harness;
+using UnityEngine;
+using Verse;
+using static Providence.Tests.TestFixture;
+
+namespace Providence.Tests;
+
+/// <summary>
+///     Unattended tests, run in a loaded game: <c>RimWorld.exe -NoWindow -ProvidenceTests</c> (see
+///     <c>scripts/run-tests.ps1</c>). <c>-ProvidenceTestsSave=Name</c> picks the save, <c>-ProvidenceTestsFilter=text</c>
+///     runs only the suites or tests whose name has that text in it. The game is always muted. The results go to
+///     ProvidenceTests.txt in the save data folder, and the game quits.
+/// </summary>
+internal static class TestRunner
+{
+    private static readonly Func<IEnumerable<TestCase>>[] Suites =
+        [PersistenceTests.Cases, PlacementTests.Cases, ExplorerTests.Cases];
+
+    private static readonly StringBuilder Report = new();
+    private static GameHarness.SaveLoader _loader = null!;
+    private static bool _done;
+    private static int _failures;
+
+    public static bool Requested => GameHarness.Flag("ProvidenceTests");
+
+    public static void Install()
+    {
+        _loader = new GameHarness.SaveLoader(GameHarness.Arg("ProvidenceTestsSave", "New Arrivals2"));
+        GameHarness.EveryGuiEvent(Step);
+        Application.logMessageReceived += (message, _, type) =>
+        {
+            if (type is LogType.Error or LogType.Exception) Errors.Add(message);
+        };
+    }
+
+    private static void Step(EventType type)
+    {
+        if (_done || type != EventType.Layout) return;
+        GameHarness.Mute();
+
+        try
+        {
+            if (!_loader.Poll()) return;
+        }
+        catch (TimeoutException e)
+        {
+            // The save did not load (the error is in the game log): do not hang forever.
+            Finish(e.Message);
+            return;
+        }
+
+        _done = true;
+        try
+        {
+            RunAll();
+            Finish(null);
+        }
+        catch (Exception e)
+        {
+            Finish(e.ToString());
+        }
+    }
+
+    private static void RunAll()
+    {
+        if (Directory.Exists(Dir)) Directory.Delete(Dir, true);
+
+        var filter = GameHarness.Arg("ProvidenceTestsFilter", "");
+        var cases = Suites.SelectMany(s => s()).Where(c => Matches(c, filter)).ToList();
+        if (cases.Count == 0) Fail("harness", $"no test matches the filter '{filter}'");
+        foreach (var testCase in cases) Run(testCase);
+    }
+
+    private static bool Matches(TestCase c, string filter)
+    {
+        return filter.NullOrEmpty() || c.Suite.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
+               c.Name.Contains(filter, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void Run(TestCase testCase)
+    {
+        Problems.Clear();
+        Errors.Clear();
+        try
+        {
+            testCase.Run();
+        }
+        catch (Exception e)
+        {
+            var frames = (e.StackTrace ?? "").Split('\n').Take(4).Select(l => l.Trim());
+            Problems.Add($"threw {e.GetType().Name}: {e.Message} at {string.Join(" < ", frames)}");
+        }
+
+        foreach (var error in Errors) Problems.Add($"logged error: {error.Split('\n')[0]}");
+        var name = $"{testCase.Suite}: {testCase.Name}";
+        if (Problems.Count == 0) Report.AppendLine($"PASS  {name}");
+        else Fail(name, string.Join("; ", Problems));
+    }
+
+    private static void Fail(string name, string why)
+    {
+        _failures++;
+        Report.AppendLine($"FAIL  {name}: {why}");
+    }
+
+    private static void Finish(string? harnessFailure)
+    {
+        _done = true;
+        if (harnessFailure != null) Fail("harness", harnessFailure);
+        Report.AppendLine(_failures == 0 ? "ALL PASSED" : $"{_failures} FAILED");
+        GameHarness.Quit("ProvidenceTests.txt", Report.ToString());
+    }
+}
