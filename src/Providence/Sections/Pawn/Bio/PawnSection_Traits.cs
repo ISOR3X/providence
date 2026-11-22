@@ -99,8 +99,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
             [
                 TableColumn<TraitRecord>.Text("Trait", r => r.Degree.LabelCap,
                     comparison: StringComparison.CurrentCultureIgnoreCase),
-                TableColumn<TraitRecord>.Text("Source", r => r.Def.modContentPack?.Name ?? "",
-                    TableColumnWidth.Fixed(150f), ColoredText.SubtleGrayColor)
+                TableColumns.Source<TraitRecord>(r => r.Def)
             ],
             ctx.Window,
             "Add trait",

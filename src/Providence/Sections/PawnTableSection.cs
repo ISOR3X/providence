@@ -19,7 +19,7 @@ namespace Providence;
 ///         same list is given to the table in between, so it keeps its sorting.
 ///     </para>
 /// </summary>
-public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label, SectionCategory.Links)
+public abstract class PawnTableSection<T>(string label, SectionCategory cat) : SectionWorker<T>(label, cat)
     where T : class
 {
     private const float RowHeight = 28f;
@@ -66,48 +66,19 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
     {
         List<TableColumn<Pawn>> columns =
         [
-            new("", (cell, p) => cell.PawnPortrait(p,
-                    cameraOffset: p.RaceProps.Humanlike ? new Vector3(0f, 0f, 0.35f) : default,
-                    zoom: p.RaceProps.Humanlike ? 2f : 1f, renderHeadgear: false,
-                    style: Box().Size(RowHeight - 2f, RowHeight - 2f)))
-                { Width = TableColumnWidth.Fixed(36f), Align = TableCellAlign.Center },
+            TableColumns.PawnPreview<Pawn>("", p => p, ctx),
             TableColumn<Pawn>.Text("Name", p => p.LabelShortCap, TableColumnWidth.Fill(3f)),
             TableColumn<Pawn>.Text("Kind", p => p.kindDef?.LabelCap ?? "", TableColumnWidth.Fill(3f),
-                ColoredText.SubtleGrayColor),
-            // new("Age", (cell, p) => cell.Text(p.ageTracker?.AgeBiologicalYears.ToString() ?? ""))
-            // {
-            //     Width = TableColumnWidth.Fixed(60f),
-            //     Align = TableCellAlign.Center,
-            //     Sort = TableColumn<Pawn>.By(p => p.ageTracker?.AgeBiologicalYears ?? 0)
-            // }
+                ColoredText.SubtleGrayColor)
         ];
 
         if (ShowFactionColumn)
-            columns.Add(new("Faction", (cell, p) =>
-            {
-                var icon = Widgets.PlaceholderIconTex;
-                var color = Color.white;
-                if (p.Faction is { } faction)
-                {
-                    icon = faction.def.FactionIcon;
-                    color = faction.AllegianceColor;
-                }
-                cell.Icon(icon, color);
-            })
-            {
-                Width = TableColumnWidth.Fixed(120f),
-                Align = TableCellAlign.Center,
-                OnCellHover = (r, p) =>
-                {
-                    if (p.Faction is { } faction) TooltipHandler.TipRegion(r, faction.Name);
-                }
-            });
+            columns.Add(TableColumns.FactionIcon<Pawn>("Faction", p => p.Faction, TableColumnWidth.Fixed(120f),
+                allegiance: true));
 
         columns.Add(TableColumn<Pawn>.Text("Where", Location, TableColumnWidth.Fixed(120f),
             ColoredText.SubtleGrayColor, align: TableCellAlign.Center));
-        columns.Add(new TableColumn<Pawn>("", (cell, p) => cell.Button("View", variant: ComponentVariant.Soft,
-                size: ComponentSize.Small, onClick: _ => ctx.Navigate(p), id: "view"))
-            { Width = TableColumnWidth.Fixed(64f) });
+        columns.Add(TableColumns.ViewButton<Pawn>(ctx, p => p));
         return columns;
     }
 

@@ -85,8 +85,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
         [
             TableColumn<BackstoryDef>.Text("Title", def => def.TitleCapFor(pawn.gender),
                 comparison: StringComparison.CurrentCultureIgnoreCase),
-            TableColumn<BackstoryDef>.Text("Source", def => def.modContentPack?.Name ?? "",
-                TableColumnWidth.Fixed(150f), ColoredText.SubtleGrayColor),
+            TableColumns.Source<BackstoryDef>(def => def),
             TableColumn<BackstoryDef>.Text("Spawn categories", def => string.Join(", ", def.spawnCategories),
                 color: ColoredText.SubtleGrayColor)
         ];

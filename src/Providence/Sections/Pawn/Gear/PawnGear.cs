@@ -84,14 +84,10 @@ internal static class PawnGear
         Find.WindowStack.Add(new Window_Table<ThingDef>(
             [.. defs.OrderBy(d => d.label)],
             [
-                new TableColumn<ThingDef>("", (cell, def) => cell.Div(
-                        draw: r => DrawDefIcon(r, def), style: Box().Size(GenUI.SmallIconSize, GenUI.SmallIconSize)))
-                    { Width = TableColumnWidth.Fixed(36f) },
-                TableColumn<ThingDef>.Text("Label", def => CrumbInfo.Label(def), TableColumnWidth.Fill(3f),
-                    comparison: StringComparison.CurrentCultureIgnoreCase),
+                TableColumns.DrawnIcon<ThingDef>(DrawDefIcon),
+                TableColumns.DefLabel<ThingDef>("Label", TableColumnWidth.Fill(3f)),
                 TableColumn<ThingDef>.Text("Tech level", def => def.techLevel.ToString().ReadableCamelCase()),
-                TableColumn<ThingDef>.Text("Source", def => def.modContentPack?.Name ?? "",
-                    color: ColoredText.SubtleGrayColor)
+                TableColumns.Source<ThingDef>(def => def, TableColumnWidth.Fill())
             ],
             ctx.Window,
             title,

@@ -7,6 +7,7 @@ public sealed record SectionCategory(string Id, string Label, int Priority = 0)
     public static readonly SectionCategory Gear = new("gear", "Gear", 40);
     public static readonly SectionCategory Appearance = new("appearance", "Appearance", 20);
     public static readonly SectionCategory Links = new("links", "Links", 100);
+    public static readonly SectionCategory Relations = new("relations", "Relations", 90);
 
     public bool Equals(SectionCategory? o)
     {

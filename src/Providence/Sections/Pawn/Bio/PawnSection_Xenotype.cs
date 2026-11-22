@@ -30,12 +30,10 @@ public class PawnSection_Xenotype() : SectionWorker<Pawn>("Xenotype", SectionCat
         Find.WindowStack.Add(new Window_Table<XenotypeDef>(
             DefDatabase<XenotypeDef>.AllDefsListForReading,
             [
-                new TableColumn<XenotypeDef>("", (cell, def) => cell.Icon(def.Icon))
-                    { Width = TableColumnWidth.Fixed(28f) },
+                TableColumns.Icon<XenotypeDef>(def => def.Icon),
                 TableColumn<XenotypeDef>.Text("Xenotype", def => def.LabelCap,
                     comparison: StringComparison.CurrentCultureIgnoreCase),
-                TableColumn<XenotypeDef>.Text("Source", def => def.modContentPack?.Name ?? "",
-                    TableColumnWidth.Fixed(150f), ColoredText.SubtleGrayColor)
+                TableColumns.Source<XenotypeDef>(def => def)
             ],
             ctx.Window,
             "Xenotype",

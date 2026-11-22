@@ -54,10 +54,8 @@ public class MapSection_Conditions() : SectionWorker<Map>("Conditions", SectionC
         Find.WindowStack.Add(new Window_Table<GameConditionDef>(
             DefDatabase<GameConditionDef>.AllDefsListForReading,
             [
-                TableColumn<GameConditionDef>.Text("Condition", def => CrumbInfo.Label(def),
-                    comparison: StringComparison.CurrentCultureIgnoreCase),
-                TableColumn<GameConditionDef>.Text("Source", def => def.modContentPack?.Name ?? "",
-                    TableColumnWidth.Fixed(150f), ColoredText.SubtleGrayColor)
+                TableColumns.DefLabel<GameConditionDef>("Condition"),
+                TableColumns.Source<GameConditionDef>(def => def)
             ],
             ctx.Window,
             "Add condition",

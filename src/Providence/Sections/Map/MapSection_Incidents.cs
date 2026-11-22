@@ -29,12 +29,10 @@ public class MapSection_Incidents() : SectionWorker<Map>("Incidents", SectionCat
         Find.WindowStack.Add(new Window_Table<IncidentDef>(
             [.. DefDatabase<IncidentDef>.AllDefs.Where(def => def.TargetAllowed(map)).OrderBy(def => def.label)],
             [
-                TableColumn<IncidentDef>.Text("Incident", def => CrumbInfo.Label(def), TableColumnWidth.Fill(3f),
-                    comparison: StringComparison.CurrentCultureIgnoreCase),
+                TableColumns.DefLabel<IncidentDef>("Incident", TableColumnWidth.Fill(3f)),
                 TableColumn<IncidentDef>.Text("Category", def => def.category?.LabelCap ?? "",
                     TableColumnWidth.Fixed(120f), ColoredText.SubtleGrayColor),
-                TableColumn<IncidentDef>.Text("Source", def => def.modContentPack?.Name ?? "",
-                    TableColumnWidth.Fixed(150f), ColoredText.SubtleGrayColor)
+                TableColumns.Source<IncidentDef>(def => def)
             ],
             ctx.Window,
             "Fire incident",

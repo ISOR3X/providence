@@ -130,10 +130,7 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
     {
         return
         [
-            new TableColumn<T>("", (cell, def) =>
-            {
-                if (def.Icon != null) cell.Icon(def.Icon, IconColor(pawn), ComponentSize.Large);
-            }) { Width = TableColumnWidth.Fixed(36f)},
+            TableColumns.Icon<T>(def => def.Icon, _ => IconColor(pawn), 36f, ComponentSize.Large),
             TableColumn<T>.Text("Label", def => def.LabelCap, TableColumnWidth.Fill(3f),
                 comparison: StringComparison.CurrentCultureIgnoreCase, align: TableCellAlign.Start),
             new TableColumn<T>("Gender", (cell, def) => cell.Icon(GenderIcon(def)))
@@ -143,8 +140,7 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
                 Align = TableCellAlign.Center
             },
             TableColumn<T>.Text("Style", def => def.StyleItemCategory?.LabelCap ?? ""),
-            TableColumn<T>.Text("Source", def => def.modContentPack?.Name ?? "",
-                color: ColoredText.SubtleGrayColor)
+            TableColumns.Source<T>(def => def, TableColumnWidth.Fill())
         ];
     }
 

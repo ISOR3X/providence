@@ -96,9 +96,7 @@ public abstract class PawnSection_Things(string label, string addLabel)
     {
         return
         [
-            new TableColumn<Thing>("", (cell, thing) => cell.Div(draw: r => Widgets.ThingIcon(r, thing),
-                    style: Box().Size(GenUI.SmallIconSize, GenUI.SmallIconSize).Shrink(0f)))
-                { Width = TableColumnWidth.Fixed(36f) },
+            TableColumns.DrawnIcon<Thing>((r, thing) => Widgets.ThingIcon(r, thing)),
             TableColumn<Thing>.Text("Label", thing => thing.LabelCap, TableColumnWidth.Fill(4f),
                 align: TableCellAlign.Start),
             new TableColumn<Thing>("Material", (b, t) =>
@@ -137,17 +135,9 @@ public abstract class PawnSection_Things(string label, string addLabel)
                 Align = TableCellAlign.Center,
             },
             .. ExtraColumns(ctx),
-            new TableColumn<Thing>("", (cell, thing) => cell.Button("View", variant: ComponentVariant.Soft,
-                    size: ComponentSize.Small, onClick: _ => ctx.Navigate(thing), id: "view"))
-                { Width = TableColumnWidth.Fixed(64f) },
-            new TableColumn<Thing>("", (cell, h) => cell.Button(icon: TexButton.Info, variant: ComponentVariant.Ghost,
-                    size: ComponentSize.Small, onClick: _ => Find.WindowStack.Add(new Dialog_InfoCard(h)),
-                    onHover: r => TooltipHandler.TipRegion(r, "DefInfoTip".Translate()), id: "info"))
-                { Width = TableColumnWidth.Fixed(24f) },
-            new TableColumn<Thing>("", (cell, h) => cell.Button("×", variant: ComponentVariant.Ghost,
-                    size: ComponentSize.Small, onClick: _ => Delete(pawn, h), id: "delete",
-                    onHover: r => TooltipHandler.TipRegion(r, "Destroys the item.")))
-                { Width = TableColumnWidth.Fixed(36f) },
+            TableColumns.ViewButton<Thing>(ctx, t => t),
+            TableColumns.InfoButton<Thing>(t => new Dialog_InfoCard(t)),
+            TableColumns.DeleteButton<Thing>(t => Delete(pawn, t), "Destroys the item."),
             // TableColumn<Thing>.Text("Quality",
             //     thing => thing.TryGetQuality(out var q) ? q.GetLabel().CapitalizeFirst() : "-",
             //     TableColumnWidth.Fill(1f), ColoredText.SubtleGrayColor),

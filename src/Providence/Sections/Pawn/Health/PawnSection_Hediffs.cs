@@ -121,17 +121,10 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             // TableColumn<Hediff>.Text("Tended", h => h.TryGetComp<HediffComp_TendDuration>() is { IsTended: true }
             //     ? "Yes"
             //     : "", TableColumnWidth.Fixed(80f), ColoredText.SubtleGrayColor, align: TableCellAlign.Center),
-            new TableColumn<Hediff>("", (cell, h) => cell.Button("View", variant: ComponentVariant.Soft,
-                    size: ComponentSize.Small, onClick: _ => ctx.Navigate(h), id: "view"))
-                { Width = TableColumnWidth.Fixed(64f) },
+            TableColumns.ViewButton<Hediff>(ctx, h => h),
             // The "i" of the health tab: opens vanilla's info card for the hediff.
-            new TableColumn<Hediff>("", (cell, h) => cell.Button(icon: TexButton.Info, variant: ComponentVariant.Ghost,
-                    size: ComponentSize.Small, onClick: _ => Find.WindowStack.Add(new Dialog_InfoCard(h)),
-                    onHover: r => TooltipHandler.TipRegion(r, "DefInfoTip".Translate()), id: "info"))
-                { Width = TableColumnWidth.Fixed(24f) },
-            new TableColumn<Hediff>("", (cell, h) => cell.Button("×", variant: ComponentVariant.Ghost,
-                    size: ComponentSize.Small, onClick: _ => pawn.health.RemoveHediff(h), id: "remove"))
-                { Width = TableColumnWidth.Fixed(36f) }
+            TableColumns.InfoButton<Hediff>(h => new Dialog_InfoCard(h)),
+            TableColumns.DeleteButton<Hediff>(h => pawn.health.RemoveHediff(h))
         ];
     }
 
@@ -180,12 +173,10 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
         Find.WindowStack.Add(new Window_Table<HediffDef>(
             [.. DefDatabase<HediffDef>.AllDefs.OrderBy(def => def.label)],
             [
-                TableColumn<HediffDef>.Text("Hediff", def => CrumbInfo.Label(def), TableColumnWidth.Fill(3f),
-                    comparison: StringComparison.CurrentCultureIgnoreCase),
+                TableColumns.DefLabel<HediffDef>("Hediff", TableColumnWidth.Fill(3f)),
                 TableColumn<HediffDef>.Text("Kind", def => Kind(def), TableColumnWidth.Fixed(100f),
                     ColoredText.SubtleGrayColor),
-                TableColumn<HediffDef>.Text("Source", def => def.modContentPack?.Name ?? "",
-                    TableColumnWidth.Fixed(150f), ColoredText.SubtleGrayColor)
+                TableColumns.Source<HediffDef>(def => def)
             ],
             ctx.Window,
             "Add hediff",

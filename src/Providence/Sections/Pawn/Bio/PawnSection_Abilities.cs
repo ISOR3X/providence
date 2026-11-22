@@ -50,12 +50,10 @@ public class PawnSection_Abilities() : SectionWorker<Pawn>("Abilities", SectionC
         Find.WindowStack.Add(new Window_Table<AbilityDef>(
             DefDatabase<AbilityDef>.AllDefsListForReading,
             [
-                new TableColumn<AbilityDef>("", (cell, def) => cell.Icon(def.uiIcon))
-                    { Width = TableColumnWidth.Fixed(28f) },
+                TableColumns.Icon<AbilityDef>(def => def.uiIcon),
                 TableColumn<AbilityDef>.Text("Ability", def => def.LabelCap,
                     comparison: StringComparison.CurrentCultureIgnoreCase),
-                TableColumn<AbilityDef>.Text("Source", def => def.modContentPack?.Name ?? "",
-                    TableColumnWidth.Fixed(150f), ColoredText.SubtleGrayColor)
+                TableColumns.Source<AbilityDef>(def => def)
             ],
             ctx.Window,
             "Add ability",
