@@ -26,7 +26,7 @@ public class PawnSection_Faction() : SectionWorker<Pawn>("Faction", SectionCateg
                 {
                     b3.Button(label, icon, color,
                         onHover: r => TooltipHandler.TipRegion(r, Tooltip(t.Faction)),
-                        onClick: _ => OpenMenu(t), style: Box().Flex1());
+                        onClick: _ => OpenMenu(t), style: Box().Flex1().MinWidth(0f));
                     b3.Button("→", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                         onClick: _ => ctx.Navigate(t.Faction), style: Box().PadX(GenUI.GapTiny).Height(StandardComponentSize.ButtonHeight_Default).Width(StandardComponentSize.ButtonHeight_Default),
                         onHover: r => TooltipHandler.TipRegion(r, "Open " + t.Faction.Name));

@@ -2,6 +2,7 @@ using System.Text;
 using System.Xml;
 using HarmonyLib;
 using RimWorld;
+using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 
@@ -88,6 +89,7 @@ internal static class PersistenceTests
         Test("no faction stays none", () => NoFaction(colonist, dir));
         Test("previous ideos and precept thoughts are dropped", () => IdeoLeftovers(colonist, dir));
         Test("loading renumbers nothing outside the file", () => LeavesWorldAlone(colonist, dir));
+        Test("portraits and pawn ids stay distinct after a load", () => CachesSurvive(colonist, dir));
         Test("corrupt file fails cleanly", () => Corrupt(dir));
         Test("library lists summary and thumbnail, delete removes both", () => Library(colonist, dir));
     }
@@ -251,6 +253,38 @@ internal static class PersistenceTests
         var after = WorldIds();
         foreach (var id in before.Except(after)) Problems.Add($"changed: {id}");
         Expect(loaded.thingIDNumber != colonist.thingIDNumber, "loaded pawn kept the saved id");
+    }
+
+    /// <summary>
+    ///     The game caches pawn portraits in dictionaries keyed by the pawn, which compares pawns by id. A loaded pawn
+    ///     that shares an id with another pawn (even for a moment) can take over its entry.
+    /// </summary>
+    private static void CachesSurvive(Pawn colonist, string dir)
+    {
+        RenderTexture Portrait(Pawn p)
+        {
+            return PortraitsCache.Get(p, new Vector2(64f, 64f), Rot4.South);
+        }
+
+        var pawns = PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead.Where(p => p.RaceProps.Humanlike).Take(12).ToList();
+        var before = pawns.Select(p => (p, rt: Portrait(p))).ToList();
+        Expect(before.Select(b => b.rt).Distinct().Count() == before.Count, "portraits shared before the load");
+
+        var savedPath = PersistenceUtility.SavePawn(colonist, "caches", dir) ?? throw new InvalidOperationException("save failed");
+        foreach (var (p, rt) in before) Expect(Portrait(p) == rt, $"after save: {p.LabelShort} portrait changed");
+        var loaded = PersistenceUtility.LoadPawn(savedPath) ?? throw new InvalidOperationException("load failed");
+        foreach (var (p, rt) in before) Expect(Portrait(p) == rt, $"after load: {p.LabelShort} (colonist: {p == colonist}) portrait changed");
+        Find.WorldPawns.PassToWorld(loaded, PawnDiscardDecideMode.KeepForever);
+        var loadedRt = Portrait(loaded);
+        PortraitsCache.PortraitsCacheUpdate();
+
+        Expect(!before.Any(b => b.rt == loadedRt), "the loaded pawn got another pawn's portrait");
+        foreach (var (p, rt) in before) Expect(Portrait(p) == rt, $"{p.LabelShort}'s portrait changed");
+
+        var ids = PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead.Select(p => p.thingIDNumber).ToList();
+        Expect(ids.Distinct().Count() == ids.Count, "two pawns share an id");
+        Expect(Find.WorldPawns.AllPawnsAliveOrDead.Contains(loaded), "loaded pawn is not in the world pawns");
+        Expect(Find.WorldPawns.AllPawnsAliveOrDead.Count(p => ReferenceEquals(p, loaded)) == 1, "loaded pawn listed twice");
     }
 
     private static void Corrupt(string dir)

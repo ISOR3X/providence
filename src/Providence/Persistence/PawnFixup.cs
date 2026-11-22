@@ -23,16 +23,11 @@ public static class PawnFixup
     }
 
     /// <summary>
-    ///     Gives everything the file loaded (the pawn, its hediffs, genes, items...) ids of this game, so none of it
-    ///     clashes with what is already here. Only what the file created may be renumbered: the pawn's references reach
-    ///     out into the live world (its faction, its ideo, the faction's leader), and renumbering those corrupts the game.
+    ///     Gives something the file loaded (the pawn, a hediff, a gene, an item...) an id of this game. Only what the file
+    ///     created may be renumbered: a pawn's references reach into the live world (its faction, its ideo, the faction's
+    ///     leader), and renumbering those corrupts the game.
     /// </summary>
-    public static void ReassignIDs(IEnumerable<ILoadReferenceable> loaded)
-    {
-        foreach (var r in loaded) AssignNewID(r);
-    }
-
-    private static void AssignNewID(ILoadReferenceable r)
+    public static void AssignNewID(ILoadReferenceable r)
     {
         switch (r)
         {

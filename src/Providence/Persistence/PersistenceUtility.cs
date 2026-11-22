@@ -73,6 +73,9 @@ public static class PersistenceUtility
         {
             Scribe.loader.InitLoading(filePath);
             PresetSanitizer.Sanitize(Scribe.loader.curXmlParent);
+            // Without a game there is nothing live to be mistaken for.
+            if (Current.Game?.uniqueIDsManager is { } ids)
+                ThingIdRemap.Apply(Scribe.loader.curXmlParent, ids.GetNextThingID);
             using var isolation = IsolatedLoader.Begin();
 
             Pawn? pawn = null;
@@ -86,7 +89,8 @@ public static class PersistenceUtility
 
             if (pawn == null) return null;
             PawnFixup.FixupLoadedPawn(pawn);
-            PawnFixup.ReassignIDs(isolation.Loaded);
+            // Things have their new ids from the XML already; what is left (hediffs, genes...) is renumbered here.
+            foreach (var r in isolation.Loaded.Where(r => r is not Thing)) PawnFixup.AssignNewID(r);
             return pawn;
         }
         catch (Exception e)
