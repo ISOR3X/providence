@@ -79,10 +79,15 @@ public static class CrumbInfo
         {
             Thing t => ThingIcon(t, size),
             Faction f => (f.def.FactionIcon, f.def.colorSpectrum.NullOrEmpty() ? Color.white : f.def.colorSpectrum[0]),
-            Map { Parent: { } wo } => (wo.ExpandingIcon ?? Widgets.PlaceholderIconTex, wo.ExpandingIconColor),
+            Map { Parent: { } wo } => (wo.ExpandingIcon ?? Widgets.PlaceholderIconTex, WorldObjectIconColor(wo)),
             _ => (null, Color.white)
         };
     }
+
+    // Vanilla's ExpandingIconColor dereferences Material, which is null for invisible world objects
+    // such as PocketMapParent.
+    private static Color WorldObjectIconColor(WorldObject wo) =>
+        wo.def.expandingIconColor ?? (wo.Material != null ? wo.Material.color : Color.white);
 
     private static (Texture?, Color) ThingIcon(Thing t, float size)
     {
