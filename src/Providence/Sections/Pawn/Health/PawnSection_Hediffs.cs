@@ -214,7 +214,8 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
     {
         var min = h.def.stages[index].minSeverity;
         if (h is Hediff_Level level) SetLevel(level, Mathf.Max(1, Mathf.CeilToInt(min)));
-        else SetSeverity(h, min, $"Moving {h.LabelCap} to {StageLabel(h.def.stages[index], index)}");
+        // A severity of zero (a first stage) removes the hediff; the severity edit's own lowest is 1%.
+        else SetSeverity(h, Mathf.Max(min, 0.01f), $"Moving {h.LabelCap} to {StageLabel(h.def, index)}");
     }
 
     /// <summary>
@@ -225,12 +226,20 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
     {
         if (h.CurStage is not { } stage) return "-";
         var index = h.CurStageIndex;
-        return !stage.label.NullOrEmpty() || h.def.stages.Count > 1 ? StageLabel(stage, index) : "";
+        return !stage.label.NullOrEmpty() || h.def.stages.Count > 1 ? StageLabel(h.def, index) : "";
     }
 
-    private static string StageLabel(HediffStage stage, int index)
+    /// <summary>
+    ///     A stage's label, or "Stage N" without one. Vanilla repeats labels (blood loss has two "minor"), so a label
+    ///     shared with another stage gets its number to tell them apart.
+    /// </summary>
+    private static string StageLabel(HediffDef def, int index)
     {
-        return stage.label.NullOrEmpty() ? $"Stage {index + 1}" : stage.label.CapitalizeFirst();
+        var stages = def.stages;
+        var label = stages[index].label;
+        if (label.NullOrEmpty()) return $"Stage {index + 1}";
+        var text = label.CapitalizeFirst();
+        return stages.Count(s => s.label == label) > 1 ? $"{text} ({index + 1})" : text;
     }
 
     private static void OpenStageMenu(Hediff h)
@@ -238,7 +247,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
         var current = h.CurStageIndex;
         Find.WindowStack.Add(new FloatMenu([
             .. h.def.stages.Select((s, i) =>
-                new FloatMenuOption(StageLabel(s, i), i == current ? null : () => SetStage(h, i)))
+                new FloatMenuOption(StageLabel(h.def, i), i == current ? null : () => SetStage(h, i)))
         ]));
     }
 
@@ -249,7 +258,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
                 // With more than one stage it can be changed; the stage is only where the severity falls. Not for a
                 // level: its stages are its levels, which the slider below sets.
                 if (h is not Hediff_Level && h.def.stages is { Count: > 1 } stages)
-                    d.LabeledWidget("Stage", w => w.Button(StageLabel(stages[h.CurStageIndex], h.CurStageIndex),
+                    d.LabeledWidget("Stage", w => w.Button(StageLabel(h.def, h.CurStageIndex),
                             onClick: _ => OpenStageMenu(h), style: Box().Width(180f)),
                         labelWidth: StandardComponentSize.LabelSpacing_Default);
 
