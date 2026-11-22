@@ -42,15 +42,15 @@ public class PawnSection_Sex() : SectionWorker<Pawn>("Sex", SectionCategory.Gene
         pawn.gender = gender;
 
         // A head or body that belonged to the old sex would otherwise be left on the pawn.
-        if (!AppearanceUtility.CanUseHeadType(pawn.story.headType, pawn))
+        if (!PawnAppearance.CanUseHeadType(pawn.story.headType, pawn))
         {
             var head = DefDatabase<HeadTypeDef>.AllDefsListForReading
-                .FirstOrDefault(d => AppearanceUtility.CanUseHeadType(d, pawn));
-            if (head != null) AppearanceUtility.TrySetHeadType(head, pawn);
+                .FirstOrDefault(d => PawnAppearance.CanUseHeadType(d, pawn));
+            if (head != null) PawnAppearance.TrySetHeadType(head, pawn);
         }
 
-        if (!AppearanceUtility.CanUseBodyType(pawn.story.bodyType, pawn))
-            AppearanceUtility.TrySetBodyType(pawn.gender == Gender.Female ? BodyTypeDefOf.Female : BodyTypeDefOf.Male,
+        if (!PawnAppearance.CanUseBodyType(pawn.story.bodyType, pawn))
+            PawnAppearance.TrySetBodyType(pawn.gender == Gender.Female ? BodyTypeDefOf.Female : BodyTypeDefOf.Male,
                 pawn);
 
         pawn.Drawer.renderer.SetAllGraphicsDirty();

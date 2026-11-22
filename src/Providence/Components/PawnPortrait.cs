@@ -18,7 +18,7 @@ public static class PawnPortraitComponent
     {
         var key = UIBranch.ResolveKey(id, file, line);
 
-        var baseStyle = BaseStyles.Get(style?.height?.value ?? 64f);
+        var baseStyle = BaseStyles.Get(style?.height?.value ?? style?.width?.value ?? 64f);
         var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
 
         return b.Div(

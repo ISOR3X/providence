@@ -80,7 +80,7 @@ public static class ComponentLabeledWidget
         labelWidth ??= Dimension.Px(100f + StandardComponentSize.ButtonWidth_Default - 24f);
 
         b.LabeledWidget(label, b2 => b2.Checkbox(value, Set, disabled: disabled), onClick: () => Set(!value),
-            labelWidth: labelWidth, disabled: disabled, onHover: onHover);
+            labelWidth: labelWidth, disabled: disabled, onHover: onHover, style: Box().Height(StandardComponentSize.ButtonHeight_Default));
         return;
 
         void Set(bool newValue)

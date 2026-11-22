@@ -17,7 +17,7 @@ public class PawnSection_ShapeHead() : SectionWorker<Pawn>("Head", SectionCatego
     {
         var currentHead = t.story.headType;
         var heads = DefDatabase<HeadTypeDef>.AllDefsListForReading
-            .Where(d => AppearanceUtility.CanUseHeadType(d, t)).ToList();
+            .Where(d => PawnAppearance.CanUseHeadType(d, t)).ToList();
 
         b.Carousel(heads,
             (cell, def) => cell.Div(draw: r =>
@@ -31,7 +31,7 @@ public class PawnSection_ShapeHead() : SectionWorker<Pawn>("Head", SectionCatego
             64f, null,
             d => d.defName,
             heads.IndexOf(currentHead),
-            i => AppearanceUtility.TrySetHeadType(heads[i], t),
+            i => PawnAppearance.TrySetHeadType(heads[i], t),
             onHover: (r, def) => TooltipHandler.TipRegion(r, def.ReadableDefName()),
             block: true, style: Box().Height(96f));
     }

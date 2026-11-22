@@ -18,7 +18,7 @@ public class PawnSection_ShapeBody() : SectionWorker<Pawn>("Body", SectionCatego
     {
         var currentBody = t.story.bodyType;
         var bodies = DefDatabase<BodyTypeDef>.AllDefsListForReading
-            .Where(d => AppearanceUtility.CanUseBodyType(d, t)).ToList();
+            .Where(d => PawnAppearance.CanUseBodyType(d, t)).ToList();
 
         b.Carousel(bodies,
             (cell, def) => cell.Div(draw: r =>
@@ -26,13 +26,13 @@ public class PawnSection_ShapeBody() : SectionWorker<Pawn>("Body", SectionCatego
                 // y offset compensates for the off-centered body textures.
                 using (new GUIColor(t.story.SkinColor))
                 {
-                    Widgets.DrawTextureFitted(r with { y = r.y - 8f }, AppearanceUtility.BodyTypes[def], 1.6f);
+                    Widgets.DrawTextureFitted(r with { y = r.y - 8f }, PawnAppearance.BodyTypes[def], 1.6f);
                 }
             }, style: Box().WidthFull().HeightFull()),
             64f, null,
             d => d.defName,
             bodies.IndexOf(currentBody),
-            i => AppearanceUtility.TrySetBodyType(bodies[i], t),
+            i => PawnAppearance.TrySetBodyType(bodies[i], t),
             onHover: (r, def) => TooltipHandler.TipRegion(r, def.ReadableDefName()),
             block: true, style: Box().Height(96f));
     }

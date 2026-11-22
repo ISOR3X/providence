@@ -18,7 +18,11 @@ public class PawnLayout : ObjectLayout<Pawn>
 {
     private static readonly LayoutNode General = LayoutBuilder.Build(b =>
     {
-        b.Group<PawnSection_Info>("Info");
+        b.Group("Info", b2 =>
+        {
+            b2.Sec<PawnSection_Preview>();
+            b2.Sec<PawnSection_Info>();
+        }, style: Row(GenUI.GapTiny));
         b.Group("Basic", b2 =>
         {
             b2.Sec<PawnSection_Name>();

@@ -25,6 +25,6 @@ public class PawnSection_Hair() : PawnSection_StyleItem<HairDef>("Hair")
 
     protected override void Set(HairDef item, Pawn pawn)
     {
-        AppearanceUtility.TrySetHairFor(item, pawn);
+        PawnAppearance.TrySetHairFor(item, pawn);
     }
 }

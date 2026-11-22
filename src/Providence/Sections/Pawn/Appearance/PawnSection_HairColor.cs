@@ -30,8 +30,8 @@ public class PawnSection_HairColor() : SectionWorker<Pawn>("Hair color", Section
     {
         var original = pawn.story.HairColor;
         Find.WindowStack.Add(new Window_ColorPicker(ctx.Window, original,
-            c => AppearanceUtility.TrySetHairColor(c, pawn), AppearanceUtility.GetHairColorsFor(pawn), "Hair color",
-            onPreview: c => AppearanceUtility.TrySetHairColor(c, pawn),
-            onRevert: () => AppearanceUtility.TrySetHairColor(original, pawn)));
+            c => PawnAppearance.TrySetHairColor(c, pawn), PawnAppearance.GetHairColorsFor(pawn), "Hair color",
+            onPreview: c => PawnAppearance.TrySetHairColor(c, pawn),
+            onRevert: () => PawnAppearance.TrySetHairColor(original, pawn)));
     }
 }

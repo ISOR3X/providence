@@ -25,7 +25,7 @@ public abstract class PawnSection_Tattoo(string label, TattooType type) : PawnSe
 
     protected override void Set(TattooDef item, Pawn pawn)
     {
-        AppearanceUtility.TrySetTattooFor(item, pawn);
+        PawnAppearance.TrySetTattooFor(item, pawn);
     }
 
     // Tattoos have their own ink color, which the hair color would only get in the way of.

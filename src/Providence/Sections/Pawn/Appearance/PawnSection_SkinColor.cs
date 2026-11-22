@@ -39,9 +39,9 @@ public class PawnSection_SkinColor() : SectionWorker<Pawn>("Skin color", Section
         Find.WindowStack.Add(new Window_ColorPicker(ctx.Window, originalColor, c =>
             {
                 pawn.story.skinColorOverride = originalOverride;
-                AppearanceUtility.TrySetSkinColor(c, pawn);
+                PawnAppearance.TrySetSkinColor(c, pawn);
             },
-            AppearanceUtility.GetSkinColorsFor(pawn), "Skin color",
+            PawnAppearance.GetSkinColorsFor(pawn), "Skin color",
             onPreview: c => SetOverride(pawn, c),
             onRevert: () => SetOverride(pawn, originalOverride)));
     }

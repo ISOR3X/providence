@@ -4,12 +4,12 @@ using Verse;
 
 namespace Providence;
 
-public static class AppearanceUtility
+internal static class PawnAppearance
 {
     public static readonly Dictionary<BodyTypeDef, Texture2D> BodyTypes;
     public static readonly Dictionary<Color, GeneDef> ColorsFromGenes;
 
-    static AppearanceUtility()
+    static PawnAppearance()
     {
         BodyTypes = DefDatabase<BodyTypeDef>.AllDefs.ToDictionary(def => def,
             def => (Texture2D)GraphicDatabase

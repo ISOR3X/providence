@@ -34,6 +34,6 @@ public class PawnSection_Beard() : PawnSection_StyleItem<BeardDef>("Beard")
 
     protected override void Set(BeardDef item, Pawn pawn)
     {
-        AppearanceUtility.TrySetBeardFor(item, pawn);
+        PawnAppearance.TrySetBeardFor(item, pawn);
     }
 }
