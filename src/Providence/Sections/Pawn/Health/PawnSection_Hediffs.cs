@@ -76,7 +76,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             b2.Collapsible("Selected: ".Colorize(ColoredText.SubtleGrayColor) + (selected != null ? selected.LabelCap : "None"), b3 =>
             {
                 if (selected == null) return;
-                HediffEditor.Draw(b3, selected, true);
+                HediffPanel.Draw(b3, selected, ctx);
             }, disabled: selected == null);
         }, style: Column(GenUI.GapSmall));
     }
@@ -171,6 +171,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
         BodyPartRecord? part = null;
         BodyPartRecord? assigned = null;
         Hediff? draft = null;
+        var draftCtx = new DraftContext(ctx);
 
         // The hediff that would be added for the selected def. It is made once per selection, so what is edited in the
         // details is what gets added. A chosen part that does not fit the def is not used.
@@ -208,7 +209,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
                 }
 
                 var h = Draft(selected);
-                HediffEditor.Draw(row, h, false);
+                HediffPanel.Draw(row, h, draftCtx);
                 if (h.Part != assigned) part = h.Part;
             }, style: Column(GenUI.GapTiny)),
             onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.description),
