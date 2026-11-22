@@ -25,7 +25,10 @@ public class ThingSection_Preview() : ThingSection("Preview")
         b.Div(draw: r =>
         {
             Widgets.DrawLightHighlight(r);
-            Widgets.ThingIcon(r, t);
+            var r2 = r.ContractedBy(GenUI.GapTiny);
+            GUI.BeginClip(r2);
+            Widgets.ThingIcon(new Rect(Vector2.zero, r2.size), t);
+            GUI.EndClip();
         }, style: Box().Size(Size, Size).Shrink(0f));
     }
 }

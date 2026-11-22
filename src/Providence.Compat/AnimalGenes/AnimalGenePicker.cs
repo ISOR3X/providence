@@ -57,12 +57,12 @@ internal static class AnimalGenePicker
             ctx.Window,
             "Add animal gene",
             [
+                new RowFilter_DefContentSource<AnimalGeneFamilyTagDef>(),
+                new RowFilter_Property<AnimalGeneFamilyTagDef>("Kind",
+                    f => AnimalGeneKit.Ladder(f).Any(g => g.isSpecialized) ? "Specialized" : "General"),
                 new RowFilter_Toggle<AnimalGeneFamilyTagDef>("Only new",
                     f => AnimalGeneKit.Owned(comp, f) == null,
                     "Only families the animal has no gene of yet."),
-                new RowFilter_Property<AnimalGeneFamilyTagDef>("Kind",
-                    f => AnimalGeneKit.Ladder(f).Any(g => g.isSpecialized) ? "Specialized" : "General"),
-                new RowFilter_DefContentSource<AnimalGeneFamilyTagDef>()
             ],
             CrumbInfo.Label,
             // "Selected: ..." is built every frame, so it follows the level as it is changed in the details.
@@ -82,7 +82,7 @@ internal static class AnimalGenePicker
                         var ladder = AnimalGeneKit.Ladder(family);
                         b2.LabeledWidget("Level", b3 => { b3.InputNumber(LevelOf(family), l => chosen[family] = l, ladder[0].GeneLevel, ladder[^1].GeneLevel); });
                     }
-                }, style: Row(GenUI.GapTiny).ItemsCenter());
+                }, style: Row(GenUI.GapTiny).ItemsCenter().Height(StandardComponentSize.ButtonHeight_Default));
             },
             onRowHover: (r, f) => TooltipHandler.TipRegion(r, FamilyTip(f)),
             onApply: family =>

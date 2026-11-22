@@ -31,7 +31,7 @@ public class PawnLayout : ObjectLayout<Pawn>
         {
             b2.Sec<PawnSection_Preview>();
             b2.Sec<PawnSection_Info>();
-        }, style: Row(GenUI.GapTiny));
+        }, style: Row(GenUI.GapLabel));
         b.Group("Basic", b2 =>
         {
             b2.Sec<PawnSection_Name>();
