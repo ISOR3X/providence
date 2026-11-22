@@ -20,4 +20,14 @@ public class PawnSection_Inventory() : PawnSection_Things("Inventory", "Add item
     {
         PawnGear.OpenInventory(pawn, ctx);
     }
+
+    protected override void Delete(Pawn pawn, Thing thing)
+    {
+        pawn.inventory.innerContainer.Remove(thing);
+        thing.Destroy();
+    }
+
+    protected override void DrawActions(UIBranch b, Pawn pawn, List<Thing> things, IEditorContext ctx)
+    {
+    }
 }

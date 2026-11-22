@@ -20,4 +20,13 @@ public class PawnSection_Equipment() : PawnSection_Things("Equipment", "Add equi
     {
         PawnGear.OpenEquipment(pawn, ctx);
     }
+
+    protected override void Delete(Pawn pawn, Thing thing)
+    {
+        pawn.equipment.DestroyEquipment((ThingWithComps)thing);
+    }
+
+    protected override void DrawActions(UIBranch b, Pawn pawn, List<Thing> things, IEditorContext ctx)
+    {
+    }
 }
