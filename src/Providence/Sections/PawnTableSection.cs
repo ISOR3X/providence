@@ -72,14 +72,14 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
                     style: Box().Size(RowHeight - 2f, RowHeight - 2f)))
                 { Width = TableColumnWidth.Fixed(36f), Align = TableCellAlign.Center },
             TableColumn<Pawn>.Text("Name", p => p.LabelShortCap, TableColumnWidth.Fill(3f)),
-            TableColumn<Pawn>.Text("Kind", p => p.kindDef?.LabelCap ?? "", TableColumnWidth.Fill(2f),
+            TableColumn<Pawn>.Text("Kind", p => p.kindDef?.LabelCap ?? "", TableColumnWidth.Fill(3f),
                 ColoredText.SubtleGrayColor),
-            new("Age", (cell, p) => cell.Text(p.ageTracker?.AgeBiologicalYears.ToString() ?? ""))
-            {
-                Width = TableColumnWidth.Fixed(60f),
-                Align = TableCellAlign.Center,
-                Sort = TableColumn<Pawn>.By(p => p.ageTracker?.AgeBiologicalYears ?? 0)
-            }
+            // new("Age", (cell, p) => cell.Text(p.ageTracker?.AgeBiologicalYears.ToString() ?? ""))
+            // {
+            //     Width = TableColumnWidth.Fixed(60f),
+            //     Align = TableCellAlign.Center,
+            //     Sort = TableColumn<Pawn>.By(p => p.ageTracker?.AgeBiologicalYears ?? 0)
+            // }
         ];
 
         if (ShowFactionColumn)
@@ -95,6 +95,7 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
                 cell.Icon(icon, color);
             })
             {
+                Width = TableColumnWidth.Fixed(120f),
                 Align = TableCellAlign.Center,
                 OnCellHover = (r, p) =>
                 {
@@ -102,8 +103,8 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
                 }
             });
 
-        columns.Add(TableColumn<Pawn>.Text("Where", Location, TableColumnWidth.Fixed(80f),
-            ColoredText.SubtleGrayColor));
+        columns.Add(TableColumn<Pawn>.Text("Where", Location, TableColumnWidth.Fixed(120f),
+            ColoredText.SubtleGrayColor, align: TableCellAlign.Center));
         columns.Add(new TableColumn<Pawn>("", (cell, p) => cell.Button("View", variant: ComponentVariant.Soft,
                 size: ComponentSize.Small, onClick: _ => ctx.Navigate(p), id: "view"))
             { Width = TableColumnWidth.Fixed(64f) });
