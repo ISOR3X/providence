@@ -118,21 +118,5 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
     }
 }
 
-public class WorldSection_Pawns() : PawnTableSection<World>("World pawns")
-{
-    protected override IEnumerable<Pawn> Pawns(World w)
-    {
-        return w.worldPawns.AllPawnsAliveOrDead;
-    }
-}
 
-/// <summary>Every pawn of the faction, wherever it is: on a map, in a caravan or among the world pawns.</summary>
-public class FactionSection_Pawns() : PawnTableSection<Faction>("Pawns")
-{
-    protected override bool ShowFactionColumn => false;
 
-    protected override IEnumerable<Pawn> Pawns(Faction f)
-    {
-        return PawnsFinder.All_AliveOrDead.Where(p => p.Faction == f);
-    }
-}

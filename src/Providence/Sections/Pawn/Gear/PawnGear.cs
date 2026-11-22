@@ -99,9 +99,11 @@ internal static class PawnGear
             CrumbInfo.Label,
             detailsSlot: (b, _, selected) => b.Div(row =>
             {
-                if (selected == null) HediffEditor.DrawPlaceholder(row);
+                if (selected == null)
+                    b.Text("No item selected", Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
                 else ThingPanel.Draw(row, Draft(selected), ctx);
-            }, style: Column(GenUI.GapTiny)),
+            }, style: Column(GenUI.GapTiny).MinHeight(
+                (StandardComponentSize.ButtonHeight_Default + GenUI.GapTiny) * 3 - GenUI.GapTiny)),
             onRowHover: (r, def) => UIUtility.DefIconPreview(r, def, StuffColor(def), 0.6f),
             onApply: def =>
             {

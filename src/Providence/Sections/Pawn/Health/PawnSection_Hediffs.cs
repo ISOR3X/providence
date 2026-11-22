@@ -71,13 +71,6 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
                 b3.Button("Table options", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                     style: Box().MarginLeft(Dimension.Auto()), onClick: _ => OpenTableOptions(), id: "options");
             }, style: Row(GenUI.GapTiny));
-            
-
-            b2.Collapsible("Selected: ".Colorize(ColoredText.SubtleGrayColor) + (selected != null ? selected.LabelCap : "None"), b3 =>
-            {
-                if (selected == null) return;
-                HediffPanel.Draw(b3, selected, ctx);
-            }, disabled: selected == null);
         }, style: Column(GenUI.GapSmall));
     }
 
@@ -114,13 +107,13 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             {
                 // A level is not shown here: under a severity header its number reads as a severity. It is edited in
                 // the options below.
-                if (!HediffEditor.HasSeverity(h) || h is Hediff_Level)
+                if (!HediffSection_Severity.HasSeverity(h) || h is Hediff_Level)
                 {
                     cell.Text("-", UnitStyle);  
                     return;
                 }
 
-                var edit = HediffEditor.EditOf(h, true);
+                var edit = HediffSection_Severity.EditOf(h);
                 // cell.InputNumber(edit.Value, edit.Set, edit.Min, edit.Max,
                 //     size: ComponentSize.Small, style: Box().Width(80f), id: "severity");
                 cell.Text(edit.Value + edit.Suffix.Trim(), UnitStyle);
@@ -150,7 +143,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
     {
         if (h.CurStage is not { } stage) return "-";
         var index = h.CurStageIndex;
-        return !stage.label.NullOrEmpty() || h.def.stages.Count > 1 ? HediffEditor.StageLabel(h.def, index) : "";
+        return !stage.label.NullOrEmpty() || h.def.stages.Count > 1 ? HediffSection_Stage.StageLabel(h.def, index) : "";
     }
 
     private void OpenTableOptions()
@@ -174,7 +167,6 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
         BodyPartRecord? part = null;
         BodyPartRecord? assigned = null;
         Hediff? draft = null;
-        var draftCtx = new DraftContext(ctx);
 
         // The hediff that would be added for the selected def. It is made once per selection, so what is edited in the
         // details is what gets added. A chosen part that does not fit the def is not used.
@@ -206,15 +198,15 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             detailsSlot: (b, _, selected) => b.Div(row =>
             {
                 if (selected == null)
+                    b.Text("No item selected", Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
+                else
                 {
-                    HediffEditor.DrawPlaceholder(row);
-                    return;
+                    var h = Draft(selected);
+                    HediffPanel.Draw(row, h, ctx);
+                    if (h.Part != assigned) part = h.Part;
                 }
-
-                var h = Draft(selected);
-                HediffPanel.Draw(row, h, draftCtx);
-                if (h.Part != assigned) part = h.Part;
-            }, style: Column(GenUI.GapTiny)),
+            }, style: Column(GenUI.GapTiny).MinHeight(
+                (StandardComponentSize.ButtonHeight_Default + GenUI.GapTiny) - GenUI.GapTiny)),
             onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.description),
             onApply: def =>
             {
@@ -231,7 +223,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
     /// </summary>
     private void ConfirmMerge(Pawn pawn, Hediff added)
     {
-        var into = HediffParts.WouldMergeInto(pawn, added);
+        var into = WouldMergeInto(pawn, added);
 
         void Add()
         {
@@ -250,6 +242,30 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             $"{pawn.LabelShortCap} already has {added.LabelCap} on {where}. Adding it merges it into that one: " +
             "the severities are added together and its age resets. Settings made here, like tending, are lost. Add anyway?",
             Add, true, "Merges with existing"));
+    }
+
+    /// <summary>
+    ///     The hediff on the pawn that <paramref name="added" /> would be merged into when added, or null if it would
+    ///     be a hediff of its own. The game merges the same def on the same part (severities add up, the age
+    ///     resets), except where a class says otherwise. A part left for the game to choose is not known here.
+    /// </summary>
+    private static Hediff? WouldMergeInto(Pawn pawn, Hediff added)
+    {
+        var existing = pawn.health.hediffSet.hediffs.FirstOrDefault(h => h.def == added.def && h.Part == added.Part);
+        return existing switch
+        {
+            null or Hediff_DarknessExposure => null,
+            // As Hediff_Injury.TryMergeWith: neither tended nor permanent.
+            Hediff_Injury injury => injury.def.injuryProps.canMerge && !injury.IsTended() && !injury.IsPermanent() &&
+                                    !added.IsTended() && !added.IsPermanent()
+                ? existing
+                : null,
+            Hediff_ChemicalDependency dependency => added is Hediff_ChemicalDependency other &&
+                                                    other.chemical == dependency.chemical
+                ? existing
+                : null,
+            _ => existing
+        };
     }
 
     private static string Kind(HediffDef def)

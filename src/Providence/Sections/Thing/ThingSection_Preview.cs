@@ -22,6 +22,10 @@ public class ThingSection_Preview() : ThingSection("Preview")
 
     public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
-        b.Div(draw: r => Widgets.ThingIcon(r, t), style: Box().Size(Size, Size).Shrink(0f));
+        b.Div(draw: r =>
+        {
+            Widgets.DrawLightHighlight(r);
+            Widgets.ThingIcon(r, t);
+        }, style: Box().Size(Size, Size).Shrink(0f));
     }
 }

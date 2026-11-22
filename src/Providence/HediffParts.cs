@@ -130,30 +130,6 @@ public static class HediffParts
         return AllowsWholeBody(def) ? null : parts.FirstOrDefault();
     }
 
-    /// <summary>
-    ///     The hediff on the pawn that <paramref name="added" /> would be merged into when added, or null if it would
-    ///     be a hediff of its own. The game merges the same def on the same part (severities add up, the age
-    ///     resets), except where a class says otherwise. A part left for the game to choose is not known here.
-    /// </summary>
-    public static Hediff? WouldMergeInto(Pawn pawn, Hediff added)
-    {
-        var existing = pawn.health.hediffSet.hediffs.FirstOrDefault(h => h.def == added.def && h.Part == added.Part);
-        return existing switch
-        {
-            null or Hediff_DarknessExposure => null,
-            // As Hediff_Injury.TryMergeWith: neither tended nor permanent.
-            Hediff_Injury injury => injury.def.injuryProps.canMerge && !injury.IsTended() && !injury.IsPermanent() &&
-                                    !added.IsTended() && !added.IsPermanent()
-                ? existing
-                : null,
-            Hediff_ChemicalDependency dependency => added is Hediff_ChemicalDependency other &&
-                                                    other.chemical == dependency.chemical
-                ? existing
-                : null,
-            _ => existing
-        };
-    }
-
     public static bool IsValid(Pawn pawn, HediffDef def, BodyPartRecord? part)
     {
         return part == null ? AllowsWholeBody(def) : For(pawn, def).Contains(part);
