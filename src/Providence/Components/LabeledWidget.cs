@@ -75,16 +75,17 @@ public static class ComponentLabeledWidget
     }
 
     public static void LabeledCheckbox(this UIBranch b, string label, bool value, Action<bool> onChange,
-        TaffyDimension? labelWidth = null)
+        TaffyDimension? labelWidth = null, bool disabled = false, Action<Rect>? onHover = null)
     {
         labelWidth ??= Dimension.Px(100f + StandardComponentSize.ButtonWidth_Default - 24f);
 
-        b.LabeledWidget(label, b2 => b2.Checkbox(value, Set), onClick: () => Set(!value), labelWidth: labelWidth);
+        b.LabeledWidget(label, b2 => b2.Checkbox(value, Set, disabled: disabled), onClick: () => Set(!value),
+            labelWidth: labelWidth, disabled: disabled, onHover: onHover);
         return;
 
         void Set(bool newValue)
         {
-            if (newValue == value) return;
+            if (disabled || newValue == value) return;
             onChange.Invoke(newValue);
             // TODO: Checkbox sound
         }
