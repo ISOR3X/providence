@@ -13,7 +13,8 @@ public class PawnSection_EmpireTitle() : SectionWorker<Pawn>("Imperial title", S
 
     public override bool ShowFor(object obj)
     {
-        return ModsConfig.RoyaltyActive && Faction.OfEmpire != null && obj is Pawn { royalty: not null };
+        // Type first: without a game (main menu, mock object) there is no faction manager to ask.
+        return obj is Pawn { royalty: not null } && ModsConfig.RoyaltyActive && Faction.OfEmpire != null;
     }
 
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
@@ -53,7 +54,8 @@ public class PawnSection_EmpireHonor() : SectionWorker<Pawn>("Honor", SectionCat
 
     public override bool ShowFor(object obj)
     {
-        return ModsConfig.RoyaltyActive && Faction.OfEmpire != null && obj is Pawn { royalty: not null };
+        // Type first: without a game (main menu, mock object) there is no faction manager to ask.
+        return obj is Pawn { royalty: not null } && ModsConfig.RoyaltyActive && Faction.OfEmpire != null;
     }
 
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)

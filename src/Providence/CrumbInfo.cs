@@ -34,6 +34,12 @@ public static class CrumbInfo
         return label.NullOrEmpty() ? def.defName : label;
     }
 
+    /// <summary>Whether the pawn is one being set up on the Create character page.</summary>
+    private static bool IsStarting(Pawn p)
+    {
+        return Current.Game != null && ExplorerGroup.StartingPawns(Current.Game).Contains(p);
+    }
+
     public static object? Parent(object o)
     {
         return o switch
@@ -41,6 +47,7 @@ public static class CrumbInfo
             Game or MockObject => null,
             World => Current.Game,
             Faction => Find.World,
+            Pawn p when IsStarting(p) => Current.Game,
             Pawn p => (object?)p.MapHeld ?? Find.World,
             Thing t => (object?)ThingOwnerUtility.GetAnyParent<Pawn>(t) ?? (object?)t.MapHeld ?? Find.World,
             Map => Current.Game,
@@ -53,6 +60,7 @@ public static class CrumbInfo
         return o switch
         {
             Faction => Find.World.factionManager.AllFactions,
+            Pawn p when IsStarting(p) => ExplorerGroup.StartingPawns(Current.Game),
             Pawn p => p.MapHeld?.mapPawns.AllHumanlike ?? Find.World.worldPawns.AllPawnsAliveOrDead,
             // Held things only for now.
             Thing { Spawned: false, ParentHolder: { } holder } => holder.GetDirectlyHeldThings(),

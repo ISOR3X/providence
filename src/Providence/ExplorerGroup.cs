@@ -48,6 +48,9 @@ public sealed record ExplorerGroup(
         switch (o)
         {
             case Game g:
+                // While setting up a new game (Create character) the pawns belong to no map or world yet.
+                yield return new ExplorerGroup(g, "StartingPawns", "Starting pawns",
+                    () => StartingPawns(g).Count(), () => StartingPawns(g), Filter: ExplorerFilter.Pawns);
                 yield return new ExplorerGroup(g, "Maps", "Maps", () => g.Maps.Count, () => g.Maps);
                 if (g.World != null) yield return new ExplorerGroup(g, "World", "World", () => 1, () => [g.World]);
                 break;
@@ -72,6 +75,12 @@ public sealed record ExplorerGroup(
                     () => p.apparel?.WornApparel ?? []);
                 break;
         }
+    }
+
+    /// <summary>The pawns being set up on the Create character page; empty once the game has started.</summary>
+    public static IEnumerable<Pawn> StartingPawns(Game g)
+    {
+        return g.InitData?.startingAndOptionalPawns ?? Enumerable.Empty<Pawn>();
     }
 
     // Map pawns, by how they relate to the colony. Each spawned pawn lands in exactly one of these.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+    <!-- Opens the editor from anywhere the dev toolbar can't be clicked, e.g. the Create character page. -->
+    <KeyBindingDef ParentName="DevelopmentKeyBinding">
+        <defName>Providence_ToggleEditor</defName>
+        <label>toggle Providence editor</label>
+        <defaultKeyCodeA>Backslash</defaultKeyCodeA>
+        <devModeOnly>true</devModeOnly>
+    </KeyBindingDef>
+
+</Defs>
