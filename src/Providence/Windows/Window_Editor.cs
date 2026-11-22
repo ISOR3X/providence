@@ -11,17 +11,7 @@ using static Void.Styles;
 
 internal class Window_Editor : DevWindow, IEditorContext
 {
-    /// <summary>
-    ///     WeakReference so when an object is dropped no exception is raised and instead we can safely handle it.
-    /// </summary>
-    private static readonly System.WeakReference<object> _editable = new(null!);
-
-    private static readonly HistoryStack _hist = new();
-
-    /// <summary>The game the editable and the history belong to, weak so the editor does not keep a finished game alive.</summary>
-    private static readonly System.WeakReference<Game> _game = new(null!);
-
-    /// <summary>Static like the history, so what is folded open survives closing and reopening the editor.</summary>
+    /// <summary>Static, so what is folded open survives closing and reopening the editor (and keys on objects weakly).</summary>
     private static readonly ObjectExplorer _explorer = new();
 
     /// <summary>Static for the same reason: the sidebar stays hidden when the editor is opened again.</summary>
@@ -30,27 +20,15 @@ internal class Window_Editor : DevWindow, IEditorContext
     /// <summary>The open tab's category. Static for the same reason; falls back to the first tab if there is no such one.</summary>
     private static string? _tabId;
 
+    /// <summary>What is open and where it has been, in the game being played.</summary>
+    private static EditorState State => EditorState.Current;
+
     public Window_Editor()
     {
         closeOnClickedOutside = true;
-        ForgetOtherGame();
         // Without a game (main menu) there is nothing real to edit, so show the mock to try out widgets on.
         if (Current.Game == null) Navigate(MockObject.Instance);
-        else if (!_editable.TryGetTarget(out _)) Navigate(Current.Game);
-    }
-
-    /// <summary>
-    ///     What is open and what it came from belongs to one game. Kept into the next (a save loaded, a new game started
-    ///     after going back to the menu) it points at things of a game that is gone, and draws them as if they were here.
-    /// </summary>
-    private static void ForgetOtherGame()
-    {
-        var game = Current.Game;
-        if (_game.TryGetTarget(out var known) && ReferenceEquals(known, game)) return;
-
-        _game.SetTarget(game!);
-        _editable.SetTarget(null!);
-        _hist.Clear();
+        else if (!State.Target.TryGetTarget(out _)) Navigate(Current.Game);
     }
 
     public Window_Editor(object target) : this()
@@ -60,7 +38,7 @@ internal class Window_Editor : DevWindow, IEditorContext
 
     protected override void DoTitleBarButtons(UIBranch b)
     {
-        if (!_editable.TryGetTarget(out var target)) return;
+        if (!State.Target.TryGetTarget(out var target)) return;
 
         if (target is not Pawn pawn) return;
 
@@ -83,8 +61,8 @@ internal class Window_Editor : DevWindow, IEditorContext
 
     public void Navigate(object to)
     {
-        _editable.SetTarget(to);
-        _hist.Push(to);
+        State.Target.SetTarget(to);
+        State.History.Push(to);
     }
 
     [DebugAction("Providence", "Open editor", allowedGameStates = AllowedGameStates.Invalid)]
@@ -96,7 +74,7 @@ internal class Window_Editor : DevWindow, IEditorContext
 
     public override void DoWindowContents(UIBranch b)
     {
-        if (!_editable.TryGetTarget(out var target)) return;
+        if (!State.Target.TryGetTarget(out var target)) return;
 
         // Removed or destroyed while open (by a section, say): move to what it was in, else there is nothing to show.
         if (!CrumbInfo.IsValid(target))
@@ -123,15 +101,15 @@ internal class Window_Editor : DevWindow, IEditorContext
                 {
                     b4.Button("◀", onClick: _ =>
                         {
-                            var p = _hist.Back();
-                            if (p != null) _editable.SetTarget(p);
-                        }, disabled: !_hist.CanGoBack, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
+                            var p = State.History.Back();
+                            if (p != null) State.Target.SetTarget(p);
+                        }, disabled: !State.History.CanGoBack, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
                         style: Box().Height(30f));
                     b4.Button("▶", onClick: _ =>
                         {
-                            var p = _hist.Forward();
-                            if (p != null) _editable.SetTarget(p);
-                        }, disabled: !_hist.CanGoForward, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
+                            var p = State.History.Forward();
+                            if (p != null) State.Target.SetTarget(p);
+                        }, disabled: !State.History.CanGoForward, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
                         style: Box().Height(30f));
 
                     b4.Div(draw: r => { ProfilerGui.Fill(r, ProfilerGui.Divider); }, style: Box().Width(1f));

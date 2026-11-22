@@ -27,13 +27,6 @@ public class HistoryStack
         }
     }
 
-    /// <summary>Forgets everything, for when the objects belong to a game that is over.</summary>
-    public void Clear()
-    {
-        _entries.Clear();
-        _index = -1;
-    }
-
     public object? Back()
     {
         return Step(-1);
