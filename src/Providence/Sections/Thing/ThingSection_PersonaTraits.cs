@@ -3,13 +3,15 @@ using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.ProfilerUI;
 using Void;
 using Void.Components;
+using Void.Native;
 using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>The name and the persona traits of a bladelink weapon.</summary>
-public class ThingSection_Persona() : ThingSection("Persona weapon")
+public class ThingSection_PersonaTraits() : ThingSection("Persona weapon traits")
 {
     public override int Order => 80;
 
@@ -20,31 +22,23 @@ public class ThingSection_Persona() : ThingSection("Persona weapon")
 
     public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
-        var names = t.TryGetComp<CompGeneratedNames>();
         var link = t.TryGetComp<CompBladelinkWeapon>();
 
         b.Div(b2 =>
         {
-            if (names != null)
-                b2.LabeledWidget("Name", row =>
-                {
-                    row.Input(names.name ?? "", v => names.name = v, style: Box().Width(180f));
-                    row.Button(icon: ProvidenceTex.Randomize, variant: ComponentVariant.Soft,
-                        size: ComponentSize.Small, onHover: r => TooltipHandler.TipRegion(r, "Random name"),
-                        onClick: _ => names.Initialize(names.Props), id: "random");
-                });
-
             if (link == null) return;
             b2.Div(chips =>
             {
                 if (link.TraitsListForReading.Count == 0)
                     chips.Text("No traits", Box().TextColor(ColoredText.SubtleGrayColor));
                 foreach (var trait in link.TraitsListForReading.ToList())
-                    chips.Chip(trait.LabelCap, onClose: _ => link.TraitsListForReading.Remove(trait));
-            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap());
-            b2.Button("Add trait", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                    chips.Chip(trait.LabelCap, onClose: _ => link.TraitsListForReading.Remove(trait),
+                        onHover: r => TooltipHandler.TipRegion(r, trait.description));
+            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
+                draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with { a = 0.4f }); });
+            b2.Button("Add trait...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenMenu(link, t), style: Box().SelfStart());
-        }, style: Column(GenUI.GapSmall));
+        }, style: Column(GenUI.GapTiny));
     }
 
     private static void OpenMenu(CompBladelinkWeapon link, Thing thing)

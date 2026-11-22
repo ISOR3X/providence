@@ -14,7 +14,7 @@ public static class ComponentColorSwatch
     private static readonly Style SwatchStyle = Box().Size(Size, Size).FlexNone();
 
     /// <summary>A small square showing a color, with a border so dark and light colors both stand out.</summary>
-    public static UINode ColorSwatch(this UIBranch b, Color color, Action<Rect>? onHover = null,
+    public static UINode ColorSwatch(this UIBranch b, Color color, Action<Rect>? onClick = null, Action<Rect>? onHover = null,
         Style? style = null, string? id = null, [CallerFilePath] string? file = null,
         [CallerLineNumber] int line = 0)
     {
@@ -23,6 +23,12 @@ public static class ComponentColorSwatch
         {
             Widgets.DrawLightHighlight(r);
             ProfilerGui.Fill(r.ContractedBy(GenUI.GapTiny), color);
+            // TODO: Extract button logic (sound!) so we can make headless buttons easily. 
+            if (onClick != null)
+            {
+                Widgets.DrawHighlightIfMouseover(r);
+                if (Widgets.ButtonInvisible(r)) onClick(r);
+            }
             if (onHover != null && Mouse.IsOver(r)) onHover(r);
         }, style: style == null ? SwatchStyle : style.Merge(SwatchStyle), id: key);
     }

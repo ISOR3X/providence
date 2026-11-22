@@ -21,11 +21,11 @@ public class ThingSection_Material() : ThingSection("Material")
     {
         var stuff = t.Stuff;
         b.LabeledWidget("Material", b2 => b2.Button(stuff != null ? CrumbInfo.Label(stuff) : "None",
-            stuff != null ? Widgets.GetIconFor(stuff) : null, stuff?.stuffProps.color,
-            onClick: _ => OpenMenu(t), style: Box().Width(180f)));
+            stuff != null ? Widgets.GetIconFor(stuff) : null, stuff?.uiIconColor,
+            onClick: _ => OpenStuffChangeMenuFor(t), style: Box().Width(180f)));
     }
 
-    private static void OpenMenu(Thing thing)
+    public static void OpenStuffChangeMenuFor(Thing thing)
     {
         Find.WindowStack.Add(new FloatMenu(GenStuff.AllowedStuffsFor(thing.def).Select(stuff =>
             new FloatMenuOption(CrumbInfo.Label(stuff), () =>
@@ -34,6 +34,6 @@ public class ThingSection_Material() : ThingSection("Material")
                 // Clothes and the like take their color from what they are made of.
                 if (thing.TryGetComp<CompColorable>() != null) thing.SetColor(stuff.stuffProps.color);
                 Refresh(thing);
-            }, Widgets.GetIconFor(stuff), stuff.stuffProps.color)).ToList()));
+            }, Widgets.GetIconFor(stuff), stuff.uiIconColor)).ToList()));
     }
 }
