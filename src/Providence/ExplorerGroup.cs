@@ -60,9 +60,11 @@ public sealed record ExplorerGroup(
             case World w:
                 yield return new ExplorerGroup(w, "Factions", "Factions", () => w.factionManager.AllFactions.Count(),
                     () => w.factionManager.AllFactions, Filter: ExplorerFilter.Factions);
+                // By the game's own situations, since a long game has hundreds, most of them dead.
                 yield return new ExplorerGroup(w, "WorldPawns", "World pawns",
-                    () => w.worldPawns.AllPawnsAliveOrDead.Count, () => w.worldPawns.AllPawnsAliveOrDead,
-                    Filter: ExplorerFilter.WorldPawns);
+                    () => w.worldPawns.AllPawnsAliveOrDead.Count,
+                    () => WorldPawnIndex.For(w).Situations.Select(s => SituationGroup(w, s)),
+                    o => o is Pawn p && w.worldPawns.Contains(p), Filter: ExplorerFilter.WorldPawns);
                 break;
             case Map m:
                 foreach (var group in MapPawnGroups(m)) yield return group;
@@ -107,7 +109,10 @@ public sealed record ExplorerGroup(
         yield return Pawns(m, "Colonists", people, () => mp.FreeColonistsSpawned);
         yield return Pawns(m, "Prisoners", people, () => mp.PrisonersOfColonySpawned);
         if (ModsConfig.IdeologyActive) yield return Pawns(m, "Slaves", people, () => mp.SlavesOfColonySpawned);
-        yield return Pawns(m, "Animals", ExplorerFilter.Animals, () => mp.AllPawnsSpawned.Where(p => p.RaceProps.Animal));
+        // By kind, since a map can hold hundreds of wild animals.
+        yield return new ExplorerGroup(m, "Animals", "Animals", () => mp.AllPawnsSpawned.Count(p => p.RaceProps.Animal),
+            () => AnimalIndex.For(m).Kinds.Select(k => AnimalGroup(m, k)),
+            o => o is Pawn { Spawned: true } p && p.Map == m && p.RaceProps.Animal, Filter: ExplorerFilter.Animals);
         yield return Pawns(m, "Mechanoids", ExplorerFilter.Mechanoids,
             () => mp.AllPawnsSpawned.Where(p => p.RaceProps.IsMechanoid));
         // Whatever the groups above leave out: visitors, traders, raiders, entities, ghouls.
@@ -116,6 +121,22 @@ public sealed record ExplorerGroup(
             !mp.PrisonersOfColonySpawned.Contains(p) && !mp.SlavesOfColonySpawned.Contains(p)));
         // In caskets, pods, shuttles and the like: on the map, but not spawned.
         yield return Pawns(m, "Unspawned pawns", people, () => mp.AllPawnsUnspawned);
+    }
+
+    private static ExplorerGroup SituationGroup(World w, WorldPawnSituation situation)
+    {
+        var index = WorldPawnIndex.For(w);
+        return new ExplorerGroup(w, $"WorldPawns/{situation}", WorldPawnIndex.Label(situation),
+            () => index.Pawns(situation).Count, () => index.Pawns(situation),
+            o => o is Pawn p && w.worldPawns.GetSituation(p) == situation);
+    }
+
+    private static ExplorerGroup AnimalGroup(Map m, PawnKindDef kind)
+    {
+        var index = AnimalIndex.For(m);
+        return new ExplorerGroup(m, $"Animals/{kind.defName}", AnimalIndex.Label(kind),
+            () => index.Pawns(kind).Count, () => index.Pawns(kind),
+            o => o is Pawn { Spawned: true } p && p.Map == m && p.kindDef == kind && p.RaceProps.Animal);
     }
 
     private static ExplorerGroup Pawns(Map m, string label, ExplorerFilter filter, Func<IEnumerable<Pawn>> pawns)
@@ -134,12 +155,31 @@ public sealed record ExplorerGroup(
         foreach (var kind in ThingIndex.Kinds)
         {
             var id = kind.ToString();
+            // Items have too many defs for one list (a hundred or more): a level of categories between.
+            if (kind == ThingIndex.Kind.Items)
+            {
+                yield return new ExplorerGroup(m, id, ThingIndex.Label(kind),
+                    () => index.DefsOf(kind).Sum(d => Things(m, d).Count),
+                    () => index.ItemCategories().Select(c => CategoryGroup(m, id, c)),
+                    o => o is Thing { Spawned: true } t && t.Map == m && ThingIndex.KindOf(t.def) == kind,
+                    Filter: ThingIndex.FilterOf(kind));
+                continue;
+            }
+
             yield return new ExplorerGroup(m, id, ThingIndex.Label(kind),
                 () => index.DefsOf(kind).Sum(d => Things(m, d).Count),
                 () => index.DefsOf(kind).Select(d => DefGroup(m, id, d)),
                 o => o is Thing { Spawned: true } t && t.Map == m && ThingIndex.KindOf(t.def) == kind,
                 Filter: ThingIndex.FilterOf(kind));
         }
+    }
+
+    private static ExplorerGroup CategoryGroup(Map m, string parentId, ThingIndex.ItemCategory category)
+    {
+        var id = $"{parentId}/{category.Key}";
+        return new ExplorerGroup(m, id, category.Label,
+            () => category.Defs.Sum(d => Things(m, d).Count), () => category.Defs.Select(d => DefGroup(m, id, d)),
+            o => o is Thing { Spawned: true } t && t.Map == m && category.Defs.Contains(t.def));
     }
 
     private static object DefGroup(Map m, string parentId, ThingDef def)
@@ -244,6 +284,35 @@ internal sealed class ThingIndex
         return Kind.Other;
     }
 
+    /// <summary>A group of item defs, by the category the game files them under.</summary>
+    public sealed record ItemCategory(string Key, string Label, List<ThingDef> Defs);
+
+    private List<ItemCategory> _itemCategories = [];
+
+    /// <summary>The categories the items on the map fall in, sorted by label; each with its defs, sorted by label.</summary>
+    public List<ItemCategory> ItemCategories()
+    {
+        DefsOf(Kind.Items);
+        return _itemCategories;
+    }
+
+    /// <summary>
+    ///     The category just under the root that the def is in (Weapons, Apparel, Foods...). "Items" itself is a catch-all
+    ///     for odd things, so for those it is the next one down (Body parts, Books, Techprints...).
+    /// </summary>
+    private static (string key, string label) CategoryOf(ThingDef def)
+    {
+        if (def.FirstThingCategory is not { } first) return ("", "Other");
+
+        // The def's category, then its parents up to the root, which is last.
+        var path = new List<ThingCategoryDef> { first };
+        path.AddRange(first.Parents);
+        var top = path.Count >= 2 ? path[^2] : path[0];
+        if (top.defName == "Items" && path.Count >= 3) top = path[^3];
+        var label = top.LabelCap.ToString();
+        return (top.defName, label.NullOrEmpty() ? top.defName : label);
+    }
+
     public List<ThingDef> DefsOf(Kind kind)
     {
         if (_builtFrame is not { } built || Time.frameCount - built >= RefreshFrames) Rebuild();
@@ -263,5 +332,12 @@ internal sealed class ThingIndex
         }
 
         foreach (var list in _defs.Values) list.SortBy(d => d.label.NullOrEmpty() ? d.defName : d.label);
+
+        _itemCategories =
+        [
+            .. _defs[Kind.Items].GroupBy(CategoryOf)
+                .Select(g => new ItemCategory(g.Key.key, g.Key.label, [.. g]))
+                .OrderBy(c => c.Label)
+        ];
     }
 }
