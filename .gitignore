@@ -42,3 +42,6 @@ dlldata.c
 # void-native build output
 native/void-native/target/
 lib/win-x64/void_native.dll
+
+# Mod assemblies fetched by scripts/fetch_compat_refs.py; read, never committed
+refs/

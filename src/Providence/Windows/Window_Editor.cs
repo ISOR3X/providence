@@ -26,6 +26,8 @@ internal class Window_Editor : DevWindow, IEditorContext
     public Window_Editor()
     {
         closeOnClickedOutside = true;
+        // A section that failed is tried again by a new editor window.
+        SectionGuard.Reset();
         // Without a game (main menu) there is nothing real to edit, so show the mock to try out widgets on.
         if (Current.Game == null) Navigate(MockObject.Instance);
         else if (!State.Target.TryGetTarget(out _)) Navigate(Current.Game);

@@ -7,6 +7,13 @@ namespace Providence;
 
 public class ThingLayout : ObjectLayout<Thing>
 {
+    /// <summary>Where sections of mods can go on a thing.</summary>
+    public static class Slots
+    {
+        /// <summary>The grid of small labeled widgets (stack count, ...) under Basic; a section there is one cell.</summary>
+        public static readonly Slot<Thing> Basic = new("providence.thing.basic", SectionCategory.General);
+    }
+
     private static readonly LayoutNode General = LayoutBuilder.Build(b =>
     {
         b.Group("Info", b2 =>
@@ -22,6 +29,7 @@ public class ThingLayout : ObjectLayout<Thing>
         b.Group("Basic", b2 =>
         {
             b2.Sec<ThingSection_StackCount>();
+            b2.Slot(Slots.Basic);
         }, style: AutoFit(240f));
         b.Group("Appearance", b2 =>
         {

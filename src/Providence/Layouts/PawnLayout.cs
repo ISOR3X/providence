@@ -16,6 +16,15 @@ namespace Providence;
 /// </summary>
 public class PawnLayout : ObjectLayout<Pawn>
 {
+    /// <summary>Where sections of mods can go on a pawn.</summary>
+    public static class Slots
+    {
+        /// <summary>
+        ///     The grid of small labeled widgets (sex, life stage, ...) on the General tab; a section there is one cell.
+        /// </summary>
+        public static readonly Slot<Pawn> Identity = new("providence.pawn.identity", SectionCategory.General);
+    }
+
     private static readonly LayoutNode General = LayoutBuilder.Build(b =>
     {
         b.Group("Info", b2 =>
@@ -39,6 +48,7 @@ public class PawnLayout : ObjectLayout<Pawn>
             b2.Sec<PawnSection_Sex>();
             b2.Sec<PawnSection_Lifestage>();
             b2.Sec<PawnSection_FavColor>();
+            b2.Slot(Slots.Identity);
         }, style: AutoFit(340f));
 
         // Each column is a heading over its section.

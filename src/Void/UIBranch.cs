@@ -86,9 +86,17 @@ public class UIBranch
 
         // Children append themselves after this node; Close records where its subtree ends.
         // Context rides along to children; the tree itself never stores it.
-        builder?.Invoke(new UIBranch(_tree, key, Context));
+        // Closed even when the builder throws, so whoever catches that (Providence's section guard) is left with a
+        // balanced tree and can draw an error notice in place of what failed.
+        try
+        {
+            builder?.Invoke(new UIBranch(_tree, key, Context));
+        }
+        finally
+        {
+            _tree.Frame.Close(index);
+        }
 
-        _tree.Frame.Close(index);
         return new UINode(key);
     }
 

@@ -1,0 +1,21 @@
+{
+  "mods": [
+    {
+      "id": "vqe-ancients",
+      "name": "Vanilla Quests Expanded - Ancients",
+      "packageId": "vanillaquestsexpanded.ancients",
+      "workshopId": 3618306875,
+      "testedAgainst": "v2.01",
+      "github": {
+        "repo": "Vanilla-Expanded/VanillaQuestsExpanded-Ancients",
+        "commit": "89f865b00dadc8b465463e8bc0004cf9f5912706",
+        "files": [
+          {
+            "path": "1.6/Assemblies/VanillaQuestsExpandedAncients.dll",
+            "sha256": "ca2aeb06d9487c41e2b47a510cc1aaf113c33d9fa3068c4e96696712fa0dc10d"
+          }
+        ]
+      }
+    }
+  ]
+}

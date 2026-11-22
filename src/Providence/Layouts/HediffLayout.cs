@@ -16,17 +16,25 @@ public class HediffLayout : ObjectLayout<Hediff>
     private static readonly Style GridStyle = Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
         .GridCols(TrackSizingFunction.AutoFit(300f)).Padding(GenUI.GapSmall);
 
-    public override void DrawCategory(UIBranch b, LayoutScope scope)
+    /// <summary>Where sections of mods can go on a hediff.</summary>
+    public static class Slots
+    {
+        /// <summary>The grid of widgets, after the built in ones; a section there is one cell.</summary>
+        public static readonly Slot<Hediff> Stats = new("providence.hediff.stats", SectionCategory.Health);
+    }
+
+    protected override void DrawBody(UIBranch b, LayoutScope scope)
     {
         b.Div(b2 =>
             {
-                scope.Section<HediffSection_Stage>(b2, false);
-                scope.Section<HediffSection_Severity>(b2, false);
-                scope.Section<HediffSection_Immunity>(b2, false);
-                scope.Section<HediffSection_Age>(b2, false);
-                scope.Section<HediffSection_Tend>(b2, false);
-                scope.Section<HediffSection_Permanent>(b2, false);
-                scope.Section<HediffSection_Bleeding>(b2, false);
+                scope.Section<HediffSection_Stage>(b2);
+                scope.Section<HediffSection_Severity>(b2);
+                scope.Section<HediffSection_Immunity>(b2);
+                scope.Section<HediffSection_Age>(b2);
+                scope.Section<HediffSection_Tend>(b2);
+                scope.Section<HediffSection_Permanent>(b2);
+                scope.Section<HediffSection_Bleeding>(b2);
+                if (scope.Target is Hediff h) SlotHost.Draw(b2, Slots.Stats, h, scope.Context);
             }, style: GridStyle,
             draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with { a = 0.4f }); });
     }

@@ -13,6 +13,6 @@ public static class HediffPanel
     {
         var scope = new LayoutScope(h, ctx, SectionCategory.Health,
             [.. SectionWorker.For(h).OfType<HediffSection>()]);
-        scope.Section<HediffSection_Part>(b, false);
+        scope.Section<HediffSection_Part>(b);
     }
 }

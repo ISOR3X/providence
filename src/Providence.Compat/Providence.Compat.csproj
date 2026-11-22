@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        Sections for other mods, found by Providence like its own. Everything here reaches the mods it is for by
+        reflection, so there is no reference to their assemblies (nothing to ship, nothing to keep in the repo), and
+        every section says which mod it needs with [RequiresMod]: without it the section is never created.
+        It only uses the public API of Providence, which is what makes it a test of that API.
+    -->
+    <PropertyGroup>
+        <RootNamespace>Providence.Compat</RootNamespace>
+        <AssemblyName>Providence.Compat</AssemblyName>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+    </PropertyGroup>
+    <PropertyGroup>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    </PropertyGroup>
+    <PropertyGroup>
+        <OutputPath>bin\</OutputPath>
+        <PlatformTarget>AnyCPU</PlatformTarget>
+        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+        <DebugSymbols>true</DebugSymbols>
+        <DebugType>full</DebugType>
+        <Optimize>false</Optimize>
+        <DefineConstants>DEBUG;TRACE</DefineConstants>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <DebugType>pdbonly</DebugType>
+        <Optimize>true</Optimize>
+        <DefineConstants>TRACE</DefineConstants>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- Deployed by their own projects; a copy here would only be a second one to keep in step. -->
+        <ProjectReference Include="..\Providence\Providence.csproj">
+            <Private>false</Private>
+        </ProjectReference>
+        <ProjectReference Include="..\Void\Void.csproj">
+            <Private>false</Private>
+        </ProjectReference>
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.4979-alpha"/>
+        <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.3" ExcludeAssets="runtime"/>
+    </ItemGroup>
+</Project>

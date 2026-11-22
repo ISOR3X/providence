@@ -7,10 +7,15 @@ namespace Providence;
 
 /// <summary>
 ///     How the sections of one tab (a <see cref="SectionCategory" />) are arranged. The base class stacks them one under
-///     the other, which is what every object without a layout of its own gets.
+///     the other, each under its label, which is what every object without a layout of its own gets.
 ///     <para>
 ///         Subclass <see cref="ObjectLayout{T}" /> to arrange the sections of a type by hand. Layouts are found by
 ///         reflection, like sections; the first one that applies to the object is used.
+///     </para>
+///     <para>
+///         Sections added by mods are not arranged: they go into the <see cref="Slot" />s the layout hosts (a slot node
+///         in the tree, or <see cref="SlotHost.Draw{T}" /> in code), and the rest below everything else, in the tab's
+///         bottom slot. That one is drawn for every layout, so a mod's section always shows up.
 ///     </para>
 /// </summary>
 public class ObjectLayout
@@ -45,19 +50,25 @@ public class ObjectLayout
         return null;
     }
 
+    /// <summary>Draws one tab: its layout, then the bottom slot for the sections of mods.</summary>
+    public void DrawCategory(UIBranch b, LayoutScope scope)
+    {
+        DrawBody(b, scope);
+        SlotHost.DrawBottom(b, scope);
+    }
+
     /// <summary>
-    ///     Draws one tab: the tree from <see cref="Arrange" />, then <see cref="LayoutScope.DrawUnplaced" /> so a section
-    ///     nobody placed (one added by a mod, say) still shows up, under the others.
+    ///     Draws the tab's own sections: the tree from <see cref="Arrange" />, or all of them stacked when there is none.
     ///     <para>
     ///         Override to draw by hand instead, placing sections with <see cref="LayoutScope.Section{TSection}" />. Check
     ///         <see cref="LayoutScope.Has{TSection}" /> before drawing a heading, or it shows over nothing.
     ///     </para>
     /// </summary>
-    public virtual void DrawCategory(UIBranch b, LayoutScope scope)
+    protected virtual void DrawBody(UIBranch b, LayoutScope scope)
     {
         var root = Arrange(scope.Category, scope.Target);
         if (root != null) scope.Draw(b, root);
-        scope.DrawUnplaced(b);
+        else scope.DrawStacked(b);
     }
 }
 
@@ -84,12 +95,12 @@ public abstract class ObjectLayout<T> : ObjectLayout where T : class
 }
 
 /// <summary>
-///     What a layout draws one tab with: the sections that belong to it, and a record of which of them it has placed.
+///     What a layout draws one tab with: the sections that belong to it, and what they are drawn for.
 /// </summary>
 public sealed class LayoutScope(object target, IEditorContext context, SectionCategory category,
     IReadOnlyList<SectionWorker> sections)
 {
-    private readonly HashSet<SectionWorker> _placed = [];
+    private static readonly Style BaseStyle = Column(GenUI.GapTiny);
 
     public object Target { get; } = target;
     public IEditorContext Context { get; } = context;
@@ -97,12 +108,11 @@ public sealed class LayoutScope(object target, IEditorContext context, SectionCa
 
     /// <summary>
     ///     Draws <typeparamref name="TSection" />, if it belongs to this tab and applies to the target. Returns whether it
-    ///     was drawn. A section is only drawn once, however often it is placed.
+    ///     was drawn. It has no heading: put one over it where the layout wants one (<see cref="LayoutBuilder.Group" />).
     /// </summary>
-    /// <param name="heading">Whether the section's label is drawn over it; leave it off where the layout labels it.</param>
-    public bool Section<TSection>(UIBranch b, bool heading = true, Style? style = null) where TSection : SectionWorker
+    public bool Section<TSection>(UIBranch b, Style? style = null) where TSection : SectionWorker
     {
-        return Place(typeof(TSection), b, heading, style);
+        return Place(typeof(TSection), b, style);
     }
 
     /// <summary>
@@ -120,14 +130,13 @@ public sealed class LayoutScope(object target, IEditorContext context, SectionCa
         root.Render(b, this, new LayoutState());
     }
 
-    /// <summary>Whether a section of this type is in the tab and has not been drawn yet.</summary>
+    /// <summary>Whether a section of this type is in the tab.</summary>
     internal bool CanPlace(Type type)
     {
-        var worker = sections.FirstOrDefault(type.IsInstanceOfType);
-        return worker != null && !_placed.Contains(worker);
+        return sections.Any(type.IsInstanceOfType);
     }
 
-    internal bool Place(Type type, UIBranch b, bool heading, Style? style)
+    internal bool Place(Type type, UIBranch b, Style? style)
     {
         var worker = sections.FirstOrDefault(type.IsInstanceOfType);
         if (worker == null)
@@ -140,30 +149,27 @@ public sealed class LayoutScope(object target, IEditorContext context, SectionCa
             return false;
         }
 
-        if (!_placed.Add(worker)) return false;
-        Draw(b, worker, heading, true, style);
+        DrawWorker(b, worker, Target, Context, false, false, style);
         return true;
     }
 
     /// <summary>
-    ///     Draws every section of the tab that has not been placed, stacked in order. The headings are always drawn, since
-    ///     nothing else says what a section is.
+    ///     Draws every section of the tab (those of mods excepted, they have their slots), stacked in order, each under
+    ///     its label: what an object without a layout gets.
     /// </summary>
-    public void DrawUnplaced(UIBranch b)
+    internal void DrawStacked(UIBranch b)
     {
-        // Under something placed by hand, the first heading wants the gap that a heading at the top does not.
-        var first = _placed.Count == 0;
+        var first = true;
         foreach (var worker in sections)
         {
-            if (!_placed.Add(worker)) continue;
-            Draw(b, worker, true, first);
+            if (worker is ModSectionWorker) continue;
+            DrawWorker(b, worker, Target, Context, true, first, null);
             first = false;
         }
     }
 
-    private static Style BaseStyle = Column(GenUI.GapTiny);
-
-    private void Draw(UIBranch b, SectionWorker worker, bool heading, bool first, Style?  style = null)
+    internal static void DrawWorker(UIBranch b, SectionWorker worker, object target, IEditorContext ctx, bool heading,
+        bool first, Style? style)
     {
         // Component state is keyed by call site, and sections that share a base class share their call sites (the style
         // item tables, the thing tables). Each section gets a node of its own to keep them apart: two of them in one
@@ -171,7 +177,7 @@ public sealed class LayoutScope(object target, IEditorContext context, SectionCa
         b.Div(b2 =>
         {
             if (heading) b2.Heading(worker.Label, first);
-            worker.DrawSectionContents(b2, Target, Context);
+            SectionGuard.Draw(worker, b2, target, ctx);
         }, style: style?.Merge(BaseStyle) ?? BaseStyle, id: worker.GetType().FullName);
     }
 }

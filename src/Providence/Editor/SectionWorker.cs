@@ -12,13 +12,18 @@ public abstract class SectionWorker(string label, SectionCategory? cat = null)
     /// </summary>
     public float Height = 100f;
 
-    /// <summary>Every concrete SectionWorker, instantiated once on first use.</summary>
-    public static List<SectionWorker> All => _all ??=
-    [
-        .. typeof(SectionWorker)
-            .AllSubclassesNonAbstract()
-            .Select(t => (SectionWorker)Activator.CreateInstance(t)!)
-    ];
+    // What SectionGuard keeps of this section's failures; plain fields, as they are read for every section every frame.
+    internal bool DrawDisabled;
+    internal int DrawFailures;
+    internal bool ShowDisabled;
+    internal int ShowFailures;
+
+    /// <summary>
+    ///     Every concrete SectionWorker, instantiated once on first use. One that cannot be created (a compat section
+    ///     for a mod that changed, say) is logged with the mod it is from and left out, not allowed to take the others
+    ///     with it.
+    /// </summary>
+    public static List<SectionWorker> All => _all ??= Discover();
 
     public string Label { get; } = label;
     /// <summary>The tab the section is in; <see cref="SectionCategory.General" /> unless it says otherwise.</summary>
@@ -30,9 +35,27 @@ public abstract class SectionWorker(string label, SectionCategory? cat = null)
     /// </summary>
     public virtual int Order => 0;
 
+    private static List<SectionWorker> Discover()
+    {
+        var workers = new List<SectionWorker>();
+        foreach (var type in typeof(SectionWorker).AllSubclassesNonAbstract())
+            try
+            {
+                if (!RequiresModAttribute.Satisfied(type)) continue;
+                workers.Add((SectionWorker)Activator.CreateInstance(type)!);
+            }
+            catch (Exception e)
+            {
+                Log.Error($"[Providence] Could not create the section {type.FullName} (from {ModOrigin.Of(type)}), " +
+                          $"so it is left out:\n{e}");
+            }
+
+        return workers;
+    }
+
     public static IEnumerable<SectionWorker> For(object obj)
     {
-        return All.Where(w => w.ShowFor(obj));
+        return All.Where(w => SectionGuard.Show(w, obj));
     }
 
     public static IEnumerable<IGrouping<SectionCategory, SectionWorker>> ForCategorised(object obj)
@@ -51,6 +74,56 @@ public abstract class SectionWorker(string label, SectionCategory? cat = null)
 public abstract class SectionWorker<T>(string label, SectionCategory? cat = null) : SectionWorker(label, cat)
     where T : class
 {
+    public override bool ShowFor(object obj)
+    {
+        return obj is T;
+    }
+
+    public override void DrawSectionContents(UIBranch b, object obj, IEditorContext ctx)
+    {
+        DrawSectionContents(b, (T)obj, ctx);
+    }
+
+    public abstract void DrawSectionContents(UIBranch b, T t, IEditorContext ctx);
+}
+
+/// <summary>
+///     A section added by a mod. A layout does not place it by name (it knows nothing of it): it goes into the
+///     <see cref="Slot" /> it names, or at the bottom of its tab when it names none. It draws its own heading, if it
+///     wants one, and can give itself a <see cref="Style" /> for the slot to fit it in.
+/// </summary>
+public abstract class ModSectionWorker : SectionWorker
+{
+    private protected ModSectionWorker(string label, SectionCategory category) : base(label, category)
+    {
+        SlotId = SlotHost.BottomId(category);
+    }
+
+    private protected ModSectionWorker(string label, Slot slot) : base(label, slot.Category)
+    {
+        SlotId = slot.Id;
+    }
+
+    internal string SlotId { get; }
+
+    /// <summary>Style of the section's own container, to fit the slot it is in (spanning grid columns, say).</summary>
+    public virtual Style? Style => null;
+}
+
+/// <inheritdoc cref="ModSectionWorker" />
+public abstract class ModSectionWorker<T> : ModSectionWorker where T : class
+{
+    /// <summary>A section at the bottom of <paramref name="category" />.</summary>
+    protected ModSectionWorker(string label, SectionCategory? category = null) : base(label,
+        category ?? SectionCategory.General)
+    {
+    }
+
+    /// <summary>A section in <paramref name="slot" />, which also says which tab it is in.</summary>
+    protected ModSectionWorker(string label, Slot<T> slot) : base(label, slot)
+    {
+    }
+
     public override bool ShowFor(object obj)
     {
         return obj is T;

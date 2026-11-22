@@ -20,17 +20,17 @@ public static class ThingPanel
 
         b.Div(b2 =>
         {
-            scope.Section<ThingSection_Preview>(b, false);
+            scope.Section<ThingSection_Preview>(b);
 
             // Only the sections that have no label of their own get a heading: the others are one labeled row.
             b2.Div(b3 =>
             {
-                scope.Section<ThingSection_HitPoints>(b3, false);
-                scope.Section<ThingSection_Quality>(b3, false);
-                scope.Section<ThingSection_Material>(b3, false);
-                scope.Section<ThingSection_StackCount>(b3, false);
-                scope.Section<ThingSection_Style>(b3, false);
-                scope.Section<ThingSection_Tainted>(b3, false);
+                scope.Section<ThingSection_HitPoints>(b3);
+                scope.Section<ThingSection_Quality>(b3);
+                scope.Section<ThingSection_Material>(b3);
+                scope.Section<ThingSection_StackCount>(b3);
+                scope.Section<ThingSection_Style>(b3);
+                scope.Section<ThingSection_Tainted>(b3);
             }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
                 .GridCols(TrackSizingFunction.AutoFit(240f))
                 .AlignContent(TaffyAlignContent.Start).Flex1());

@@ -8,14 +8,14 @@ namespace Providence.Tests;
 
 /// <summary>
 ///     Unattended tests, run in a loaded game: <c>RimWorld.exe -NoWindow -ProvidenceTests</c> (see
-///     <c>scripts/run-tests.ps1</c>). <c>-ProvidenceTestsSave=Name</c> picks the save, <c>-ProvidenceTestsFilter=text</c>
+///     <c>scripts/run_tests.py</c>). <c>-ProvidenceTestsSave=Name</c> picks the save, <c>-ProvidenceTestsFilter=text</c>
 ///     runs only the suites or tests whose name has that text in it. The game is always muted. The results go to
 ///     ProvidenceTests.txt in the save data folder, and the game quits.
 /// </summary>
 internal static class TestRunner
 {
     private static readonly Func<IEnumerable<TestCase>>[] Suites =
-        [PersistenceTests.Cases, PlacementTests.Cases, ExplorerTests.Cases];
+        [PersistenceTests.Cases, PlacementTests.Cases, ExplorerTests.Cases, SectionTests.Cases];
 
     private static readonly StringBuilder Report = new();
     private static GameHarness.SaveLoader _loader = null!;

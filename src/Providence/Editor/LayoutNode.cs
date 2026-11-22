@@ -23,6 +23,9 @@ public abstract class LayoutNode
     internal abstract bool Visible(LayoutScope scope);
 
     internal abstract void Render(UIBranch b, LayoutScope scope, LayoutState state);
+
+    /// <summary>Adds the types of the sections and the ids of the slots this node places, for checking a layout.</summary>
+    internal abstract void Collect(HashSet<Type> sections, HashSet<string> slots);
 }
 
 /// <summary>What one render of a layout tree needs to know across its nodes.</summary>
@@ -41,7 +44,36 @@ internal sealed class SectionNode(Type type, Style? style) : LayoutNode
 
     internal override void Render(UIBranch b, LayoutScope scope, LayoutState state)
     {
-        if (scope.Place(type, b, false, style)) state.Emitted = true;
+        if (scope.Place(type, b, style)) state.Emitted = true;
+    }
+
+    internal override void Collect(HashSet<Type> sections, HashSet<string> slots)
+    {
+        sections.Add(type);
+    }
+}
+
+/// <summary>
+///     Where the sections that mods put in a <see cref="Slot" /> are drawn. With a style they share a container;
+///     without, they go straight into the parent, one grid cell each.
+/// </summary>
+internal sealed class SlotNode(Slot slot, Style? style) : LayoutNode
+{
+    internal override bool Visible(LayoutScope scope)
+    {
+        return SlotHost.Has(slot.Id, scope.Target);
+    }
+
+    internal override void Render(UIBranch b, LayoutScope scope, LayoutState state)
+    {
+        if (!Visible(scope)) return;
+        SlotHost.Draw(b, slot.Id, scope.Target, scope.Context, style);
+        state.Emitted = true;
+    }
+
+    internal override void Collect(HashSet<Type> sections, HashSet<string> slots)
+    {
+        slots.Add(slot.Id);
     }
 }
 
@@ -89,6 +121,11 @@ internal sealed class ContainerNode : LayoutNode
     private void RenderChildren(UIBranch b, LayoutScope scope, LayoutState state)
     {
         foreach (var child in _children) child.Render(b, scope, state);
+    }
+
+    internal override void Collect(HashSet<Type> sections, HashSet<string> slots)
+    {
+        foreach (var child in _children) child.Collect(sections, slots);
     }
 }
 
@@ -157,6 +194,15 @@ public sealed class LayoutBuilder
     public void Group(string heading, Action<LayoutBuilder> builder, Style? style = null)
     {
         _nodes.Add(new ContainerNode(heading, style, Collect(builder)));
+    }
+
+    /// <summary>
+    ///     Where the sections that mods put in <paramref name="slot" /> are drawn; nothing if there are none for this
+    ///     object. Without a style they go straight into the parent, so in a grid each is a cell.
+    /// </summary>
+    public void Slot(Slot slot, Style? style = null)
+    {
+        _nodes.Add(new SlotNode(slot, style));
     }
 
     /// <summary>A heading over a single section, drawn only when the section is visible.</summary>
