@@ -64,8 +64,11 @@ public class PawnSection_Info() : SectionWorker<Pawn>("Info", SectionCategory.Ge
         if (PawnPlacement.CanBecomeWorldPawn(pawn))
             options.Add(new FloatMenuOption("World pawns", () => PawnPlacement.MakeWorldPawn(pawn)));
 
-        if (PawnPlacement.CanBecomeStartingPawn(pawn))
-            options.Add(new FloatMenuOption("Starting pawns", () => PawnPlacement.MakeStartingPawn(pawn)));
+        if (PawnPlacement.CanBecomeStartingPawn(pawn, true))
+            options.Add(new FloatMenuOption("Starting pawns", () => PawnPlacement.MakeStartingPawn(pawn, true)));
+
+        if (PawnPlacement.CanBecomeStartingPawn(pawn, false))
+            options.Add(new FloatMenuOption("Left behind", () => PawnPlacement.MakeStartingPawn(pawn, false)));
 
         if (PawnPlacement.CanJoinCaravan(pawn))
         {

@@ -49,8 +49,11 @@ public sealed record ExplorerGroup(
         {
             case Game g:
                 // While setting up a new game (Create character) the pawns belong to no map or world yet.
+                // The Create character page splits one list at the scenario's number of starting pawns.
                 yield return new ExplorerGroup(g, "StartingPawns", "Starting pawns",
-                    () => StartingPawns(g).Count(), () => StartingPawns(g), Filter: ExplorerFilter.Pawns);
+                    () => SelectedStartingPawns(g).Count(), () => SelectedStartingPawns(g), Filter: ExplorerFilter.Pawns);
+                yield return new ExplorerGroup(g, "LeftBehind", "Left behind",
+                    () => LeftBehindPawns(g).Count(), () => LeftBehindPawns(g), Filter: ExplorerFilter.Pawns);
                 yield return new ExplorerGroup(g, "Maps", "Maps", () => g.Maps.Count, () => g.Maps);
                 if (g.World != null) yield return new ExplorerGroup(g, "World", "World", () => 1, () => [g.World]);
                 break;
@@ -77,7 +80,19 @@ public sealed record ExplorerGroup(
         }
     }
 
-    /// <summary>The pawns being set up on the Create character page; empty once the game has started.</summary>
+    /// <summary>The first half of the list: the pawns that start on the map.</summary>
+    public static IEnumerable<Pawn> SelectedStartingPawns(Game g)
+    {
+        return g.InitData == null ? [] : StartingPawns(g).Take(PawnPlacement.SelectedCount(g.InitData));
+    }
+
+    /// <summary>The rest of the list: the optional pawns, which become world pawns when the game starts.</summary>
+    public static IEnumerable<Pawn> LeftBehindPawns(Game g)
+    {
+        return g.InitData == null ? [] : StartingPawns(g).Skip(PawnPlacement.SelectedCount(g.InitData));
+    }
+
+    /// <summary>Both halves: the pawns being set up on the Create character page; empty once the game has started.</summary>
     public static IEnumerable<Pawn> StartingPawns(Game g)
     {
         return g.InitData?.startingAndOptionalPawns ?? Enumerable.Empty<Pawn>();
