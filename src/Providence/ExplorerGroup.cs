@@ -109,9 +109,9 @@ public sealed record ExplorerGroup(
         yield return Pawns(m, "Colonists", people, () => mp.FreeColonistsSpawned);
         yield return Pawns(m, "Prisoners", people, () => mp.PrisonersOfColonySpawned);
         if (ModsConfig.IdeologyActive) yield return Pawns(m, "Slaves", people, () => mp.SlavesOfColonySpawned);
-        // By kind, since a map can hold hundreds of wild animals.
+        // Tamed or not, since a map can hold hundreds of wild animals, which are mostly reached by other means anyway.
         yield return new ExplorerGroup(m, "Animals", "Animals", () => mp.AllPawnsSpawned.Count(p => p.RaceProps.Animal),
-            () => AnimalIndex.For(m).Kinds.Select(k => AnimalGroup(m, k)),
+            () => [AnimalGroup(m, "Tamed", false), AnimalGroup(m, "Wild", true)],
             o => o is Pawn { Spawned: true } p && p.Map == m && p.RaceProps.Animal, Filter: ExplorerFilter.Animals);
         yield return Pawns(m, "Mechanoids", ExplorerFilter.Mechanoids,
             () => mp.AllPawnsSpawned.Where(p => p.RaceProps.IsMechanoid));
@@ -131,12 +131,24 @@ public sealed record ExplorerGroup(
             o => o is Pawn p && w.worldPawns.GetSituation(p) == situation);
     }
 
-    private static ExplorerGroup AnimalGroup(Map m, PawnKindDef kind)
+    /// <summary>
+    ///     Wild: no faction, or one of the hidden ones (insects, say), which nobody keeps. Tamed: kept by a faction, the
+    ///     colony's or another's.
+    /// </summary>
+    private static bool IsWild(Pawn animal)
     {
-        var index = AnimalIndex.For(m);
-        return new ExplorerGroup(m, $"Animals/{kind.defName}", AnimalIndex.Label(kind),
-            () => index.Pawns(kind).Count, () => index.Pawns(kind),
-            o => o is Pawn { Spawned: true } p && p.Map == m && p.kindDef == kind && p.RaceProps.Animal);
+        return animal.Faction == null || animal.Faction.Hidden;
+    }
+
+    private static ExplorerGroup AnimalGroup(Map m, string label, bool wild)
+    {
+        IEnumerable<Pawn> Animals()
+        {
+            return m.mapPawns.AllPawnsSpawned.Where(p => p.RaceProps.Animal && IsWild(p) == wild);
+        }
+
+        return new ExplorerGroup(m, $"Animals/{label}", label, () => Animals().Count(), Animals,
+            o => o is Pawn { Spawned: true } p && p.Map == m && p.RaceProps.Animal && IsWild(p) == wild);
     }
 
     private static ExplorerGroup Pawns(Map m, string label, ExplorerFilter filter, Func<IEnumerable<Pawn>> pawns)

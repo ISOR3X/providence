@@ -395,9 +395,12 @@ internal static class PersistenceTests
             Expect(bySituation.Count(s => s.Holds(pawn)) == 1, $"{pawn.LabelShort} is in {bySituation.Count(s => s.Holds(pawn))} situations");
 
         var animals = ExplorerGroup.For(map).First(g => g.Id == "Animals");
-        var byKind = Subgroups(animals, "animals");
+        var byTame = Subgroups(animals, "animals");
+        Expect(byTame.Select(g => g.Label).SequenceEqual(["Tamed", "Wild"]), "animal groups are not Tamed and Wild");
+        foreach (var tamed in byTame[0].Items().Cast<Pawn>()) Expect(tamed.Faction is { Hidden: false }, $"{tamed.LabelShort} is in Tamed without a faction");
+        foreach (var wild in byTame[1].Items().Cast<Pawn>()) Expect(wild.Faction is null or { Hidden: true }, $"{wild.LabelShort} is wild but has a faction");
         foreach (var animal in map.mapPawns.AllPawnsSpawned.Where(p => p.RaceProps.Animal).Take(50))
-            Expect(byKind.Count(k => k.Holds(animal)) == 1, $"{animal.LabelShort} is in {byKind.Count(k => k.Holds(animal))} kinds");
+            Expect(byTame.Count(k => k.Holds(animal)) == 1, $"{animal.LabelShort} is in {byTame.Count(k => k.Holds(animal))} groups");
 
         var items = ExplorerGroup.For(map).First(g => g.Id == "Items");
         var byCategory = Subgroups(items, "items");
