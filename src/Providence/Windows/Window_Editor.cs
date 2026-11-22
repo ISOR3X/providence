@@ -44,11 +44,10 @@ internal class Window_Editor : DevWindow, IEditorContext
     {
         if (!_editable.TryGetTarget(out var target)) return;
 
-        // if (target is Pawn p)
-        // {
-        //     b.Button("Save", size: ComponentSize.Small);
-        //     b.Button("Load", size: ComponentSize.Small);
-        // }
+        if (target is not Pawn pawn) return;
+
+        b.Button("Save", size: ComponentSize.Small, onClick: _ => Find.WindowStack.Add(new Window_SavePawn(pawn, this)));
+        b.Button("Load", size: ComponentSize.Small, onClick: _ => Window_LoadPawn.Open(this, Navigate));
     }
 
     private static readonly Style NoPadding = Box().Padding(0f);

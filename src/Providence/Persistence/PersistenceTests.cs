@@ -88,6 +88,7 @@ internal static class PersistenceTests
         Test("no faction stays none", () => NoFaction(colonist, dir));
         Test("previous ideos and precept thoughts are dropped", () => IdeoLeftovers(colonist, dir));
         Test("corrupt file fails cleanly", () => Corrupt(dir));
+        Test("library lists summary and thumbnail, delete removes both", () => Library(colonist, dir));
     }
 
     // ---- Scenarios ---------------------------------------------------------------------------------------------
@@ -193,6 +194,38 @@ internal static class PersistenceTests
         {
             colonist.ideo.PreviousIdeos.Remove(ideo);
             colonist.needs.mood.thoughts.memories.Memories.Remove(memory);
+        }
+    }
+
+    private static void Library(Pawn colonist, string dir)
+    {
+        // The library reads the real preset folder, so this uses a name nobody would pick and removes it again.
+        var path = PersistenceUtility.SavePawn(colonist, "__providence_test_library") ??
+                   throw new InvalidOperationException("save failed");
+        try
+        {
+            Expect(File.Exists(PresetPortrait.PathFor(path)), "no thumbnail written");
+            var entry = PresetLibrary.List().FirstOrDefault(e => e.Path == path);
+            if (entry == null) throw new InvalidOperationException("preset not listed");
+            try
+            {
+                Expect(entry.Name == colonist.Name.ToStringFull, $"name is {entry.Name}");
+                Expect(entry.Summary.Age == colonist.ageTracker.AgeBiologicalYears, "age differs");
+                Expect(entry.Summary.Faction == colonist.Faction.Name, $"faction is {entry.Summary.Faction}");
+                Expect(entry.Portrait != null, "thumbnail did not load");
+            }
+            finally
+            {
+                entry.Release();
+            }
+
+            PresetLibrary.Delete(entry);
+            Expect(!File.Exists(path) && !File.Exists(PresetPortrait.PathFor(path)), "files left after delete");
+        }
+        finally
+        {
+            File.Delete(path);
+            File.Delete(PresetPortrait.PathFor(path));
         }
     }
 

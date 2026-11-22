@@ -13,7 +13,7 @@ public static class PersistenceUtility
 {
     private const string RootNode = "pawnPreset";
 
-    private static string PresetFolder => Path.Combine(GenFilePaths.SaveDataFolderPath, "Providence", "Presets");
+    public static string PresetFolder => Path.Combine(GenFilePaths.SaveDataFolderPath, "Providence", "Presets");
 
     public static string[] GetPresetFiles()
     {
@@ -28,11 +28,15 @@ public static class PersistenceUtility
         var path = Path.Combine(folder, GenFile.SanitizedFileName(name) + ".xml");
         try
         {
+            var summary = PawnSummary.From(pawn);
             var identity = PawnIdentity.From(pawn);
             Scribe.saver.InitSaving(path, RootNode);
-            Scribe_Deep.Look(ref pawn, "pawn");
+            // The summary first, so a list of presets can stop reading after it.
+            Scribe_Deep.Look(ref summary, "summary");
             Scribe_Deep.Look(ref identity, "identity");
+            Scribe_Deep.Look(ref pawn, "pawn");
             Scribe.saver.FinalizeSaving();
+            SavePortrait(pawn, path);
             return path;
         }
         catch (Exception e)
@@ -40,6 +44,19 @@ public static class PersistenceUtility
             Log.Error($"[Providence] Failed to save {pawn} to {path}: {e}");
             Scribe.ForceStop();
             return null;
+        }
+    }
+
+    // A preset without a thumbnail is still a good preset, so a render that fails does not fail the save.
+    private static void SavePortrait(Pawn pawn, string path)
+    {
+        try
+        {
+            PresetPortrait.Save(pawn, path);
+        }
+        catch (Exception e)
+        {
+            Log.Warning($"[Providence] Saved {path} without a thumbnail: {e.Message}");
         }
     }
 
