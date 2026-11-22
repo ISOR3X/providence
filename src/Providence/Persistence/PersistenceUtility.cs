@@ -73,6 +73,22 @@ public static class PersistenceUtility
         if (pawn.Faction != faction) pawn.SetFactionDirect(faction);
     }
 
+    // The game hands out a random id instead when asked while a file is being loaded, if its own ids are not loaded yet
+    // (a new game, the scenario editor). The ids are asked for here, between InitLoading and the read, so look away.
+    private static int NextThingId(UniqueIDsManager ids)
+    {
+        var mode = Scribe.mode;
+        Scribe.mode = LoadSaveMode.Inactive;
+        try
+        {
+            return ids.GetNextThingID();
+        }
+        finally
+        {
+            Scribe.mode = mode;
+        }
+    }
+
     /// <returns>The loaded pawn, not spawned and in no world's lists, or null when loading failed.</returns>
     public static Pawn? LoadPawn(string filePath)
     {
@@ -88,7 +104,7 @@ public static class PersistenceUtility
             PresetSanitizer.Sanitize(Scribe.loader.curXmlParent);
             // Without a game there is nothing live to be mistaken for.
             if (Current.Game?.uniqueIDsManager is { } ids)
-                ThingIdRemap.Apply(Scribe.loader.curXmlParent, ids.GetNextThingID);
+                ThingIdRemap.Apply(Scribe.loader.curXmlParent, () => NextThingId(ids));
             using var isolation = IsolatedLoader.Begin();
 
             Pawn? pawn = null;

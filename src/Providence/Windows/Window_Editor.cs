@@ -18,6 +18,9 @@ internal class Window_Editor : DevWindow, IEditorContext
 
     private static readonly HistoryStack _hist = new();
 
+    /// <summary>The game the editable and the history belong to, weak so the editor does not keep a finished game alive.</summary>
+    private static readonly System.WeakReference<Game> _game = new(null!);
+
     /// <summary>Static like the history, so what is folded open survives closing and reopening the editor.</summary>
     private static readonly ObjectExplorer _explorer = new();
 
@@ -30,9 +33,24 @@ internal class Window_Editor : DevWindow, IEditorContext
     public Window_Editor()
     {
         closeOnClickedOutside = true;
+        ForgetOtherGame();
         // Without a game (main menu) there is nothing real to edit, so show the mock to try out widgets on.
         if (Current.Game == null) Navigate(MockObject.Instance);
         else if (!_editable.TryGetTarget(out _)) Navigate(Current.Game);
+    }
+
+    /// <summary>
+    ///     What is open and what it came from belongs to one game. Kept into the next (a save loaded, a new game started
+    ///     after going back to the menu) it points at things of a game that is gone, and draws them as if they were here.
+    /// </summary>
+    private static void ForgetOtherGame()
+    {
+        var game = Current.Game;
+        if (_game.TryGetTarget(out var known) && ReferenceEquals(known, game)) return;
+
+        _game.SetTarget(game!);
+        _editable.SetTarget(null!);
+        _hist.Clear();
     }
 
     public Window_Editor(object target) : this()

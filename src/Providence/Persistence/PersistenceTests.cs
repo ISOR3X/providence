@@ -90,6 +90,7 @@ internal static class PersistenceTests
         Test("previous ideos and precept thoughts are dropped", () => IdeoLeftovers(colonist, dir));
         Test("loading renumbers nothing outside the file", () => LeavesWorldAlone(colonist, dir));
         Test("portraits and pawn ids stay distinct after a load", () => CachesSurvive(colonist, dir));
+        Test("a pawn moves between map, world pawns and caravan", () => Placement(colonist, dir));
         Test("corrupt file fails cleanly", () => Corrupt(dir));
         Test("library lists summary and thumbnail, delete removes both", () => Library(colonist, dir));
     }
@@ -291,6 +292,36 @@ internal static class PersistenceTests
         Expect(ids.Distinct().Count() == ids.Count, "two pawns share an id");
         Expect(Find.WorldPawns.AllPawnsAliveOrDead.Contains(loaded), "loaded pawn is not in the world pawns");
         Expect(Find.WorldPawns.AllPawnsAliveOrDead.Count(p => ReferenceEquals(p, loaded)) == 1, "loaded pawn listed twice");
+    }
+
+    private static void Placement(Pawn colonist, string dir)
+    {
+        var map = Find.CurrentMap;
+        var pawn = SaveAndLoad(colonist, "place1", dir);
+        var other = SaveAndLoad(colonist, "place2", dir);
+
+        // Map -> world pawns: off the map, in the world pawns, still of the colony.
+        GenSpawn.Spawn(pawn, map.Center, map);
+        Expect(pawn.Spawned, "test pawn did not spawn");
+        PawnPlacement.MakeWorldPawn(pawn);
+        Expect(!pawn.Spawned && Find.WorldPawns.Contains(pawn), "not a world pawn after leaving the map");
+        Expect(pawn.Faction == Faction.OfPlayer, $"faction changed to {pawn.Faction}");
+        Expect(!PawnPlacement.CanBecomeWorldPawn(pawn), "offers world pawns to a world pawn");
+
+        // World pawns -> caravan, with a caravan to join.
+        PawnPlacement.MakeWorldPawn(other);
+        var caravan = CaravanMaker.MakeCaravan([other], Faction.OfPlayer, map.Tile, true);
+        Expect(PawnPlacement.CanJoinCaravan(pawn), "no caravan to join");
+        PawnPlacement.JoinCaravan(pawn, caravan);
+        Expect(caravan.ContainsPawn(pawn) && pawn.GetCaravan() == caravan, "not in the caravan");
+        Expect(!PawnPlacement.CanJoinCaravan(pawn), "offers its own caravan");
+
+        // Caravan -> world pawns: out of the caravan, still the colony's.
+        PawnPlacement.MakeWorldPawn(pawn);
+        Expect(pawn.GetCaravan() == null && !caravan.ContainsPawn(pawn), "still in the caravan");
+        Expect(Find.WorldPawns.Contains(pawn), "not a world pawn after leaving the caravan");
+        Expect(pawn.Faction == Faction.OfPlayer, $"faction changed to {pawn.Faction}");
+        caravan.Destroy();
     }
 
     private static void Corrupt(string dir)

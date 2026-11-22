@@ -37,17 +37,49 @@ public class PawnSection_Info() : SectionWorker<Pawn>("Info", SectionCategory.Ge
 
             b2.Div(b3 =>
             {
-            if (t.Map == Find.CurrentMap)
-                b3.Button("Jump to", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                    onClick: _ => CameraJumper.TryJumpAndSelect(t));
-            
-            if (CanTeleport(t))
-                b3.Button("Teleport to...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                    onClick: _ => BeginTeleport(t, ctx));
-            }, style: Row(GenUI.GapTiny));
-            
+                // Only on the map being viewed: with no map open (the scenario editor) both sides are null.
+                if (Find.CurrentMap != null && t.Map == Find.CurrentMap)
+                    b3.Button("Jump to", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                        onClick: _ => CameraJumper.TryJumpAndSelect(t));
 
+                var options = PlacementOptions(t, ctx);
+                if (options.Count > 0)
+                    b3.Button("Teleport to...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                        onClick: _ => Find.WindowStack.Add(new FloatMenu(options)));
+            }, style: Row(GenUI.GapTiny));
         }, style: Column(GenUI.GapTiny));
+    }
+
+    /// <summary>
+    ///     Where the pawn can go, leaving out where it already is and what the game is not in the state for (no map open,
+    ///     no scenario editor). At most four entries: with several caravans they share one that opens a second menu.
+    /// </summary>
+    private static List<FloatMenuOption> PlacementOptions(Pawn pawn, IEditorContext ctx)
+    {
+        List<FloatMenuOption> options = [];
+        if (CanTeleport(pawn))
+            options.Add(new FloatMenuOption(pawn.Spawned && pawn.Map != Find.CurrentMap ? "Its map" : "Current map",
+                () => BeginTeleport(pawn, ctx)));
+
+        if (PawnPlacement.CanBecomeWorldPawn(pawn))
+            options.Add(new FloatMenuOption("World pawns", () => PawnPlacement.MakeWorldPawn(pawn)));
+
+        if (PawnPlacement.CanBecomeStartingPawn(pawn))
+            options.Add(new FloatMenuOption("Starting pawns", () => PawnPlacement.MakeStartingPawn(pawn)));
+
+        if (PawnPlacement.CanJoinCaravan(pawn))
+        {
+            var caravans = PawnPlacement.OtherCaravans(pawn).ToList();
+            if (caravans.Count == 1)
+                options.Add(new FloatMenuOption($"Caravan ({caravans[0].LabelCap})",
+                    () => PawnPlacement.JoinCaravan(pawn, caravans[0])));
+            else
+                options.Add(new FloatMenuOption("Caravan...", () => Find.WindowStack.Add(new FloatMenu([
+                    .. caravans.Select(c => new FloatMenuOption(c.LabelCap, () => PawnPlacement.JoinCaravan(pawn, c)))
+                ]))));
+        }
+
+        return options;
     }
 
     /// <summary>
