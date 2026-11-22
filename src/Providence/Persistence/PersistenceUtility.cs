@@ -1,4 +1,5 @@
 using RimWorld;
+using RimWorld.Planet;
 using Verse;
 
 namespace Providence;
@@ -58,6 +59,18 @@ public static class PersistenceUtility
         {
             Log.Warning($"[Providence] Saved {path} without a thumbnail: {e.Message}");
         }
+    }
+
+    /// <summary>
+    ///     Keeps a pawn in the world pawns, which the game would otherwise drop: <c>PassToWorld</c> moves a free pawn of the
+    ///     colony (or with no faction) to a random other faction, since the game has no colonists outside the colony. For
+    ///     an editor that is wrong, so the faction the pawn had is put back.
+    /// </summary>
+    public static void AddToWorldPawns(Pawn pawn)
+    {
+        var faction = pawn.Faction;
+        Find.WorldPawns.PassToWorld(pawn, PawnDiscardDecideMode.KeepForever);
+        if (pawn.Faction != faction) pawn.SetFactionDirect(faction);
     }
 
     /// <returns>The loaded pawn, not spawned and in no world's lists, or null when loading failed.</returns>

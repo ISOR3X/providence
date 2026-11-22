@@ -102,6 +102,9 @@ internal static class PersistenceTests
         Expect(loaded.Name.ToStringFull == colonist.Name.ToStringFull, "name differs");
         Expect(loaded.Faction == Faction.OfPlayer, $"faction is {loaded.Faction}");
         Expect(loaded.skills.skills.Count == colonist.skills.skills.Count, "skills differ");
+        Expect(colonist.apparel.WornApparelCount > 0, "the test pawn wears nothing, so apparel is not tested");
+        Expect(loaded.apparel.WornApparelCount == colonist.apparel.WornApparelCount,
+            $"apparel: {loaded.apparel.WornApparelCount} worn, expected {colonist.apparel.WornApparelCount}");
         Expect(loaded.health.hediffSet.hediffs.Count == colonist.health.hediffSet.hediffs.Count, "hediffs differ");
         Expect(loaded.relations.directRelations.All(r => r.otherPawn != null), "null relation left");
         if (ModsConfig.IdeologyActive && loaded.Faction.ideos != null)
@@ -274,7 +277,10 @@ internal static class PersistenceTests
         foreach (var (p, rt) in before) Expect(Portrait(p) == rt, $"after save: {p.LabelShort} portrait changed");
         var loaded = PersistenceUtility.LoadPawn(savedPath) ?? throw new InvalidOperationException("load failed");
         foreach (var (p, rt) in before) Expect(Portrait(p) == rt, $"after load: {p.LabelShort} (colonist: {p == colonist}) portrait changed");
-        Find.WorldPawns.PassToWorld(loaded, PawnDiscardDecideMode.KeepForever);
+        PersistenceUtility.AddToWorldPawns(loaded);
+        Expect(loaded.Faction == colonist.Faction, $"faction after passing to the world: {loaded.Faction}");
+        Expect(loaded.apparel.WornApparelCount == colonist.apparel.WornApparelCount,
+            $"apparel after passing to the world: {loaded.apparel.WornApparelCount}");
         var loadedRt = Portrait(loaded);
         PortraitsCache.PortraitsCacheUpdate();
 

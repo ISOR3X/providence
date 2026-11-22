@@ -54,7 +54,7 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
             return;
         }
 
-        Find.WorldPawns.PassToWorld(pawn, PawnDiscardDecideMode.KeepForever);
+        PersistenceUtility.AddToWorldPawns(pawn);
         onLoaded(pawn);
     }
 

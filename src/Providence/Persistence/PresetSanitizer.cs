@@ -30,7 +30,7 @@ public static class PresetSanitizer
         var tied = pawn.SelectNodes(".//li[sourcePrecept]");
         if (tied == null) return;
         foreach (var entry in tied.Cast<XmlNode>().ToList())
-            if (!string.IsNullOrEmpty(entry["sourcePrecept"]?.InnerText))
+            if (entry["sourcePrecept"]?.InnerText is { Length: > 0 } precept && precept != "null")
                 entry.ParentNode?.RemoveChild(entry);
     }
 
