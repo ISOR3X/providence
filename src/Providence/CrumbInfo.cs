@@ -21,6 +21,8 @@ public static class CrumbInfo
             Faction f => f.Name,
             Pawn p => p.LabelShortCap,
             Thing t => t.LabelShortCap,
+            // The part tells apart the same hediff on several (an injury on each arm).
+            Hediff h => h.Part != null ? $"{h.LabelCap} ({h.Part.LabelCap})" : h.LabelCap,
             _ => o.ToString()
         };
         if (!label.NullOrEmpty()) return label!;
@@ -51,6 +53,8 @@ public static class CrumbInfo
             Pawn p => (object?)p.MapHeld ?? Find.World,
             Thing t => (object?)ThingOwnerUtility.GetAnyParent<Pawn>(t) ?? (object?)t.MapHeld ?? Find.World,
             Map => Current.Game,
+            // Not in the object explorer, so only reached from the pawn's hediffs; no siblings either (a long list).
+            Hediff h => h.pawn,
             _ => null
         };
     }
@@ -85,6 +89,27 @@ public static class CrumbInfo
         var tex = Widgets.GetIconFor(t, new Vector2(size, size), null, false,
             out _, out _, out _, out var color, out _);
         return (tex, color);
+    }
+
+    /// <summary>
+    ///     Whether the object is still in the game. A removed hediff or a destroyed thing is still an object (nothing
+    ///     frees it, and a weak reference only goes once the collector runs), so this is how history and the editor
+    ///     tell it is gone.
+    /// </summary>
+    public static bool IsValid(object o)
+    {
+        return o switch
+        {
+            Hediff h => h.pawn?.health?.hediffSet?.hediffs.Contains(h) == true,
+            Thing t => !t.Destroyed && !t.Discarded,
+            _ => true
+        };
+    }
+
+    /// <summary>The object itself if it is still there, else the closest ancestor that is.</summary>
+    public static object? NearestValid(object o)
+    {
+        return IsValid(o) ? o : Ancestry(o).FirstOrDefault(IsValid);
     }
 
     public static IEnumerable<object> Ancestry(object o)

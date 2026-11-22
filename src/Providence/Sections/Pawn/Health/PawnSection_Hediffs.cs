@@ -50,7 +50,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
         {
             if (hediffs.Count == 0) b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
             else
-                b2.Table(hediffs, GetColumns(t), RowHeight, RowsVisible, h => h.loadID.ToString(),
+                b2.Table(hediffs, GetColumns(t, ctx), RowHeight, RowsVisible, h => h.loadID.ToString(),
                     highlightRow: h => h == selected,
                     onRowClick: h => _selected = h == selected ? null : new System.WeakReference<Hediff>(h),
                     onRowHover: (r, h) => TooltipHandler.TipRegion(r, h.GetTooltip(t, false)));
@@ -96,7 +96,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
         return _selected != null && _selected.TryGetTarget(out var h) && hediffs.Contains(h) ? h : null;
     }
 
-    private IReadOnlyList<TableColumn<Hediff>> GetColumns(Pawn pawn)
+    private IReadOnlyList<TableColumn<Hediff>> GetColumns(Pawn pawn, IEditorContext ctx)
     {
         return
         [
@@ -128,6 +128,9 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             // TableColumn<Hediff>.Text("Tended", h => h.TryGetComp<HediffComp_TendDuration>() is { IsTended: true }
             //     ? "Yes"
             //     : "", TableColumnWidth.Fixed(80f), ColoredText.SubtleGrayColor, align: TableCellAlign.Center),
+            new TableColumn<Hediff>("", (cell, h) => cell.Button("View", variant: ComponentVariant.Soft,
+                    size: ComponentSize.Small, onClick: _ => ctx.Navigate(h), id: "view"))
+                { Width = TableColumnWidth.Fixed(64f) },
             // The "i" of the health tab: opens vanilla's info card for the hediff.
             new TableColumn<Hediff>("", (cell, h) => cell.Button(icon: TexButton.Info, variant: ComponentVariant.Ghost,
                     size: ComponentSize.Small, onClick: _ => Find.WindowStack.Add(new Dialog_InfoCard(h)),

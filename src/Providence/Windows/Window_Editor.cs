@@ -70,6 +70,15 @@ internal class Window_Editor : DevWindow, IEditorContext
     {
         if (!_editable.TryGetTarget(out var target)) return;
 
+        // Removed or destroyed while open (by a section, say): move to what it was in, else there is nothing to show.
+        if (!CrumbInfo.IsValid(target))
+        {
+            var near = CrumbInfo.NearestValid(target);
+            if (near == null) return;
+            Navigate(near);
+            target = near;
+        }
+
         // Each category with something to show is a tab. The one that was open stays so across objects that have it too.
         var categories = SectionWorker.ForCategorised(target).ToList();
         var current = categories.FirstOrDefault(g => g.Key.Id == _tabId) ?? categories.FirstOrDefault();

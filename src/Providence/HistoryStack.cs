@@ -9,8 +9,23 @@ public class HistoryStack
 
     private int _index = -1;
 
-    public bool CanGoBack => _index > 0;
-    public bool CanGoForward => _index < _entries.Count - 1;
+    public bool CanGoBack
+    {
+        get
+        {
+            Prune();
+            return _index > 0;
+        }
+    }
+
+    public bool CanGoForward
+    {
+        get
+        {
+            Prune();
+            return _index < _entries.Count - 1;
+        }
+    }
 
     public object? Back()
     {
@@ -36,23 +51,35 @@ public class HistoryStack
     }
 
     /// <summary>
-    ///     Take a step in the history. Skips history items that reference a now-dropped object.
+    ///     Take a step in the history, over to the next entry once the dead ones are gone (see <see cref="Prune" />).
     /// </summary>
     private object? Step(int dir)
     {
-        for (var i = _index + dir; i >= 0 && i < _entries.Count; i += dir)
-            if (TryGet(i, out var o))
-            {
-                _index = i;
-                return o;
-            }
+        Prune();
+        var i = _index + dir;
+        if (!TryGet(i, out var o)) return null;
+        _index = i;
+        return o;
+    }
 
-        return null;
+    /// <summary>
+    ///     Removes the entries whose object is gone: dropped, or still there but removed from the game (a weak reference
+    ///     only goes once the collector has run). The current entry stays whatever it is, since that is where we are; the
+    ///     editor moves off it by itself.
+    /// </summary>
+    private void Prune()
+    {
+        for (var i = _entries.Count - 1; i >= 0; i--)
+        {
+            if (i == _index || TryGet(i, out _)) continue;
+            _entries.RemoveAt(i);
+            if (i < _index) _index--;
+        }
     }
 
     private bool TryGet(int i, out object? o)
     {
         o = null;
-        return i >= 0 && i < _entries.Count && _entries[i].TryGetTarget(out o);
+        return i >= 0 && i < _entries.Count && _entries[i].TryGetTarget(out o) && CrumbInfo.IsValid(o);
     }
 }
