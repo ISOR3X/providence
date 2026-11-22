@@ -8,7 +8,7 @@ namespace Void.Components;
 public static partial class Components
 {
     private static readonly Style EmptyListStyle =
-        Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleLeft).NoWrap();
+        Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleLeft).NoWrap().Height(UIUtility.ButtonHeight);
 
     private static readonly StyleCache<(float itemHeight, float topMargin)> ListRowStyles = new(k =>
         Box().WidthFull().Height(k.itemHeight).Shrink(0f).MarginTop(k.topMargin));

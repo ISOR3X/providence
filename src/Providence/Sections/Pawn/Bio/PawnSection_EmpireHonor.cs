@@ -26,6 +26,6 @@ public class PawnSection_EmpireHonor() : SectionWorker<Pawn>("Honor", SectionCat
         var disabled = next == null;
         var max = next?.favorCost ?? 0;
         b.LabeledWidget("Empire honor", b2 => b2.InputNumber(t.royalty.GetFavor(empire),
-            v => t.royalty.SetFavor(empire, v, false), 0, max, disabled: disabled), labelWidth: 140f);
+            v => t.royalty.SetFavor(empire, v, false), 0, max, disabled: disabled, style: Box().Width(StandardComponentSize.ButtonWidth_Default)), labelWidth: 140f);
     }
 }
