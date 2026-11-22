@@ -14,6 +14,53 @@ namespace Providence;
 [StaticConstructorOnStartup]
 public static class HediffParts
 {
+    // The part the game puts a hediff on when it attaches it itself, which the def does not say. Only a starting
+    // point in the picker: the hediff can be put elsewhere.
+    private static readonly Dictionary<HediffDef, Predicate<BodyPartRecord>> Defaults = CollectDefaults();
+
+    private static Dictionary<HediffDef, Predicate<BodyPartRecord>> CollectDefaults()
+    {
+        var map = new Dictionary<HediffDef, Predicate<BodyPartRecord>>();
+        // The brain as the game finds it (HediffSet.GetBrain): the part that is the source of consciousness.
+        Predicate<BodyPartRecord> brain = p => p.def.tags.Contains(BodyPartTagDefOf.ConsciousnessSource);
+
+        void Add(HediffDef? def, Predicate<BodyPartRecord>? part)
+        {
+            // A def with a default install part already has the game choosing for it.
+            if (def != null && part != null && def.defaultInstallPart == null) map.TryAdd(def, part);
+        }
+
+        // Named in data: what an ability, a building, a persona weapon or a hediff's own comp gives goes on the brain
+        // (the game does so in code, whatever the def says), and an apparel's names its part.
+        foreach (var ability in DefDatabase<AbilityDef>.AllDefs)
+            foreach (var comp in ability.comps?.OfType<CompProperties_AbilityGiveHediff>() ?? [])
+                if (comp.onlyBrain)
+                    Add(comp.hediffDef, brain);
+
+        foreach (var trait in DefDatabase<WeaponTraitDef>.AllDefs)
+            foreach (var def in (trait.bondedHediffs ?? []).Concat(trait.equippedHediffs ?? []))
+                Add(def, brain);
+
+        foreach (var thing in DefDatabase<ThingDef>.AllDefs)
+        {
+            foreach (var comp in thing.comps?.OfType<CompProperties_CauseHediff_AoE>() ?? [])
+                Add(comp.hediff, brain);
+            foreach (var comp in thing.comps?.OfType<CompProperties_CauseHediff_Apparel>() ?? [])
+                Add(comp.hediff, comp.part == null ? null : p => p.def == comp.part);
+        }
+
+        foreach (var def in DefDatabase<HediffDef>.AllDefs)
+            foreach (var comp in def.comps?.OfType<HediffCompProperties_GiveHediffsInRange>() ?? [])
+                Add(comp.hediff, brain);
+
+        // Only in code. Named, as the defs of a mod that is not loaded are not there.
+        foreach (var name in new[] { "PsychicAmplifier", "PsychicLove", "PregnancyMood", "NeuralSupercharge", "BandNode" })
+            Add(DefDatabase<HediffDef>.GetNamedSilentFail(name), brain);
+        Add(DefDatabase<HediffDef>.GetNamedSilentFail("PorcupineQuill"), p => p.parent == null);
+
+        return map;
+    }
+
     private static readonly Dictionary<HediffDef, HashSet<BodyPartDef>> Fixed = Collect();
 
     private static Dictionary<HediffDef, HashSet<BodyPartDef>> Collect()
@@ -69,6 +116,42 @@ public static class HediffParts
         if (def.hediffClass != null && typeof(Hediff_Injury).IsAssignableFrom(def.hediffClass))
             parts = parts.Where(p => p.coverageAbs > 0f);
         return parts;
+    }
+
+    /// <summary>
+    ///     Where the picker starts a hediff: the part the game attaches it to itself (the brain for a psylink), else
+    ///     none where that is allowed, else the first part it fits.
+    /// </summary>
+    public static BodyPartRecord? Initial(Pawn pawn, HediffDef def)
+    {
+        var parts = For(pawn, def);
+        if (Defaults.TryGetValue(def, out var wanted) && parts.FirstOrDefault(p => wanted(p)) is { } part)
+            return part;
+        return AllowsWholeBody(def) ? null : parts.FirstOrDefault();
+    }
+
+    /// <summary>
+    ///     The hediff on the pawn that <paramref name="added" /> would be merged into when added, or null if it would
+    ///     be a hediff of its own. The game merges the same def on the same part (severities add up, the age
+    ///     resets), except where a class says otherwise. A part left for the game to choose is not known here.
+    /// </summary>
+    public static Hediff? WouldMergeInto(Pawn pawn, Hediff added)
+    {
+        var existing = pawn.health.hediffSet.hediffs.FirstOrDefault(h => h.def == added.def && h.Part == added.Part);
+        return existing switch
+        {
+            null or Hediff_DarknessExposure => null,
+            // As Hediff_Injury.TryMergeWith: neither tended nor permanent.
+            Hediff_Injury injury => injury.def.injuryProps.canMerge && !injury.IsTended() && !injury.IsPermanent() &&
+                                    !added.IsTended() && !added.IsPermanent()
+                ? existing
+                : null,
+            Hediff_ChemicalDependency dependency => added is Hediff_ChemicalDependency other &&
+                                                    other.chemical == dependency.chemical
+                ? existing
+                : null,
+            _ => existing
+        };
     }
 
     public static bool IsValid(Pawn pawn, HediffDef def, BodyPartRecord? part)

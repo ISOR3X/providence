@@ -166,18 +166,19 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
 
     private void OpenTable(Pawn pawn, IEditorContext ctx)
     {
-        // The part is kept from one hediff to the next; the rest of a draft is not (see Draft).
+        // The part the user chose, kept from one hediff to the next; null while they have not (each def then starts
+        // where the game would put it). `assigned` is what the current draft was given, to tell a choice from that.
         BodyPartRecord? part = null;
+        BodyPartRecord? assigned = null;
         Hediff? draft = null;
 
         // The hediff that would be added for the selected def. It is made once per selection, so what is edited in the
-        // details is what gets added. A part that does not fit the def is replaced by one that does.
+        // details is what gets added. A chosen part that does not fit the def is not used.
         Hediff Draft(HediffDef def)
         {
             if (draft?.def == def) return draft;
-            if (!HediffParts.IsValid(pawn, def, part))
-                part = HediffParts.AllowsWholeBody(def) ? null : HediffParts.For(pawn, def).FirstOrDefault();
-            return draft = HediffMaker.MakeHediff(def, pawn, part);
+            assigned = part != null && HediffParts.IsValid(pawn, def, part) ? part : HediffParts.Initial(pawn, def);
+            return draft = HediffMaker.MakeHediff(def, pawn, assigned);
         }
 
         Find.WindowStack.Add(new Window_Table<HediffDef>(
@@ -208,19 +209,43 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
 
                 var h = Draft(selected);
                 HediffEditor.Draw(row, h, false);
-                part = h.Part;
+                if (h.Part != assigned) part = h.Part;
             }, style: Column(GenUI.GapTiny)),
             onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.description),
             onApply: def =>
             {
                 var added = Draft(def);
                 // The hediff that was edited is the one that is tried out and added.
-                DeathGuard.Confirm(pawn, () => DeathGuard.CauseIfAdded(pawn, added), () =>
-                {
-                    pawn.health.AddHediff(added, added.Part);
-                    _selected = new System.WeakReference<Hediff>(added);
-                }, $"Adding {CrumbInfo.Label(def)}");
+                DeathGuard.Confirm(pawn, () => DeathGuard.CauseIfAdded(pawn, added),
+                    () => ConfirmMerge(pawn, added), $"Adding {CrumbInfo.Label(def)}");
             }));
+    }
+
+    /// <summary>
+    ///     Adds the hediff, asking first when the game would merge it into one the pawn has (severities add up and the
+    ///     age resets, and what was set here besides is lost). The hediff that survives is selected.
+    /// </summary>
+    private void ConfirmMerge(Pawn pawn, Hediff added)
+    {
+        var into = HediffParts.WouldMergeInto(pawn, added);
+
+        void Add()
+        {
+            pawn.health.AddHediff(added, added.Part);
+            _selected = new System.WeakReference<Hediff>(into ?? added);
+        }
+
+        if (into == null)
+        {
+            Add();
+            return;
+        }
+
+        var where = added.Part?.LabelCap ?? "the whole body";
+        Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+            $"{pawn.LabelShortCap} already has {added.LabelCap} on {where}. Adding it merges it into that one: " +
+            "the severities are added together and its age resets. Settings made here, like tending, are lost. Add anyway?",
+            Add, true, "Merges with existing"));
     }
 
     private static string Kind(HediffDef def)
