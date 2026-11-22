@@ -54,10 +54,6 @@
             <HintPath>..\..\refs\vef\VEF.dll</HintPath>
             <Private>false</Private>
         </Reference>
-        <Reference Include="VanillaRanchingExpanded">
-            <HintPath>..\..\refs\vre-ranching\VanillaRanchingExpanded.dll</HintPath>
-            <Private>false</Private>
-        </Reference>
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.4979-alpha"/>

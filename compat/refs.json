@@ -33,23 +33,6 @@
           }
         ]
       }
-    },
-    {
-      "id": "vre-ranching",
-      "name": "Vanilla Ranching Expanded",
-      "packageId": "vanillaexpanded.ranching",
-      "workshopId": null,
-      "testedAgainst": "main@cbc59d1",
-      "github": {
-        "repo": "Vanilla-Expanded/VanillaRanchingExpanded",
-        "commit": "cbc59d1e100c9fefd5833791b2068b0335860d4d",
-        "files": [
-          {
-            "path": "1.7/Assemblies/VanillaRanchingExpanded.dll",
-            "sha256": "b198ccecaa9f8fce022d0470a999d3aad384313124d245badecfede4c01f3c3e"
-          }
-        ]
-      }
     }
   ]
 }
