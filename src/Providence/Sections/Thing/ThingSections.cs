@@ -38,6 +38,24 @@ public abstract class ThingSection(string label) : SectionWorker<Thing>(label, S
     }
 }
 
+/// <summary>The thing's icon, large, as it looks with its material, color and style (so an edit of those shows).</summary>
+public class ThingSection_Preview() : ThingSection("Preview")
+{
+    private const float Size = 96f;
+
+    public override int Order => 0;
+
+    protected override bool Applies(Thing thing)
+    {
+        return true;
+    }
+
+    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    {
+        b.Div(draw: r => Widgets.ThingIcon(r, t), style: Box().Size(Size, Size).Shrink(0f));
+    }
+}
+
 public class ThingSection_StackCount() : ThingSection("Stack")
 {
     public override int Order => 10;
@@ -65,11 +83,8 @@ public class ThingSection_HitPoints() : ThingSection("Hit points")
     public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var max = t.MaxHitPoints;
-        b.LabeledWidget("Hit points", b2 =>
-        {
-            b2.Slider(t.HitPoints, v => t.HitPoints = v, 1, max, style: Box().Width(180f));
-            b2.Text($"{t.HitPoints} / {max}  ({((float)t.HitPoints / max).ToStringPercent()})");
-        });
+        b.LabeledSlider("Hit points", t.HitPoints, v => t.HitPoints = v, 1, max,
+            formatValue: i => $"{((float)t.HitPoints / max).ToStringPercent()}");
     }
 }
 
@@ -218,8 +233,8 @@ public class ThingSection_Tainted() : ThingSection("Tainted")
     public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var apparel = (Apparel)t;
-        b.LabeledWidget("Worn by corpse", b2 => b2.Checkbox(apparel.WornByCorpse, v => apparel.WornByCorpse = v,
-            onHover: r => TooltipHandler.TipRegion(r, "Tainted apparel gives a mood penalty to whoever wears it.")));
+        b.LabeledCheckbox("Worn by corpse", apparel.WornByCorpse, v => apparel.WornByCorpse = v,
+            onHover: r => TooltipHandler.TipRegion(r, "Tainted apparel gives a mood penalty to whoever wears it."));
     }
 }
 
@@ -254,7 +269,8 @@ public class ThingSection_Persona() : ThingSection("Persona weapon")
             {
                 if (link.TraitsListForReading.Count == 0)
                     chips.Text("No traits", Box().TextColor(ColoredText.SubtleGrayColor));
-                foreach (var trait in link.TraitsListForReading.ToList()) chips.Chip(trait.LabelCap, onClose:_ => link.TraitsListForReading.Remove(trait));
+                foreach (var trait in link.TraitsListForReading.ToList())
+                    chips.Chip(trait.LabelCap, onClose: _ => link.TraitsListForReading.Remove(trait));
             }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap());
             b2.Button("Add trait", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenMenu(link, t), style: Box().SelfStart());

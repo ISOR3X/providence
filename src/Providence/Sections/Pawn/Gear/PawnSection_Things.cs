@@ -17,6 +17,10 @@ public abstract class PawnSection_Things(string label, string addLabel)
     private const float RowHeight = 28f;
     private const int RowsVisible = 8;
 
+    // The selected thing is only remembered (weakly), and counts as nothing selected once it is not in the pawn's list.
+    // Each of the three sections (inventory, equipment, apparel) is its own instance, so has its own.
+    private System.WeakReference<Thing>? _selected;
+
     protected abstract IEnumerable<Thing> Things(Pawn pawn);
 
     protected abstract void OpenAdd(Pawn pawn, IEditorContext ctx);
@@ -30,17 +34,26 @@ public abstract class PawnSection_Things(string label, string addLabel)
     {
         // A new list each frame, so the table is not sortable: it would forget its order at every one of them.
         var things = Things(t).ToList();
+        var selected = _selected != null && _selected.TryGetTarget(out var s) && things.Contains(s) ? s : null;
 
         b.Div(b2 =>
         {
             if (things.Count == 0) b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
             else
                 b2.Table(things, GetColumns(ctx), RowHeight, RowsVisible, thing => thing.ThingID,
+                    highlightRow: thing => thing == selected,
+                    onRowClick: thing => _selected = thing == selected ? null : new System.WeakReference<Thing>(thing),
                     onRowHover: (r, thing) => TooltipHandler.TipRegion(r, thing.GetTooltip()));
-            
+
             b2.Button(addLabel, variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenAdd(t, ctx), style: Box().SelfStart());
-        }, style: Column(GenUI.GapTiny));
+
+            b2.Collapsible("Selected: ".Colorize(ColoredText.SubtleGrayColor) + (selected != null ? selected.LabelCap : "None"),
+                b3 =>
+                {
+                    if (selected != null) ThingPanel.Draw(b3, selected, ctx);
+                }, disabled: selected == null);
+        }, style: Column(GenUI.GapSmall));
     }
 
     private static IReadOnlyList<TableColumn<Thing>> GetColumns(IEditorContext ctx)

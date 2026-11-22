@@ -29,7 +29,7 @@ internal static class PawnGear
                 new RowFilter_StuffCategory(),
                 new RowFilter_Wearable(pawn)
             ],
-            def => pawn.apparel.Wear((Apparel)Make(def), false));
+            thing => pawn.apparel.Wear((Apparel)thing, false));
     }
 
     public static void OpenEquipment(Pawn pawn, IEditorContext ctx)
@@ -39,10 +39,10 @@ internal static class PawnGear
                 new RowFilter_Property<ThingDef>("Kind",
                     d => d.IsRangedWeapon ? "Ranged" : d.IsMeleeWeapon ? "Melee" : null)
             ],
-            def =>
+            thing =>
             {
                 if (pawn.equipment.Primary is { } old) pawn.equipment.DestroyEquipment(old);
-                pawn.equipment.AddEquipment((ThingWithComps)Make(def));
+                pawn.equipment.AddEquipment((ThingWithComps)thing);
             });
     }
 
@@ -54,7 +54,7 @@ internal static class PawnGear
                 new RowFilter_Property<ThingDef>("Category",
                     d => d.thingCategories?.Select(c => c.LabelCap.ToString()))
             ],
-            def => pawn.inventory.TryAddItemNotForSale(Make(def)));
+            thing => pawn.inventory.TryAddItemNotForSale(thing));
     }
 
     private static Thing Make(ThingDef def)
@@ -63,8 +63,17 @@ internal static class PawnGear
     }
 
     private static void Open(IEditorContext ctx, string title, IEnumerable<ThingDef> defs,
-        List<RowFilter<ThingDef>> extraFilters, Action<ThingDef> give)
+        List<RowFilter<ThingDef>> extraFilters, Action<Thing> give)
     {
+        // The thing that would be given for the selected def. It is made once per selection, so what is edited in the
+        // details is what gets given.
+        Thing? draft = null;
+
+        Thing Draft(ThingDef def)
+        {
+            return draft?.def == def ? draft : draft = Make(def);
+        }
+
         List<RowFilter<ThingDef>> filters =
         [
             new RowFilter_DefContentSource<ThingDef>(),
@@ -88,8 +97,18 @@ internal static class PawnGear
             title,
             filters,
             CrumbInfo.Label,
+            detailsSlot: (b, _, selected) => b.Div(row =>
+            {
+                if (selected == null) HediffEditor.DrawPlaceholder(row);
+                else ThingPanel.Draw(row, Draft(selected), ctx);
+            }, style: Column(GenUI.GapTiny)),
             onRowHover: (r, def) => UIUtility.DefIconPreview(r, def, StuffColor(def), 0.6f),
-            onApply: give,
+            onApply: def =>
+            {
+                var made = Draft(def);
+                draft = null;
+                give(made);
+            },
             closeOnApply: true));
     }
 
