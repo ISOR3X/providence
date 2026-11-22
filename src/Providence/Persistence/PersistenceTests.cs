@@ -87,6 +87,7 @@ internal static class PersistenceTests
         Test("unknown faction def falls back to the colony", () => UnknownFaction(colonist, dir));
         Test("no faction stays none", () => NoFaction(colonist, dir));
         Test("previous ideos and precept thoughts are dropped", () => IdeoLeftovers(colonist, dir));
+        Test("loading renumbers nothing outside the file", () => LeavesWorldAlone(colonist, dir));
         Test("corrupt file fails cleanly", () => Corrupt(dir));
         Test("library lists summary and thumbnail, delete removes both", () => Library(colonist, dir));
     }
@@ -227,6 +228,29 @@ internal static class PersistenceTests
             File.Delete(path);
             File.Delete(PresetPortrait.PathFor(path));
         }
+    }
+
+    /// <summary>
+    ///     Every id the game already handed out, before and after a load. A load that renumbers a faction, an ideo or
+    ///     another pawn (by following a reference out of the loaded pawn) breaks the game's own lookups.
+    /// </summary>
+    private static List<string> WorldIds()
+    {
+        var ids = new List<string>();
+        ids.AddRange(PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead.Select(p => $"pawn {p.LabelShort} {p.thingIDNumber}"));
+        ids.AddRange(Find.FactionManager.AllFactionsListForReading.Select(f => $"faction {f.Name} {f.loadID}"));
+        ids.AddRange(Find.IdeoManager.IdeosListForReading.Select(i => $"ideo {i.name} {i.id}"));
+        ids.Add($"colonist {Find.CurrentMap.mapPawns.FreeColonists.First().thingIDNumber}");
+        return ids;
+    }
+
+    private static void LeavesWorldAlone(Pawn colonist, string dir)
+    {
+        var before = WorldIds();
+        var loaded = SaveAndLoad(colonist, "world", dir);
+        var after = WorldIds();
+        foreach (var id in before.Except(after)) Problems.Add($"changed: {id}");
+        Expect(loaded.thingIDNumber != colonist.thingIDNumber, "loaded pawn kept the saved id");
     }
 
     private static void Corrupt(string dir)

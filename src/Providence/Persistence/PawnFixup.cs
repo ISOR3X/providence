@@ -1,5 +1,3 @@
-using System.Reflection;
-using System.Runtime.CompilerServices;
 using HarmonyLib;
 using RimWorld;
 using Verse;
@@ -25,41 +23,13 @@ public static class PawnFixup
     }
 
     /// <summary>
-    ///     Using reflection, find fields that require a loadID and assign a new one.
+    ///     Gives everything the file loaded (the pawn, its hediffs, genes, items...) ids of this game, so none of it
+    ///     clashes with what is already here. Only what the file created may be renumbered: the pawn's references reach
+    ///     out into the live world (its faction, its ideo, the faction's leader), and renumbering those corrupts the game.
     /// </summary>
-    public static void ReassignIDs(Pawn pawn)
+    public static void ReassignIDs(IEnumerable<ILoadReferenceable> loaded)
     {
-        var visited = new HashSet<object>(IdentityComparer.Instance);
-        Walk(pawn);
-        return;
-
-        void Walk(object? obj)
-        {
-            if (obj == null || !visited.Add(obj)) return;
-            if (obj is ILoadReferenceable r) AssignNewID(r);
-            foreach (var field in GetAllFields(obj.GetType()))
-            {
-                object? val;
-                try
-                {
-                    val = field.GetValue(obj);
-                }
-                catch
-                {
-                    continue;
-                }
-
-                switch (val)
-                {
-                    case IExposable exposable:
-                        Walk(exposable);
-                        break;
-                    case IEnumerable<IExposable> collection:
-                        foreach (var item in collection) Walk(item);
-                        break;
-                }
-            }
-        }
+        foreach (var r in loaded) AssignNewID(r);
     }
 
     private static void AssignNewID(ILoadReferenceable r)
@@ -77,7 +47,6 @@ public static class PawnFixup
                 var loadIDField = AccessTools.Field(r.GetType(), "loadID");
                 if (loadIDField != null)
                 {
-                    // Log.Warning($"No explicit load id for {r.GetType().Name}");
                     // Some loadIDs expect a string instead of an int.
                     var newID = Find.UniqueIDsManager.GetNextThingID();
                     if (loadIDField.FieldType == typeof(string))
@@ -87,34 +56,6 @@ public static class PawnFixup
                 }
 
                 break;
-        }
-    }
-
-    private static IEnumerable<FieldInfo> GetAllFields(Type type)
-    {
-        for (var t = type; t != null && t != typeof(object); t = t.BaseType)
-            foreach (var f in t.GetFields(BindingFlags.Instance | BindingFlags.DeclaredOnly
-                                                                | BindingFlags.NonPublic | BindingFlags.Public))
-                yield return f;
-    }
-
-    /// <summary>
-    ///     Compare equality using instances instead of values to avoid revisiting nodes.
-    ///     The object graph being walked in <see cref="ReassignIDs" /> may hold circular references and this prevents that
-    ///     from the walk looping infinitely.
-    /// </summary>
-    private sealed class IdentityComparer : IEqualityComparer<object>
-    {
-        internal static readonly IdentityComparer Instance = new();
-
-        bool IEqualityComparer<object>.Equals(object? x, object? y)
-        {
-            return ReferenceEquals(x, y);
-        }
-
-        int IEqualityComparer<object>.GetHashCode(object obj)
-        {
-            return RuntimeHelpers.GetHashCode(obj);
         }
     }
 }

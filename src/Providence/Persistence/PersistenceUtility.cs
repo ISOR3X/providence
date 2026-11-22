@@ -73,6 +73,7 @@ public static class PersistenceUtility
         {
             Scribe.loader.InitLoading(filePath);
             PresetSanitizer.Sanitize(Scribe.loader.curXmlParent);
+            using var isolation = IsolatedLoader.Begin();
 
             Pawn? pawn = null;
             PawnIdentity? identity = null;
@@ -81,11 +82,11 @@ public static class PersistenceUtility
 
             // Before PostLoadInit, so that vanilla's ideo fallback sees the right faction.
             pawn?.SetFactionDirect(identity == null ? Current.Game?.World?.factionManager?.OfPlayer : identity.Resolve());
-            IsolatedLoader.FinalizeLoadingIsolated();
+            isolation.FinalizeLoading();
 
             if (pawn == null) return null;
             PawnFixup.FixupLoadedPawn(pawn);
-            PawnFixup.ReassignIDs(pawn);
+            PawnFixup.ReassignIDs(isolation.Loaded);
             return pawn;
         }
         catch (Exception e)
