@@ -217,25 +217,28 @@ public unsafe class Style : IEquatable<Style>
         set => desc.gap = Set(STYLE_SET_GAP, value);
     }
     
+    // The per-component properties below (columnGap, paddingTop, ...) read and write one component of the whole
+    // value above. An unset component is null, and a value left with no component set is cleared altogether, so it
+    // equals, hashes and merges like one that was never set.
     public TaffyDimension? columnGap
     {
-        get => gap?.Width;
+        get => gap?.Width.OrNull();
         set
         {
             var g = gap ?? default;
             g.Width = value ?? default;
-            gap = g;
+            gap = g.OrNull();
         }
     }
 
     public TaffyDimension? rowGap
     {
-        get => gap?.Height;
+        get => gap?.Height.OrNull();
         set
         {
             var g = gap ?? default;
             g.Height = value ?? default;
-            gap = g;
+            gap = g.OrNull();
         }
     }
 
@@ -244,30 +247,29 @@ public unsafe class Style : IEquatable<Style>
         get => Get(STYLE_SET_PADDING, desc.padding);
         set => desc.padding = Set(STYLE_SET_PADDING, value);
     }
- 
-    
+
     public TaffyDimension? paddingTop
     {
-        get => padding?.Top;
-        set { var e = padding ?? default; e.Top = value ?? default; padding = e; }
+        get => padding?.Top.OrNull();
+        set { var e = padding ?? default; e.Top = value ?? default; padding = e.OrNull(); }
     }
 
     public TaffyDimension? paddingRight
     {
-        get => padding?.Right;
-        set { var e = padding ?? default; e.Right = value ?? default; padding = e; }
+        get => padding?.Right.OrNull();
+        set { var e = padding ?? default; e.Right = value ?? default; padding = e.OrNull(); }
     }
 
     public TaffyDimension? paddingBottom
     {
-        get => padding?.Bottom;
-        set { var e = padding ?? default; e.Bottom = value ?? default; padding = e; }
+        get => padding?.Bottom.OrNull();
+        set { var e = padding ?? default; e.Bottom = value ?? default; padding = e.OrNull(); }
     }
 
     public TaffyDimension? paddingLeft
     {
-        get => padding?.Left;
-        set { var e = padding ?? default; e.Left = value ?? default; padding = e; }
+        get => padding?.Left.OrNull();
+        set { var e = padding ?? default; e.Left = value ?? default; padding = e.OrNull(); }
     }
 
     public TaffyEdges? margin
@@ -275,29 +277,29 @@ public unsafe class Style : IEquatable<Style>
         get => Get(STYLE_SET_MARGIN, desc.margin);
         set => desc.margin = Set(STYLE_SET_MARGIN, value);
     }
-   
+
     public TaffyDimension? marginTop
     {
-        get => margin?.Top;
-        set { var e = margin ?? default; e.Top = value ?? default; margin = e; }
+        get => margin?.Top.OrNull();
+        set { var e = margin ?? default; e.Top = value ?? default; margin = e.OrNull(); }
     }
 
     public TaffyDimension? marginRight
     {
-        get => margin?.Right;
-        set { var e = margin ?? default; e.Right = value ?? default; margin = e; }
+        get => margin?.Right.OrNull();
+        set { var e = margin ?? default; e.Right = value ?? default; margin = e.OrNull(); }
     }
 
     public TaffyDimension? marginBottom
     {
-        get => margin?.Bottom;
-        set { var e = margin ?? default; e.Bottom = value ?? default; margin = e; }
+        get => margin?.Bottom.OrNull();
+        set { var e = margin ?? default; e.Bottom = value ?? default; margin = e.OrNull(); }
     }
 
     public TaffyDimension? marginLeft
     {
-        get => margin?.Left;
-        set { var e = margin ?? default; e.Left = value ?? default; margin = e; }
+        get => margin?.Left.OrNull();
+        set { var e = margin ?? default; e.Left = value ?? default; margin = e.OrNull(); }
     }
 
     /// <summary>
@@ -411,7 +413,8 @@ public unsafe class Style : IEquatable<Style>
 
     /// <summary>
     ///     Returns a new <see cref="Style" /> where each field is taken from this instance
-    ///     when non-null, or from <paramref name="fallback" /> otherwise.
+    ///     when non-null, or from <paramref name="fallback" /> otherwise. Gap, padding, margin and inset are merged per
+    ///     component, so a style that only sets <c>paddingLeft</c> keeps the fallback's other edges.
     /// </summary>
     public Style Merge(Style fallback)
     {
@@ -424,17 +427,17 @@ public unsafe class Style : IEquatable<Style>
             minHeight = minHeight ?? fallback.minHeight,
             maxWidth = maxWidth ?? fallback.maxWidth,
             maxHeight = maxHeight ?? fallback.maxHeight,
-            margin = margin ?? fallback.margin,
+            margin = margin.Overlay(fallback.margin),
             position = position ?? fallback.position,
-            inset = inset ?? fallback.inset,
-            padding = padding ?? fallback.padding,
+            inset = inset.Overlay(fallback.inset),
+            padding = padding.Overlay(fallback.padding),
             alignItems = alignItems ?? fallback.alignItems,
             alignSelf = alignSelf ?? fallback.alignSelf,
             justifyItems = justifyItems ?? fallback.justifyItems,
             justifySelf = justifySelf ?? fallback.justifySelf,
             alignContent = alignContent ?? fallback.alignContent,
             justifyContent = justifyContent ?? fallback.justifyContent,
-            gap = gap ?? fallback.gap,
+            gap = gap.Overlay(fallback.gap),
             flexDirection = flexDirection ?? fallback.flexDirection,
             flexWrap = flexWrap ?? fallback.flexWrap,
             flexBasis = flexBasis ?? fallback.flexBasis,

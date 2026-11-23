@@ -231,3 +231,52 @@ public static class TrackSizingFunction
         return new TaffyTrackSizingFunction(Dimension.Px(minPx), Dimension.Fr()) { repeat = 2 };
     }
 }
+/// <summary>
+///     Helpers for the partly set values of a <see cref="Style" />: a component with unit
+///     <see cref="TaffyUnit.None" /> is unset and keeps the default, or the fallback when styles are merged.
+/// </summary>
+internal static class PartialValues
+{
+    private static bool IsSet(TaffyDimension d)
+    {
+        return d.Unit != TaffyUnit.None;
+    }
+
+    /// <summary>The dimension, or null when it is unset.</summary>
+    public static TaffyDimension? OrNull(this TaffyDimension d)
+    {
+        return IsSet(d) ? d : null;
+    }
+
+    /// <summary>The value, or null when no component is set.</summary>
+    public static TaffyAxes? OrNull(this TaffyAxes a)
+    {
+        return IsSet(a.Width) || IsSet(a.Height) ? a : null;
+    }
+
+    /// <summary>The value, or null when no edge is set.</summary>
+    public static TaffyEdges? OrNull(this TaffyEdges e)
+    {
+        return IsSet(e.Top) || IsSet(e.Right) || IsSet(e.Bottom) || IsSet(e.Left) ? e : null;
+    }
+
+    /// <summary>Each component from <paramref name="top" /> when it is set, else from <paramref name="fallback" />.</summary>
+    public static TaffyAxes? Overlay(this TaffyAxes? top, TaffyAxes? fallback)
+    {
+        if (top is not { } t) return fallback;
+        if (fallback is not { } f) return t;
+        return new TaffyAxes(IsSet(t.Width) ? t.Width : f.Width, IsSet(t.Height) ? t.Height : f.Height);
+    }
+
+    /// <summary>Each edge from <paramref name="top" /> when it is set, else from <paramref name="fallback" />.</summary>
+    public static TaffyEdges? Overlay(this TaffyEdges? top, TaffyEdges? fallback)
+    {
+        if (top is not { } t) return fallback;
+        if (fallback is not { } f) return t;
+        return new TaffyEdges(
+            IsSet(t.Top) ? t.Top : f.Top,
+            IsSet(t.Right) ? t.Right : f.Right,
+            IsSet(t.Bottom) ? t.Bottom : f.Bottom,
+            IsSet(t.Left) ? t.Left : f.Left);
+    }
+}

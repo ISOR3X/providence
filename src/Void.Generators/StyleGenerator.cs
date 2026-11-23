@@ -1,36 +1,63 @@
-﻿using System.Text;
+﻿using System.Globalization;
+using System.Text;
 using Microsoft.CodeAnalysis;
 
 namespace Void;
 
+/// <summary>
+///     Emits the Tailwind-style scale builders on <c>Style</c>: <c>W4()</c>, <c>Px2()</c>, <c>GapX3()</c> and so on.
+///     One step is <see cref="Unit" /> pixels, so <c>P4</c> is 16px and <c>Gap1</c> is 4px.
+/// </summary>
 [Generator]
 public class StyleGenerator : IIncrementalGenerator
 {
-    // (method prefix, field on Style)
-    static readonly (string Prefix, string Field)[] Props =
+    private const float Unit = 4f;
+
+    /// <summary>Steps for gap, padding and margin: the small end of Tailwind's scale.</summary>
+    private static readonly string[] SpacingSteps = { "0", "1", "2", "3", "4", "5" };
+
+    /// <summary>Steps for widths and heights: Tailwind's whole scale, so 180px is <c>W45</c> and 320px is <c>W80</c>.</summary>
+    private static readonly string[] SizeSteps =
     {
-        ("W", "width"),
-        ("H", "height"),
-        ("Gap", "gap"),
-        ("P", "padding"),
-        ("M", "margin"),
-        ("GapX", "columnGap"),
-        ("GapY", "rowGap"),
-        ("PT", "paddingTop"), ("PR", "paddingRight"), ("PB", "paddingBottom"), ("PL", "paddingLeft"),
-        ("MT", "marginTop"), ("MR", "marginRight"), ("MB", "marginBottom"), ("ML", "marginLeft"),
+        "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "14", "16",
+        "20", "24", "28", "32", "36", "40", "44", "48", "52", "56", "60", "64", "72", "80", "96"
     };
 
-    private const float ScaleFactor = 4f;
-
-    private static readonly string[] Steps =
+    // (method prefix, Style properties it sets, steps)
+    private static readonly (string Prefix, string[] Fields, string[] Steps)[] Props =
     {
-        "0", "1", "2", "3", "4", "5",
-        "6", "8", "10", "12", "16", "20", "24", "32",
+        ("W", new[] { "width" }, SizeSteps),
+        ("H", new[] { "height" }, SizeSteps),
+        ("Size", new[] { "width", "height" }, SizeSteps),
+        ("MinW", new[] { "minWidth" }, SizeSteps),
+        ("MinH", new[] { "minHeight" }, SizeSteps),
+        ("MaxW", new[] { "maxWidth" }, SizeSteps),
+        ("MaxH", new[] { "maxHeight" }, SizeSteps),
+
+        ("Gap", new[] { "columnGap", "rowGap" }, SpacingSteps),
+        ("GapX", new[] { "columnGap" }, SpacingSteps),
+        ("GapY", new[] { "rowGap" }, SpacingSteps),
+
+        ("P", new[] { "paddingTop", "paddingRight", "paddingBottom", "paddingLeft" }, SpacingSteps),
+        ("Px", new[] { "paddingLeft", "paddingRight" }, SpacingSteps),
+        ("Py", new[] { "paddingTop", "paddingBottom" }, SpacingSteps),
+        ("Pt", new[] { "paddingTop" }, SpacingSteps),
+        ("Pr", new[] { "paddingRight" }, SpacingSteps),
+        ("Pb", new[] { "paddingBottom" }, SpacingSteps),
+        ("Pl", new[] { "paddingLeft" }, SpacingSteps),
+
+        ("M", new[] { "marginTop", "marginRight", "marginBottom", "marginLeft" }, SpacingSteps),
+        ("Mx", new[] { "marginLeft", "marginRight" }, SpacingSteps),
+        ("My", new[] { "marginTop", "marginBottom" }, SpacingSteps),
+        ("Mt", new[] { "marginTop" }, SpacingSteps),
+        ("Mr", new[] { "marginRight" }, SpacingSteps),
+        ("Mb", new[] { "marginBottom" }, SpacingSteps),
+        ("Ml", new[] { "marginLeft" }, SpacingSteps)
     };
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        // Output doesn't depend on user code, so emit once at startup
+        // The output does not depend on user code, so it is emitted once at startup.
         context.RegisterPostInitializationOutput(ctx =>
         {
             var sb = new StringBuilder();
@@ -40,15 +67,17 @@ public class StyleGenerator : IIncrementalGenerator
             sb.AppendLine("    public static partial class StyleExt");
             sb.AppendLine("    {");
 
-            foreach (var (prefix, field) in Props)
+            foreach (var (prefix, fields, steps) in Props)
+            foreach (var step in steps)
             {
-                foreach (var step in Steps)
-                {
-                    var name = prefix + step.Replace('.', 'p');
-                    sb.AppendLine(
-                        $"        public static Style {name}(this Style s) " +
-                        $"{{ s.{field} = {step}f * {ScaleFactor}; return s; }}");
-                }
+                var name = prefix + step.Replace('.', 'p');
+                var px = (float.Parse(step, CultureInfo.InvariantCulture) * Unit).ToString(CultureInfo.InvariantCulture);
+
+                sb.Append($"        /// <summary>{px}px.</summary>\n");
+                sb.Append($"        public static Style {name}(this Style s) {{ ");
+                foreach (var field in fields)
+                    sb.Append($"s.{field} = {px}f; ");
+                sb.Append("return s; }\n");
             }
 
             sb.AppendLine("    }");

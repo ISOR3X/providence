@@ -43,8 +43,8 @@ public static class Styles
 
 /// <summary>
 ///     Chainable setters for <see cref="Style" />, named after Tailwind and GPUI (<c>flex-1</c>, <c>items-center</c>,
-///     <c>justify-between</c>, <c>size-full</c>) wherever those have a name for the idiom. Spacing takes lengths, not a
-///     scale: pass the <c>GenUI.Gap*</c> constants.
+///     <c>justify-between</c>, <c>size-full</c>) wherever those have a name for the idiom. Spacing takes lengths in pixels, or whole
+///     steps of the 4px scale for the short names (<c>Gap(1)</c>, <c>Px(2)</c>, <c>W(44)</c>).
 ///     <para>
 ///         Every method changes the style it is called on and returns it, so start from <see cref="Styles" /> (or a new
 ///         <see cref="Style" />) and never chain on a style that is shared, such as a <c>static readonly</c> field.
@@ -719,5 +719,160 @@ public static class StyleBuilder
     public static Style When(this Style s, bool condition, Func<Style, Style> apply)
     {
         return condition ? apply(s) : s;
+    }
+
+    // Scale. Tailwind's spacing scale: a step is 4px, so W(4) is 16px and Gap(1) is 4px. Whole steps only; use the
+    // methods above for anything finer.
+    /// <summary>Pixels per step of the scale.</summary>
+    public const float Spacing = 4f;
+
+    private static float Steps(int step)
+    {
+        return step * Spacing;
+    }
+
+    public static Style W(this Style s, int step)
+    {
+        s.width = Steps(step);
+        return s;
+    }
+
+    public static Style H(this Style s, int step)
+    {
+        s.height = Steps(step);
+        return s;
+    }
+
+    public static Style Size(this Style s, int step)
+    {
+        s.width = Steps(step);
+        s.height = Steps(step);
+        return s;
+    }
+
+    public static Style MinW(this Style s, int step)
+    {
+        s.minWidth = Steps(step);
+        return s;
+    }
+
+    public static Style MinH(this Style s, int step)
+    {
+        s.minHeight = Steps(step);
+        return s;
+    }
+
+    public static Style MaxW(this Style s, int step)
+    {
+        s.maxWidth = Steps(step);
+        return s;
+    }
+
+    public static Style MaxH(this Style s, int step)
+    {
+        s.maxHeight = Steps(step);
+        return s;
+    }
+
+    public static Style Gap(this Style s, int step)
+    {
+        s.gap = Steps(step);
+        return s;
+    }
+
+    public static Style GapX(this Style s, int step)
+    {
+        s.columnGap = Steps(step);
+        return s;
+    }
+
+    public static Style GapY(this Style s, int step)
+    {
+        s.rowGap = Steps(step);
+        return s;
+    }
+
+    public static Style P(this Style s, int step)
+    {
+        s.padding = Steps(step);
+        return s;
+    }
+
+    public static Style Px(this Style s, int step)
+    {
+        s.paddingLeft = s.paddingRight = Steps(step);
+        return s;
+    }
+
+    public static Style Py(this Style s, int step)
+    {
+        s.paddingTop = s.paddingBottom = Steps(step);
+        return s;
+    }
+
+    public static Style Pt(this Style s, int step)
+    {
+        s.paddingTop = Steps(step);
+        return s;
+    }
+
+    public static Style Pr(this Style s, int step)
+    {
+        s.paddingRight = Steps(step);
+        return s;
+    }
+
+    public static Style Pb(this Style s, int step)
+    {
+        s.paddingBottom = Steps(step);
+        return s;
+    }
+
+    public static Style Pl(this Style s, int step)
+    {
+        s.paddingLeft = Steps(step);
+        return s;
+    }
+
+    public static Style M(this Style s, int step)
+    {
+        s.margin = Steps(step);
+        return s;
+    }
+
+    public static Style Mx(this Style s, int step)
+    {
+        s.marginLeft = s.marginRight = Steps(step);
+        return s;
+    }
+
+    public static Style My(this Style s, int step)
+    {
+        s.marginTop = s.marginBottom = Steps(step);
+        return s;
+    }
+
+    public static Style Mt(this Style s, int step)
+    {
+        s.marginTop = Steps(step);
+        return s;
+    }
+
+    public static Style Mr(this Style s, int step)
+    {
+        s.marginRight = Steps(step);
+        return s;
+    }
+
+    public static Style Mb(this Style s, int step)
+    {
+        s.marginBottom = Steps(step);
+        return s;
+    }
+
+    public static Style Ml(this Style s, int step)
+    {
+        s.marginLeft = Steps(step);
+        return s;
     }
 }
