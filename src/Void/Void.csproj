@@ -69,6 +69,10 @@
         </ItemGroup>
     </Target>
     <ItemGroup>
+        <ProjectReference Include="..\Void.Generators\Void.Generators.csproj"
+                          OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+    </ItemGroup>
+    <ItemGroup>
         <!-- Embed small icons used in the components directly into the dll. -->
         <EmbeddedResource Include="Textures\*.png"/>
     </ItemGroup>

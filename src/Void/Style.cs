@@ -216,17 +216,88 @@ public unsafe class Style : IEquatable<Style>
         get => Get(STYLE_SET_GAP, desc.gap);
         set => desc.gap = Set(STYLE_SET_GAP, value);
     }
+    
+    public TaffyDimension? columnGap
+    {
+        get => gap?.Width;
+        set
+        {
+            var g = gap ?? default;
+            g.Width = value ?? default;
+            gap = g;
+        }
+    }
+
+    public TaffyDimension? rowGap
+    {
+        get => gap?.Height;
+        set
+        {
+            var g = gap ?? default;
+            g.Height = value ?? default;
+            gap = g;
+        }
+    }
 
     public TaffyEdges? padding
     {
         get => Get(STYLE_SET_PADDING, desc.padding);
         set => desc.padding = Set(STYLE_SET_PADDING, value);
     }
+ 
+    
+    public TaffyDimension? paddingTop
+    {
+        get => padding?.Top;
+        set { var e = padding ?? default; e.Top = value ?? default; padding = e; }
+    }
+
+    public TaffyDimension? paddingRight
+    {
+        get => padding?.Right;
+        set { var e = padding ?? default; e.Right = value ?? default; padding = e; }
+    }
+
+    public TaffyDimension? paddingBottom
+    {
+        get => padding?.Bottom;
+        set { var e = padding ?? default; e.Bottom = value ?? default; padding = e; }
+    }
+
+    public TaffyDimension? paddingLeft
+    {
+        get => padding?.Left;
+        set { var e = padding ?? default; e.Left = value ?? default; padding = e; }
+    }
 
     public TaffyEdges? margin
     {
         get => Get(STYLE_SET_MARGIN, desc.margin);
         set => desc.margin = Set(STYLE_SET_MARGIN, value);
+    }
+   
+    public TaffyDimension? marginTop
+    {
+        get => margin?.Top;
+        set { var e = margin ?? default; e.Top = value ?? default; margin = e; }
+    }
+
+    public TaffyDimension? marginRight
+    {
+        get => margin?.Right;
+        set { var e = margin ?? default; e.Right = value ?? default; margin = e; }
+    }
+
+    public TaffyDimension? marginBottom
+    {
+        get => margin?.Bottom;
+        set { var e = margin ?? default; e.Bottom = value ?? default; margin = e; }
+    }
+
+    public TaffyDimension? marginLeft
+    {
+        get => margin?.Left;
+        set { var e = margin ?? default; e.Left = value ?? default; margin = e; }
     }
 
     /// <summary>
