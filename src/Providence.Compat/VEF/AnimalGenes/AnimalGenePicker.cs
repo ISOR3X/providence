@@ -8,7 +8,7 @@ using Void.Native;
 using static Void.Components.Components;
 using static Void.Styles;
 
-namespace Providence.Compat.AnimalGenes;
+namespace Providence.Compat.VEF.AnimalGenes;
 
 /// <summary>
 ///     The window that gives an animal a gene. Its rows are the gene families, not the genes: an animal has one gene of

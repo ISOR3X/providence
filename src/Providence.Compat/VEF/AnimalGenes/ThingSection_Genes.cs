@@ -9,7 +9,7 @@ using Void.Native;
 using static Void.Components.Components;
 using static Void.Styles;
 
-namespace Providence.Compat.AnimalGenes;
+namespace Providence.Compat.VEF.AnimalGenes;
 
 /// <summary>
 ///     The genes of an animal (or egg, gamete or corpse) from Vanilla Expanded Framework's animal genes, as a table:

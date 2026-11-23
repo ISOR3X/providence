@@ -6,7 +6,7 @@ using VanillaQuestsExpandedAncients;
 using static Void.Components.Components;
 using static Void.Styles;
 
-namespace Providence.Compat.Ancients;
+namespace Providence.Compat.VQEA;
 
 /// <summary>
 ///     The power plants of Vanilla Quests Expanded: Ancients run for a while and then stop until someone kicks them.

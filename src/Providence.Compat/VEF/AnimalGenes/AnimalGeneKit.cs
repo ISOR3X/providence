@@ -3,7 +3,7 @@ using VEF.AnimalGenes;
 using Verse;
 using Void;
 
-namespace Providence.Compat.AnimalGenes;
+namespace Providence.Compat.VEF.AnimalGenes;
 
 /// <summary>What the animal gene section and its picker have in common.</summary>
 internal static class AnimalGeneKit

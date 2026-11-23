@@ -1,7 +1,7 @@
 <Project>
     <!--
         What every compat project shares. A compat project is named for the mod it is for, holds only code for that mod,
-        and has a Reference to the mod's assembly (see Ancients for the shape of one).
+        and has a Reference to the mod's assembly (see VQEA for the shape of one).
 
         Each is its own assembly, deployed to its own folder that the mod's loadFolders.xml loads only when the mod is
         active. That is what keeps their references to the mod from ever being resolved without it: the game reads the
@@ -15,7 +15,7 @@
         <AssemblyName>$(MSBuildProjectName)</AssemblyName>
         <!-- Providence.Compat.VSE.csproj is for VSE: the name is what comes after the prefix. -->
         <CompatName>$(MSBuildProjectName.Substring(18))</CompatName>
-        <RootNamespace>Providence.Compat</RootNamespace>
+        <RootNamespace>$(MSBuildProjectName)</RootNamespace>
         <TargetFramework>net10.0</TargetFramework>
         <LangVersion>latest</LangVersion>
         <Nullable>enable</Nullable>
