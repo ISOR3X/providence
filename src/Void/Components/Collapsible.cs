@@ -9,7 +9,7 @@ namespace Void.Components;
 public static partial class Components
 {
     private static readonly Style CollapsibleHeaderStyle =
-        Box().JustifyBetween().Gap(GenUI.GapSmall).PadX(GenUI.GapTiny).ItemsCenter();
+        Box().JustifyBetween().Gap(2).Px(1).ItemsCenter();
 
     private static readonly Style CollapsibleBaseStyle = Column();
 
@@ -37,7 +37,7 @@ public static partial class Components
             {
                 b.Div(inner =>
                     {
-                        inner.Text(title, Box().Font(GameFont.Tiny));
+                        inner.Text(title, Box().TextXs());
                         inner.Text(open ? "▼" : "◀");
                     }, r =>
                     {

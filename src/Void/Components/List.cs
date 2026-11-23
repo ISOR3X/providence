@@ -13,18 +13,18 @@ public static partial class Components
     private const int ListFirstFrameRows = 20;
 
     private static readonly Style EmptyListStyle =
-        Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleLeft).NoWrap().Height(UIUtility.ButtonHeight);
+        Box().TextColor(ColoredText.SubtleGrayColor).TextMiddle().TextStart().TextNowrap().H(Sizes.Control);
 
     private static readonly StyleCache<(float itemHeight, float topMargin)> ListRowStyles = new(k =>
-        Box().WidthFull().Height(k.itemHeight).Shrink(0f).MarginTop(k.topMargin));
+        Box().WFull().Height(k.itemHeight).Shrink(0f).MarginTop(k.topMargin));
 
     private static readonly StyleCache<(float contentHeight, float gap)> ListContentStyles = new(k =>
-        Column(k.gap).WidthFull().Height(k.contentHeight).Shrink(0f));
+        Column(k.gap).WFull().Height(k.contentHeight).Shrink(0f));
 
     // As tall as all its rows, and shrinking when a parent or a max height gives it less. A style given to the list is
     // merged over this.
     private static readonly StyleCache<float> ListViewportStyles = new(contentHeight =>
-        Box().WidthFull().Height(contentHeight).Shrink(1f).MinHeight(0f).OverflowXHidden().OverflowYAuto());
+        Box().WFull().Height(contentHeight).Shrink(1f).MinH(0).OverflowXHidden().OverflowYAuto());
 
     private static readonly StyleCache<(int items, float itemHeight)> ListMaxItemsStyles = new(k =>
         Box().MaxHeight(ListHeight(k.items, k.itemHeight)));
@@ -42,7 +42,7 @@ public static partial class Components
     ///     A style that keeps a list (rows without a gap) at most <paramref name="items" /> rows tall: shorter lists
     ///     are as tall as their rows. Cached per size, so it can be asked for every frame.
     /// </summary>
-    public static Style ListMaxItems(int items, float itemHeight = UIUtility.ButtonHeight)
+    public static Style ListMaxItems(int items, float itemHeight = Sizes.ControlHeight)
     {
         return ListMaxItemsStyles.Get((items, itemHeight));
     }
@@ -62,7 +62,7 @@ public static partial class Components
         ///     <para>
         ///         The list is as tall as its rows, and takes its size from <paramref name="style" /> like any other
         ///         component: give it a <c>Height</c>, a <c>MaxHeight</c> (<see cref="ListMaxItems" /> for a number of
-        ///         rows) or <c>Flex1().MinHeight(0f)</c> to fill the space a parent has left. A list of very many rows
+        ///         rows) or <c>Flex1().MinH(0)</c> to fill the space a parent has left. A list of very many rows
         ///         without one is as tall as all of them, and builds all of them.
         ///     </para>
         ///     <para>
@@ -77,7 +77,7 @@ public static partial class Components
         public UINode List<T>(
             IReadOnlyList<T> items,
             Action<UIBranch, T> drawItem,
-            float itemHeight = UIUtility.ButtonHeight,
+            float itemHeight = Sizes.ControlHeight,
             Func<T, string>? itemKey = null,
             Action<Rect, T, int>? drawRow = null,
             Action<Rect, T, int>? drawRowAfter = null,

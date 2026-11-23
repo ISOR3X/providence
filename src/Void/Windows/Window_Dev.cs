@@ -27,14 +27,14 @@ public class Window_Dev : Window
 
     // The sections, and the grid in its shared mode, use these on many nodes, so they stay shared instances.
     private static readonly Style SectionStyle =
-        Column(GenUI.GapSmall).PadY(GenUI.GapTiny).PadX(GenUI.GapSmall);
+        Column().Gap(2).Py(1).Px(2);
 
-    private static readonly Style ButtonRowStyle = Box().Flex().FlexWrap().Gap(GenUI.GapTiny);
-    private static readonly Style GridRowStyle = Box().Flex().WidthFull();
-    private static readonly Style GridCellStyle = Box().Grow().FlexBasis(0f).MinWidth(0f).Font(GameFont.Tiny);
+    private static readonly Style ButtonRowStyle = Box().Flex().FlexWrap().Gap(1);
+    private static readonly Style GridRowStyle = Box().Flex().WFull();
+    private static readonly Style GridCellStyle = Box().Grow().FlexBasis(0f).MinW(0).TextXs();
 
-    private static readonly Style HintStyle = Box().Font(GameFont.Tiny).TextColor(new Color(1f, 1f, 1f, 0.6f));
-    private static readonly Style ItemTextStyle = Box().Grow().Anchor(TextAnchor.MiddleLeft);
+    private static readonly Style HintStyle = Box().TextXs().TextColor(new Color(1f, 1f, 1f, 0.6f));
+    private static readonly Style ItemTextStyle = Box().Grow().TextMiddle().TextStart();
 
     private static readonly StyleCache<int> WidthStyles = new(width => Box().Width(width));
 
@@ -106,7 +106,7 @@ public class Window_Dev : Window
         _tree.Build(b =>
         {
             // The bar draws its own text, so showing the numbers does not add measure callbacks to what it reports.
-            b.Div(draw: DrawStats, style: Box().Height(72f).WidthFull().Shrink(0f));
+            b.Div(draw: DrawStats, style: Box().H(18).WFull().Shrink(0f));
             b.Div(scroll =>
             {
                 TypingSection(scroll);
@@ -114,8 +114,8 @@ public class Window_Dev : Window
                 WrappingSection(scroll);
                 ListSection(scroll);
                 StressSection(scroll);
-            }, style: Column(GenUI.GapSmall).Flex1().MinHeight(0f).OverflowYAuto());
-        }, Column(GenUI.GapSmall).SizeFull());
+            }, style: Column().Gap(2).Flex1().MinH(0).OverflowYAuto());
+        }, Column().Gap(2).SizeFull());
         var built = (float)watch.Elapsed.TotalMilliseconds;
         var allocated = GC.GetTotalMemory(false) - memoryBefore;
         var collected = GC.CollectionCount(0) != collectionsBefore;
@@ -326,7 +326,7 @@ public class Window_Dev : Window
     {
         return _styleMode switch
         {
-            StyleMode.Inline => Box().Grow().FlexBasis(0f).MinWidth(0f).Font(GameFont.Tiny),
+            StyleMode.Inline => Box().Grow().FlexBasis(0f).MinW(0).TextXs(),
             _ => GridCellStyle
         };
     }
@@ -335,7 +335,7 @@ public class Window_Dev : Window
     {
         return _styleMode switch
         {
-            StyleMode.Inline => Box().Flex().WidthFull(),
+            StyleMode.Inline => Box().Flex().WFull(),
             _ => GridRowStyle
         };
     }

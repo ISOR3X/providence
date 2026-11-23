@@ -11,18 +11,16 @@ public static partial class Components
 {
     // Cached base styles; they are shared, so they must not be modified.
     private static readonly StyleCache<ComponentSize> CheckboxStyles = new(size =>
-    {
-        var side = CheckboxSide(size);
-        return Box().Width(side).Height(side).FlexNone();
-    });
+        Box().Size(CheckboxSide(size)).FlexNone());
 
-    private static float CheckboxSide(ComponentSize size)
+    /// <summary>The side of the checkbox, in steps.</summary>
+    private static int CheckboxSide(ComponentSize size)
     {
         return size switch
         {
-            ComponentSize.Small => 20f,
-            ComponentSize.Default => 24f,
-            ComponentSize.Large => 28f,
+            ComponentSize.Small => 5,
+            ComponentSize.Default => 6,
+            ComponentSize.Large => 7,
             _ => throw new ArgumentOutOfRangeException(nameof(size), size, null)
         };
     }

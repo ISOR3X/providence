@@ -61,12 +61,12 @@ public abstract class DevWindow : Window
     /// <summary>
     ///     Style of the div the window's contents are added to. Whatever it sets replaces the default (a padded column that
     ///     takes the space left under the title bar); whatever it leaves unset keeps the default. A window with a title bar
-    ///     should keep <c>Flex1().MinHeight(0f)</c>, or its content runs off the bottom.
+    ///     should keep <c>Flex1().MinH(0)</c>, or its content runs off the bottom.
     /// </summary>
     protected virtual Style? ContentStyle => null;
 
     private static readonly Style DefaultContentStyle =
-        Column(GenUI.GapSmall).WidthFull().Flex1().MinHeight(0f).Padding(GenUI.GapSmall);
+        Column().Gap(2).WFull().Flex1().MinH(0).P(2);
 
     /// <summary>Override to give the window a settings sidebar; the title bar then shows a Settings button.</summary>
     protected virtual void DrawSettings(UIBranch b)
@@ -98,10 +98,10 @@ public abstract class DevWindow : Window
             if (_hasFooter) DrawFooterRow(b, isFocused);
 
             if (_hasSettings && _settingsOpen)
-                b.Div(DrawSettings, style: Column(GenUI.GapSmall).Absolute().InsetTop(TitleBarHeight)
+                b.Div(DrawSettings, style: Column().Gap(2).Absolute().InsetTop(TitleBarHeight)
                     .InsetBottom(_hasFooter ? FooterHeight : 0f)
                     .InsetRight(0f)
-                    .Width(260f).Padding(GenUI.GapSmall), draw: r =>
+                    .W(65).P(2), draw: r =>
                 {
                     ProfilerGui.Fill(r, isFocused ? ProfilerGui.TitleBar : ProfilerGui.TitleBarUnfocused);
                     ProfilerGui.Fill(r.LeftPartPixels(1f), ProfilerGui.Divider);
@@ -156,8 +156,8 @@ public abstract class DevWindow : Window
                 ProfilerGui.Run(r.x + GenUI.GapSmall, r.y, r.height, Title,
                     isFocused ? ProfilerGui.TextMain : ProfilerGui.TextDim);
             },
-            style: Row(GenUI.GapTiny).Height(TitleBarHeight).WidthFull().JustifyEnd().ItemsCenter()
-                .Padding(GenUI.GapTiny)
+            style: Row().Gap(1).Height(TitleBarHeight).WFull().JustifyEnd().ItemsCenter()
+                .P(1)
                 .FlexNone());
     }
 
@@ -168,7 +168,7 @@ public abstract class DevWindow : Window
                 ProfilerGui.Fill(r, isFocused ? ProfilerGui.TitleBar : ProfilerGui.TitleBarUnfocused);
                 ProfilerGui.Fill(r.TopPartPixels(1f), ProfilerGui.Divider);
             },
-            style: Row(GenUI.GapTiny).Height(FooterHeight).WidthFull().ItemsCenter().PadX(GenUI.GapTiny).FlexNone());
+            style: Row().Gap(1).Height(FooterHeight).WFull().ItemsCenter().Px(1).FlexNone());
     }
 
     /// <summary>Toggles between filling the screen and the size/position the window had before.</summary>

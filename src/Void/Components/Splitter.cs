@@ -10,7 +10,7 @@ public static partial class Components
 {
     private const float SplitterWidth = 6f;
 
-    private static readonly Style SplitterStyle = Box().Width(SplitterWidth).FlexNone().HeightFull();
+    private static readonly Style SplitterStyle = Box().Width(SplitterWidth).FlexNone().HFull();
 
     /// <summary>
     ///     A vertical divider that resizes the panel next to it by dragging. Put it in a row between the panel and the

@@ -13,20 +13,17 @@ public static partial class Components
     // Note that these return mutable values and should therefore not be modified.
     private static readonly StyleCache<(ComponentSize size, bool block, bool iconOnly)> ButtonStyles = new(k =>
     {
-        var m = ButtonMetrics.For(k.size);
-        // No padding if we only have an icon; the button is square instead.
-        var paddingInline = k.iconOnly ? 0f : m.Padding;
-        var s = Box().Flex().Height(m.Height).ItemsCenter().JustifyCenter().GapX(m.IconGap).GapY(0f)
-            .PadX(paddingInline);
+        var s = ButtonSize(k.size);
         // By default, the button has a fixed size. Setting it to block makes it width: 100%.
         // This is inspired by the API for https://ui.nuxt.com/docs/components/button
-        if (k.block) s.WidthFull();
-        if (k.iconOnly) s.Width(m.Height);
+        if (k.block) s.WFull();
+        // No padding if we only have an icon; the button is square instead.
+        if (k.iconOnly) s.Px(0).W(k.size.ControlStep());
         return s;
     });
 
     private static readonly StyleCache<(ComponentSize size, Color? color)> ButtonLabelStyles = new(k =>
-        Box().Shrink().MinWidth(0f).NoWrap().Font(ButtonMetrics.For(k.size).Font).TextColor(k.color));
+        Box().Shrink().MinW(0).TextNowrap().Font(ButtonFont(k.size)).TextColor(k.color));
 
     /// <summary>
     ///     Like <see cref="Verse.Widgets.DrawButtonGraphic" />, but the hover state is passed in so that a disabled
@@ -88,25 +85,23 @@ public static partial class Components
     }
 
     /// <summary>
-    ///     Fixed sizing for one <see cref="ComponentSize" /> of button.
-    ///     This ensures consistent styling.
+    ///     Fixed sizing for one <see cref="ComponentSize" /> of button: its height, padding and the gap between icon
+    ///     and label. This ensures consistent styling.
     /// </summary>
-    private readonly record struct ButtonMetrics(
-        float Padding,
-        float Height,
-        float IconGap,
-        GameFont Font)
+    private static Style ButtonSize(ComponentSize size)
     {
-        public static ButtonMetrics For(ComponentSize size)
+        var s = Box().Flex().H(size).ItemsCenter().JustifyCenter().GapY(0);
+        return size switch
         {
-            return size switch
-            {
-                ComponentSize.Small => new ButtonMetrics(12f, 20f, 4f, GameFont.Tiny),
-                ComponentSize.Default => new ButtonMetrics(GenUI.GapLabel, UIUtility.ButtonHeight, 6f,
-                    GameFont.Small),
-                ComponentSize.Large => new ButtonMetrics(52f, Widgets.BackButtonHeight, 6f, GameFont.Small),
-                _ => throw new ArgumentOutOfRangeException(nameof(size), size, null)
-            };
-        }
+            ComponentSize.Small => s.Px(3).GapX(1),
+            ComponentSize.Default => s.Px(5).GapX(2),
+            ComponentSize.Large => s.Px(13).GapX(2),
+            _ => throw new ArgumentOutOfRangeException(nameof(size), size, null)
+        };
+    }
+
+    private static GameFont ButtonFont(ComponentSize size)
+    {
+        return size == ComponentSize.Small ? GameFont.Tiny : GameFont.Small;
     }
 }

@@ -63,7 +63,7 @@ public static partial class ComponentTable
         // first compiles it. Boxing a key costs nothing here: rows are only sorted when the view is rebuilt, and
         // each row is asked for its key once.
 
-        private static readonly Style TextCellStyle = Box().NoWrap().MinWidth(0f);
+        private static readonly Style TextCellStyle = Box().TextNowrap().MinW(0);
 
         private string? _id;
 

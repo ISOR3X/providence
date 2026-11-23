@@ -9,7 +9,7 @@ namespace Void.Components;
 
 public static partial class ComponentTable
 {
-    private const float TableHeaderHeight = UIUtility.ButtonHeight;
+    private const float TableHeaderHeight = Sizes.ControlHeight;
 
     // Rows built beyond the ones in view, so a scroll does not show a row being built.
     private const int TableOverscan = 2;
@@ -17,9 +17,9 @@ public static partial class ComponentTable
     // Base of every cell: a flex row, so a bare Text is centred vertically and a Button or Icon keeps its size.
     // Cells touch (rows have no gap, so row painting is continuous), hence the padding on the right.
     private static readonly Style TableCellBaseStyle =
-        Box().Flex().ItemsCenter().Gap(GenUI.GapSmall).PadLeft(GenUI.GapTiny).PadRight(GenUI.GapSmall);
+        Box().Flex().ItemsCenter().Gap(2).Pl(1).Pr(2);
 
-    private static readonly Style TableRootStyle = Column().WidthFull().Shrink(0f);
+    private static readonly Style TableRootStyle = Column().WFull().Shrink(0f);
 
     // The header sits outside the scrolling list, so while the list shows a scrollbar the header leaves the same
     // gutter free and the columns line up.
@@ -34,7 +34,7 @@ public static partial class ComponentTable
     // its content, all of the rows.
     // Scroll rather than the list's Auto: the header reserves the gutter (see TableHeaderStyles), so the rows must too.
     private static readonly Style TableListFillStyle =
-        Box().Height(Dimension.Auto()).Flex1().MinHeight(0f).OverflowYScroll();
+        Box().Height(Dimension.Auto()).Flex1().MinH(0).OverflowYScroll();
 
     // Fills the header cell; the arrow is drawn over it, so it does not move the label.
     // (Not set, but tried: ItemsCenter() and SelfStretch().)
@@ -42,11 +42,11 @@ public static partial class ComponentTable
     // left margin cancels the header cell's left padding (same as a row cell's), so the highlight starts at the cell's
     // edge and the label still sits at the same x as the row text.
     private static readonly Style SortableHeaderStyle =
-        Box().Flex().Padding(0f).PadX(GenUI.GapTiny).MarginLeft(-GenUI.GapTiny).Grow().MinWidth(0f);
+        Box().Flex().P(0).Px(1).Ml(-1).Grow().MinW(0);
 
     // A header that does not sort is a disabled button, which would grey its label out: it is not disabled content.
     private static readonly Style PlainHeaderStyle =
-        Box().Flex().Padding(0f).PadX(GenUI.GapTiny).MarginLeft(-GenUI.GapTiny).Grow().MinWidth(0f)
+        Box().Flex().P(0).Px(1).Ml(-1).Grow().MinW(0)
             .TextColor(UnityEngine.Color.white);
 
     // Cell style per width and column style, made on first use. A column's own `Style` is part of the key by value
@@ -58,7 +58,7 @@ public static partial class ComponentTable
     private static readonly StyleCache<(float px, float grow, Style? style, TableCellAlign? align)> TableCellStyles =
         new(k =>
         {
-            var sized = Box().Width(k.grow > 0f ? 0f : k.px).MinWidth(0f).Grow(k.grow)
+            var sized = Box().Width(k.grow > 0f ? 0f : k.px).MinW(0).Grow(k.grow)
                 .Shrink(k.grow > 0f ? 1f : 0f).Merge(TableCellBaseStyle);
 
             var style = k.style?.Merge(sized) ?? sized;
@@ -112,7 +112,7 @@ public static partial class ComponentTable
     ///     The height of a table of <paramref name="rows" /> rows of <paramref name="rowHeight" />: its header and the
     ///     rows.
     /// </summary>
-    public static float TableHeight(int rows, float rowHeight = UIUtility.ButtonHeight)
+    public static float TableHeight(int rows, float rowHeight = Sizes.ControlHeight)
     {
         return TableHeaderHeight + Components.ListHeight(rows, rowHeight);
     }
@@ -122,7 +122,7 @@ public static partial class ComponentTable
     ///     is as tall as they are, one with more scrolls. Cached per size, so it can be asked for every frame. Pass the
     ///     same <paramref name="rowHeight" /> as the table.
     /// </summary>
-    public static Style TableMaxRows(int rows, float rowHeight = UIUtility.ButtonHeight)
+    public static Style TableMaxRows(int rows, float rowHeight = Sizes.ControlHeight)
     {
         return TableMaxRowsStyles.Get((rows, rowHeight));
     }
@@ -133,7 +133,7 @@ public static partial class ComponentTable
     /// </summary>
     public readonly struct TableOptions<TRow>()
     {
-        public float RowHeight { get; init; } = UIUtility.ButtonHeight;
+        public float RowHeight { get; init; } = Sizes.ControlHeight;
 
         /// <summary>
         ///     Identifies a row, so a cell keeps its state while rows are sorted, filtered or scrolled. Unset, a row is
@@ -190,7 +190,7 @@ public static partial class ComponentTable
         ///     the mouse is over one, for tooltips.
         ///     The table takes its size from <paramref name="style" />, like any other component. By default it is as tall
         ///     as its rows. Give it <see cref="TableMaxRows" /> to cap that at a number of rows, a <c>Height</c> for a
-        ///     fixed size, or <c>Flex1().MinHeight(0f)</c> to take the space a parent has left: the header then takes
+        ///     fixed size, or <c>Flex1().MinH(0)</c> to take the space a parent has left: the header then takes
         ///     what it needs and the list scrolls in the rest, whatever the number of rows, so it does not change size
         ///     while rows are filtered. A table of very many rows without any of these is as tall as all of them, and
         ///     builds all of them.
@@ -199,7 +199,7 @@ public static partial class ComponentTable
         public void Table<TRow>(
             IReadOnlyList<TRow> rows,
             IReadOnlyList<TableColumn<TRow>> columns,
-            float rowHeight = UIUtility.ButtonHeight,
+            float rowHeight = Sizes.ControlHeight,
             Func<TRow, string>? rowKey = null,
             Action<Rect, TRow>? drawRow = null,
             Action<TRow>? onRowClick = null,

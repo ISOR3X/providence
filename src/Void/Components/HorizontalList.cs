@@ -7,13 +7,13 @@ namespace Void.Components;
 public static partial class Components
 {
     private static readonly StyleCache<(float itemWidth, float leftMargin)> HorizontalListItemStyles = new(k =>
-        Box().HeightFull().Width(k.itemWidth).Shrink(0f).MarginLeft(k.leftMargin));
+        Box().HFull().Width(k.itemWidth).Shrink(0f).MarginLeft(k.leftMargin));
 
     private static readonly StyleCache<(float contentWidth, float gap)> HorizontalListContentStyles = new(k =>
-        Row(k.gap).HeightFull().Width(k.contentWidth).Shrink(0f));
+        Row(k.gap).HFull().Width(k.contentWidth).Shrink(0f));
 
     private static readonly StyleCache<float> HorizontalListViewportStyles = new(width =>
-        Box().HeightFull().Width(width).Shrink(0f).OverflowYHidden().OverflowXScroll());
+        Box().HFull().Width(width).Shrink(0f).OverflowYHidden().OverflowXScroll());
 
     extension(UIBranch branch)
     {
@@ -29,7 +29,7 @@ public static partial class Components
         public UINode HorizontalList<T>(
             IReadOnlyList<T> items,
             Action<UIBranch, T> drawItem,
-            float itemWidth = UIUtility.ButtonHeight,
+            float itemWidth = Sizes.ControlHeight,
             int? maxItemsVisibleAtOnce = null,
             Func<T, string>? itemKey = null,
             int overscan = 2,

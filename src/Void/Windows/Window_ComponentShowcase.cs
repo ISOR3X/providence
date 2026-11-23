@@ -18,23 +18,23 @@ internal class Window_ComponentShowcase : Window
         "paragraph wraps onto several lines whenever the container is narrow.";
 
     // Shared by every section, so these stay shared instances. The styles used once are written inline.
-    private static readonly Style RowStyle = Box().Flex().FlexWrap().ItemsCenter().Gap(GenUI.GapSmall);
-    private static readonly Style GroupStyle = Column(GenUI.GapTiny);
+    private static readonly Style RowStyle = Box().Flex().FlexWrap().ItemsCenter().Gap(2);
+    private static readonly Style GroupStyle = Column().Gap(1);
 
-    private static readonly Style HeadingStyle = Box().Font(GameFont.Medium);
-    private static readonly Style HintStyle = Box().Font(GameFont.Tiny).TextColor(new Color(1f, 1f, 1f, 0.6f));
-    private static readonly Style TinyStyle = Box().Font(GameFont.Tiny);
-    private static readonly Style MediumStyle = Box().Font(GameFont.Medium);
+    private static readonly Style HeadingStyle = Box().TextMd();
+    private static readonly Style HintStyle = Box().TextXs().TextColor(new Color(1f, 1f, 1f, 0.6f));
+    private static readonly Style TinyStyle = Box().TextXs();
+    private static readonly Style MediumStyle = Box().TextMd();
     private static readonly Style ColoredStyle = Box().TextColor(new Color(0.5f, 0.85f, 0.5f));
 
-    private static readonly Style BoxedTextStyle = Box().Width(200f).Anchor(TextAnchor.UpperLeft);
-    private static readonly Style NoWrapStyle = Box().Width(120f).NoWrap();
-    private static readonly Style CenteredStyle = Box().Size(200f, 40f).Anchor(TextAnchor.MiddleCenter);
-    private static readonly Style RightStyle = Box().Size(200f, 40f).Anchor(TextAnchor.MiddleRight);
+    private static readonly Style BoxedTextStyle = Box().W(50).TextTop().TextStart();
+    private static readonly Style NoWrapStyle = Box().W(30).TextNowrap();
+    private static readonly Style CenteredStyle = Box().W(50).H(10).TextMiddle().TextCenter();
+    private static readonly Style RightStyle = Box().W(50).H(10).TextMiddle().TextEnd();
 
-    private static readonly Style ItemTextStyle = Box().Grow().Anchor(TextAnchor.MiddleLeft);
-    private static readonly Style WideInputStyle = Box().Width(320f);
-    private static readonly Style ListBoxStyle = Box().Width(320f);
+    private static readonly Style ItemTextStyle = Box().Grow().TextMiddle().TextStart();
+    private static readonly Style WideInputStyle = Box().W(80);
+    private static readonly Style ListBoxStyle = Box().W(80);
 
     private static readonly ComponentTable.TableColumn<Person>[] Columns =
     [
@@ -115,7 +115,7 @@ internal class Window_ComponentShowcase : Window
                         variant: t == _tab ? ComponentVariant.Solid : ComponentVariant.Ghost,
                         onClick: _ => _tab = t, id: $"tab{t}");
                 }
-            }, style: Box().Flex().FlexWrap().Shrink(0f).Gap(GenUI.GapTiny));
+            }, style: Box().Flex().FlexWrap().Shrink(0f).Gap(1));
 
             // A fresh id per tab, so one tab's nodes and state never leak into another's.
             b.Div(page =>
@@ -131,9 +131,9 @@ internal class Window_ComponentShowcase : Window
                         case Tab.List: ListTab(page); break;
                         case Tab.Table: TableTab(page); break;
                     }
-                }, style: Column(GenUI.GapSmall).Flex1().MinHeight(0f).OverflowYAuto().PadY(GenUI.GapTiny)
-                    .PadX(GenUI.GapSmall), id: $"page{_tab}");
-        }, Column(GenUI.GapSmall).SizeFull());
+                }, style: Column().Gap(2).Flex1().MinH(0).OverflowYAuto().Py(1)
+                    .Px(2), id: $"page{_tab}");
+        }, Column().Gap(2).SizeFull());
 
         _tree.Draw(inRect);
     }

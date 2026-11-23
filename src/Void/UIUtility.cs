@@ -24,7 +24,6 @@ public static class WheelLatch
 public static class UIUtility
 {
     public const float ScrollBarWidth = 16f;
-    public const float ButtonHeight = 30f;
 
     public static string TruncateWithTooltip(this string label, Rect inRect, float padding = 16f)
     {

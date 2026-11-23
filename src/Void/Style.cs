@@ -33,7 +33,26 @@ public unsafe class Style : IEquatable<Style>
 
     internal StyleDesc desc;
     public GameFont? fontSize;
-    public TextAnchor? textAnchor;
+    // The anchor is kept as its two halves (0 = left/upper, 1 = center/middle, 2 = right/lower) so that a style which
+    // only sets one of them keeps the other from the style it is merged over.
+    public int? textAlignX;
+    public int? textAlignY;
+
+    /// <summary>
+    ///     Both halves as one anchor; a half that is not set is upper or left, as the text is by default. Null when
+    ///     neither is set.
+    /// </summary>
+    public TextAnchor? textAnchor
+    {
+        get => textAlignX == null && textAlignY == null
+            ? null
+            : (TextAnchor)((textAlignY ?? 0) * 3 + (textAlignX ?? 0));
+        set
+        {
+            textAlignX = value == null ? null : (int)value.Value % 3;
+            textAlignY = value == null ? null : (int)value.Value / 3;
+        }
+    }
 
     /// <summary>
     ///     Incremented by every layout setter, so a node that saw this instance last frame can tell whether it was
@@ -456,7 +475,8 @@ public unsafe class Style : IEquatable<Style>
             backgroundColor = backgroundColor ?? fallback.backgroundColor,
             fontSize = fontSize ?? fallback.fontSize,
             wordWrap = wordWrap ?? fallback.wordWrap,
-            textAnchor = textAnchor ?? fallback.textAnchor
+            textAlignX = textAlignX ?? fallback.textAlignX,
+            textAlignY = textAlignY ?? fallback.textAlignY
         };
     }
 }

@@ -8,16 +8,17 @@ namespace Void.Components;
 public static partial class Components
 {
     // Cached base styles; they are shared, so they must not be modified.
-    private static readonly StyleCache<ComponentSize> SliderStyles = new(size => Box().Width(150f)
-        .Height(SliderHeight(size)).FlexNone());
+    private static readonly StyleCache<ComponentSize> SliderStyles = new(size => Box().W(38)
+        .H(SliderHeight(size)).FlexNone());
 
-    private static float SliderHeight(ComponentSize size)
+    /// <summary>The height of the slider, in steps.</summary>
+    private static int SliderHeight(ComponentSize size)
     {
         return size switch
         {
-            ComponentSize.Small => 20f,
-            ComponentSize.Default => 24f,
-            ComponentSize.Large => 28f,
+            ComponentSize.Small => 5,
+            ComponentSize.Default => 6,
+            ComponentSize.Large => 7,
             _ => throw new ArgumentOutOfRangeException(nameof(size), size, null)
         };
     }

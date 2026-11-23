@@ -7,7 +7,7 @@ namespace Void;
 /// <summary>
 ///     Starting points for a fluent <see cref="Style" />, meant to be used with <c>using static Void.Styles;</c>:
 ///     <code>
-///     root.Div(..., style: Row(GenUI.Gap).Flex1().MinHeight(0f));
+///     root.Div(..., style: Row().Gap(4).Flex1().MinHeight(0f));
 ///     </code>
 ///     Each call returns a <b>new</b> style, so one can be written inline where it is used. See
 ///     <see cref="StyleBuilder" /> for what can be chained on it.
@@ -96,13 +96,13 @@ public static class StyleBuilder
         return s;
     }
 
-    public static Style WidthFull(this Style s)
+    public static Style WFull(this Style s)
     {
         s.width = Dimension.Percent(1f);
         return s;
     }
 
-    public static Style HeightFull(this Style s)
+    public static Style HFull(this Style s)
     {
         s.height = Dimension.Percent(1f);
         return s;
@@ -691,7 +691,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static Style Background(this Style s, Color color)
+    public static Style Bg(this Style s, Color color)
     {
         s.backgroundColor = color;
         return s;
@@ -709,7 +709,63 @@ public static class StyleBuilder
         return s;
     }
 
-    public static Style NoWrap(this Style s)
+    // Text. The sizes are the game's three fonts; the alignment methods each set one half of the anchor, so
+    // Box().TextMiddle().TextCenter() is MiddleCenter and TextCenter() alone keeps a vertical alignment set elsewhere.
+    public static Style TextXs(this Style s)
+    {
+        s.fontSize = GameFont.Tiny;
+        return s;
+    }
+
+    public static Style TextSm(this Style s)
+    {
+        s.fontSize = GameFont.Small;
+        return s;
+    }
+
+    public static Style TextMd(this Style s)
+    {
+        s.fontSize = GameFont.Medium;
+        return s;
+    }
+
+    public static Style TextStart(this Style s)
+    {
+        s.textAlignX = 0;
+        return s;
+    }
+
+    public static Style TextCenter(this Style s)
+    {
+        s.textAlignX = 1;
+        return s;
+    }
+
+    public static Style TextEnd(this Style s)
+    {
+        s.textAlignX = 2;
+        return s;
+    }
+
+    public static Style TextTop(this Style s)
+    {
+        s.textAlignY = 0;
+        return s;
+    }
+
+    public static Style TextMiddle(this Style s)
+    {
+        s.textAlignY = 1;
+        return s;
+    }
+
+    public static Style TextBottom(this Style s)
+    {
+        s.textAlignY = 2;
+        return s;
+    }
+
+    public static Style TextNowrap(this Style s)
     {
         s.wordWrap = false;
         return s;

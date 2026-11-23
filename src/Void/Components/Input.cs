@@ -8,8 +8,6 @@ namespace Void.Components;
 
 public static partial class Components
 {
-    private const float DefaultInputWidth = 128f;
-
     /// <summary>
     ///     Locked GUIStyle: all state backgrounds/colors match normal so that spurious focus transfers (e.g. button
     ///     clicks inside the field rect) produce no visual change. Used when the field is not genuinely focused.
@@ -28,8 +26,7 @@ public static partial class Components
     private static readonly Dictionary<GameFont, GUIStyle> PlaceholderStyles = [];
 
     private static readonly StyleCache<ComponentSize> InputStyles = new(size =>
-        Box().Width(DefaultInputWidth).Height(size == ComponentSize.Small ? 20f : UIUtility.ButtonHeight).Shrink(0f)
-            .Font(InputMetrics(size)));
+        Box().W(Sizes.InputWidth).H(size).Shrink(0f).Font(InputMetrics(size)));
 
     private static GUIStyle ResolvePlaceholderStyle()
     {
