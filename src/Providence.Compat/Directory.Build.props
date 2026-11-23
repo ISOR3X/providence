@@ -49,6 +49,14 @@
         </ProjectReference>
     </ItemGroup>
     <ItemGroup>
+        <!-- As in Providence: the private and internal members of the game, for what it does not expose. -->
+        <Publicize Include="Assembly-CSharp"/>
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Krafs.Publicizer" Version="2.3.0">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
         <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.4979-alpha"/>
         <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.3" ExcludeAssets="runtime"/>
     </ItemGroup>
