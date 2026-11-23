@@ -1,0 +1,55 @@
+<Project>
+    <!--
+        What every compat project shares. A compat project is named for the mod it is for, holds only code for that mod,
+        and has a Reference to the mod's assembly (see Ancients for the shape of one).
+
+        Each is its own assembly, deployed to its own folder that the mod's loadFolders.xml loads only when the mod is
+        active. That is what keeps their references to the mod from ever being resolved without it: the game reads the
+        type of every static field of every assembly it loads at startup, and the compiler makes one for each lambda
+        that takes a type of the mod, so these cannot share an assembly that is loaded when the mod is not.
+        The references are compiled against and never copied (Private=false), so no mod's assembly is shipped.
+    -->
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))"/>
+
+    <PropertyGroup>
+        <AssemblyName>$(MSBuildProjectName)</AssemblyName>
+        <!-- Providence.Compat.VSE.csproj is for VSE: the name is what comes after the prefix. -->
+        <CompatName>$(MSBuildProjectName.Substring(18))</CompatName>
+        <RootNamespace>Providence.Compat</RootNamespace>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+        <OutputPath>bin\</OutputPath>
+        <PlatformTarget>AnyCPU</PlatformTarget>
+        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+        <!-- Read by Directory.Build.targets: where the assembly goes, next to the others but apart. -->
+        <DeployAssembliesFolder>$(RimWorldModsPath)\Providence\$(RimWorldVersion)\Compat\$(CompatName)\Assemblies</DeployAssembliesFolder>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+        <DebugSymbols>true</DebugSymbols>
+        <DebugType>full</DebugType>
+        <Optimize>false</Optimize>
+        <DefineConstants>DEBUG;TRACE</DefineConstants>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <DebugType>pdbonly</DebugType>
+        <Optimize>true</Optimize>
+        <DefineConstants>TRACE</DefineConstants>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- Deployed by their own projects; a copy here would only be a second one to keep in step. -->
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Providence\Providence.csproj">
+            <Private>false</Private>
+        </ProjectReference>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Void\Void.csproj">
+            <Private>false</Private>
+        </ProjectReference>
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.4979-alpha"/>
+        <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.3" ExcludeAssets="runtime"/>
+    </ItemGroup>
+</Project>

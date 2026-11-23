@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <!-- The framework most Vanilla Expanded mods are built on (animal genes and more). -->
+        <Reference Include="VEF">
+            <HintPath>..\..\..\refs\vef\VEF.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+</Project>

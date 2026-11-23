@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <Reference Include="VanillaQuestsExpandedAncients">
+            <HintPath>..\..\..\refs\vqe-ancients\VanillaQuestsExpandedAncients.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+</Project>

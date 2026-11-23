@@ -1,17 +1,21 @@
 <Project>
     <!-- Each project deploys its own assemblies, runs regardless of which project triggered the build -->
+    <PropertyGroup>
+        <!-- Compat projects deploy somewhere of their own (see src/Providence.Compat/Directory.Build.props). -->
+        <DeployAssembliesFolder Condition="'$(DeployAssembliesFolder)' == ''">$(RimWorldModsPath)\Providence\$(RimWorldVersion)\Assemblies</DeployAssembliesFolder>
+    </PropertyGroup>
     <Target Name="DeployAssembly" AfterTargets="Build">
         <ItemGroup>
             <AssemblyFiles Include="$(OutputPath)*.dll"/>
             <!-- Debugger / runtime hot reload need the symbols -->
             <PdbFiles Include="$(OutputPath)*.pdb" Condition="'$(Configuration)' == 'Debug'"/>
         </ItemGroup>
-        <MakeDir Directories="$(RimWorldModsPath)\Providence\$(RimWorldVersion)\Assemblies"/>
+        <MakeDir Directories="$(DeployAssembliesFolder)"/>
         <Copy SourceFiles="@(AssemblyFiles)"
-              DestinationFolder="$(RimWorldModsPath)\Providence\$(RimWorldVersion)\Assemblies"
+              DestinationFolder="$(DeployAssembliesFolder)"
               SkipUnchangedFiles="true"/>
         <Copy SourceFiles="@(PdbFiles)"
-              DestinationFolder="$(RimWorldModsPath)\Providence\$(RimWorldVersion)\Assemblies"
+              DestinationFolder="$(DeployAssembliesFolder)"
               SkipUnchangedFiles="true"/>
     </Target>
 </Project>

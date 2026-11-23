@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <!-- Passions and expertise. -->
+        <Reference Include="VSE">
+            <HintPath>..\..\..\refs\vse\VSE.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+</Project>
