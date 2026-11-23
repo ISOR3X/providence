@@ -127,7 +127,8 @@ public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
             searchText: d => d.LabelCap.ToString(),
             onRowHover: (rect, d) => TooltipHandler.TipRegion(rect,
                 $"{d.LabelCap.AsTipTitle()}\n{d.description}\n\n{d.Effects(1, "  - ")}"),
-            onApply: d => SetActive(tracker, d, true)));
+            onApply: d => SetActive(tracker, d, true),
+            isOwned: d => RecordOf(tracker, d) != null));
     }
 
     private static List<FloatMenuOption> Presets(Pawn pawn, ExpertiseTracker tracker)

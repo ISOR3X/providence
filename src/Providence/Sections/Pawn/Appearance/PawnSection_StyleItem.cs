@@ -74,7 +74,10 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
         {
             b2.Table(items, GetColumns(t), RowHeight, RowsVisible,
                 def => def.defName,
-                def => Current(t) == def,
+                (r, def) =>
+                {
+                    if (Current(t) == def) Widgets.DrawHighlightSelected(r);
+                },
                 def => Set(def, t),
                 (r, def) => UIUtility.DefIconPreview(r, def, IconColor(t)),
                 sortable: true,

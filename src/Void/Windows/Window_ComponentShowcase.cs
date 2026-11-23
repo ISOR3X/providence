@@ -335,7 +335,10 @@ internal class Window_ComponentShowcase : Window
         Section(page, "Sortable", "Click a header to cycle ascending, descending, off. Click a row to select it.", r =>
         {
             r.Table(_sorted, Columns, maxRowsVisibleAtOnce: 8, rowKey: p => p.Name,
-                highlightRow: p => p == _selected, onRowClick: p => _selected = p, sorting: _sorting,
+                drawRow: (rect, p) =>
+                {
+                    if (p == _selected) Widgets.DrawHighlightSelected(rect);
+                }, onRowClick: p => _selected = p, sorting: _sorting,
                 onSortingChange: s =>
                 {
                     _sorting = s;

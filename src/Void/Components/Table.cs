@@ -134,6 +134,8 @@ public static partial class Components
         ///     <paramref name="onRowClick" /> fires on mouse-down, after the cells are drawn and without consuming the
         ///     event. A control in a cell that took the click (a button, an input) keeps it from the row.
         ///     <paramref name="onRowHover" /> is called every frame the mouse is over a row, for tooltips.
+    ///     <paramref name="drawRow" /> is called for every row drawn, over the row's stripe and under its cells, to
+    ///     paint a selection, a mark or anything else behind it.
         ///     By default the table is as tall as its rows, up to <paramref name="maxRowsVisibleAtOnce" />.
         ///     Give <paramref name="style" /> a height, or a flex grow (<c>Flex1().MinHeight(0f)</c> to take the space a
         ///     parent has left), and the caller sizes the table instead: the header takes what it needs and the list
@@ -146,7 +148,7 @@ public static partial class Components
             float rowHeight = UIUtility.ButtonHeight,
             int? maxRowsVisibleAtOnce = null,
             Func<TRow, string>? rowKey = null,
-            Func<TRow, bool>? highlightRow = null,
+            Action<Rect, TRow>? drawRow = null,
             Action<TRow>? onRowClick = null,
             Action<Rect, TRow>? onRowHover = null,
             int overscan = 2,
@@ -213,7 +215,7 @@ public static partial class Components
                                 style: GetTableCellStyle(column), id: TableCellId(c));
                         }
                     }, rowHeight, visibleRows, rowKey, overscan,
-                    (item, index) => r => DrawTableRow(r, index, item, highlightRow, onRowHover),
+                    (item, index) => r => DrawTableRow(r, index, item, drawRow, onRowHover),
                     onRowClick == null ? null : (item, _) => r => DoTableRowClick(r, item, onRowClick),
                     sizedByCaller ? TableListFillStyle : scrolls ? null : TableListFitsStyle);
             }, style: style == null ? TableRootStyle : style.Merge(TableRootStyle), id: key);
@@ -231,13 +233,13 @@ public static partial class Components
     }
 
     /// <summary>
-    ///     Paints a row: selection or zebra, and hover.
+    ///     Paints a row: zebra, then whatever the caller draws over it, then hover.
     /// </summary>
     private static void DrawTableRow<TRow>(Rect r, int index, TRow item,
-        Func<TRow, bool>? highlightRow, Action<Rect, TRow>? onRowHover)
+        Action<Rect, TRow>? drawRow, Action<Rect, TRow>? onRowHover)
     {
-        if (highlightRow?.Invoke(item) ?? false) Widgets.DrawHighlightSelected(r);
-        else if (index % 2 == 1) Widgets.DrawLightHighlight(r);
+        if (index % 2 == 1) Widgets.DrawLightHighlight(r);
+        drawRow?.Invoke(r, item);
 
         Widgets.DrawHighlightIfMouseover(r);
 

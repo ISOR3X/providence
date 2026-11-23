@@ -51,7 +51,10 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             if (hediffs.Count == 0) b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
             else
                 b2.Table(hediffs, GetColumns(t, ctx), RowHeight, RowsVisible, h => h.loadID.ToString(),
-                    highlightRow: h => h == selected,
+                    drawRow: (r, h) =>
+                    {
+                        if (h == selected) Widgets.DrawHighlightSelected(r);
+                    },
                     onRowClick: h => _selected = h == selected ? null : new System.WeakReference<Hediff>(h),
                     onRowHover: (r, h) => TooltipHandler.TipRegion(r, h.GetTooltip(t, false)));
 

@@ -44,7 +44,10 @@ public abstract class PawnSection_Things(string label, string addLabel)
             if (things.Count == 0) b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
             else
                 b2.Table(things, GetColumns(t, ctx), RowHeight, RowsVisible, thing => thing.ThingID,
-                    highlightRow: thing => thing == selected,
+                    drawRow: (r, thing) =>
+                    {
+                        if (thing == selected) Widgets.DrawHighlightSelected(r);
+                    },
                     sortable: true,
                     onRowClick: thing => _selected = thing == selected ? null : new System.WeakReference<Thing>(thing),
                     onRowHover: (r, thing) => TooltipHandler.TipRegion(r, thing.GetTooltip()));
