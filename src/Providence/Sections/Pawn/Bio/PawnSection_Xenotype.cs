@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Providence;
 using Providence.Components;
 using RimWorld;
@@ -22,27 +24,52 @@ public class PawnSection_Xenotype() : SectionWorker<Pawn>("Xenotype", SectionCat
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         b.LabeledWidget("Xenotype", b2 => b2.Button(t.genes.XenotypeLabelCap, t.genes.XenotypeIcon,
-            onClick: _ => OpenTable(t, ctx), style: Box().Width(180f)), labelWidth: StandardComponentSize.LabelSpacing_Large);
+            onClick: _ => OpenMenu(t), style: Box().Width(180f)), labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 
-    private static void OpenTable(Pawn pawn, IEditorContext ctx)
+    // Mirrors the xenotype button in vanilla's starting pawn setup: every xenotype, the saved custom ones,
+    // and an entry that opens the game's own xenotype editor.
+    private static void OpenMenu(Pawn pawn)
     {
-        Find.WindowStack.Add(new Window_Table<XenotypeDef>(
-            DefDatabase<XenotypeDef>.AllDefsListForReading,
-            [
-                TableColumns.Icon<XenotypeDef>(def => def.Icon),
-                TableColumn<XenotypeDef>.Text("Xenotype", def => def.LabelCap,
-                    comparison: StringComparison.CurrentCultureIgnoreCase),
-                TableColumns.Source<XenotypeDef>(def => def)
-            ],
-            ctx.Window,
-            "Xenotype",
-            [new RowFilter_DefContentSource<XenotypeDef>()],
-            def => def.LabelCap,
-            () => pawn.genes.Xenotype,
-            onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.description),
-            onApply: def => pawn.genes.SetXenotype(def),
-            // A custom xenotype has no def, but it does have a name.
-            noCurrentLabel: () => pawn.genes.XenotypeLabelCap));
+        var options = new List<FloatMenuOption>
+        {
+            new("XenotypeEditor".Translate() + "...", () => Find.WindowStack.Add(new Dialog_CreateXenotype(-1, () =>
+            {
+                CharacterCardUtility.cachedCustomXenotypes = null;
+                // The editor saves the xenotype to disk; the newest file is the one just made.
+                var created = CharacterCardUtility.CustomXenotypesForReading.LastOrDefault();
+                if (created != null)
+                    ApplyCustom(pawn, created);
+            })))
+        };
+
+        foreach (var def in DefDatabase<XenotypeDef>.AllDefs.OrderBy(x => -x.displayPriority))
+        {
+            var xenotype = def;
+            options.Add(new FloatMenuOption(xenotype.LabelCap, () => pawn.genes.SetXenotype(xenotype),
+                xenotype.Icon, XenotypeDef.IconColor,
+                mouseoverGuiAction: r => TooltipHandler.TipRegion(r, xenotype.descriptionShort ?? xenotype.description),
+                extraPartWidth: 24f, extraPartOnGUI: r => Widgets.InfoCardButton(r.x, r.y + 3f, xenotype),
+                extraPartRightJustified: true));
+        }
+
+        foreach (var custom in CharacterCardUtility.CustomXenotypesForReading)
+        {
+            var inner = custom;
+            options.Add(new FloatMenuOption($"{inner.name.CapitalizeFirst()} ({"Custom".Translate()})",
+                () => ApplyCustom(pawn, inner), inner.IconDef.Icon, XenotypeDef.IconColor));
+        }
+
+        Find.WindowStack.Add(new FloatMenu(options));
+    }
+
+    // Same steps vanilla's PawnGenerator takes for a forced custom xenotype.
+    private static void ApplyCustom(Pawn pawn, CustomXenotype custom)
+    {
+        pawn.genes.SetXenotype(XenotypeDefOf.Baseliner);
+        pawn.genes.xenotypeName = custom.name;
+        pawn.genes.iconDef = custom.IconDef;
+        foreach (var gene in custom.genes)
+            pawn.genes.AddGene(gene, !custom.inheritable);
     }
 }
