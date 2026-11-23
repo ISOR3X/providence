@@ -19,7 +19,16 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
 
     private const float RowHeight = 24f;
 
-    private static readonly int PassionCount = Enum.GetValues(typeof(Passion)).Length;
+    // The passions of vanilla, for when no mod says otherwise. Built on first use: the icons are not loaded at startup.
+    private static IReadOnlyList<PassionOption>? _vanillaPassions;
+
+    private static IReadOnlyList<PassionOption> Passions =>
+        ExtensionPoint<IPassionProvider>.First?.Options ?? (_vanillaPassions ??=
+        [
+            new PassionOption((int)Passion.None, "none", Widgets.PlaceholderIconTex),
+            new PassionOption((int)Passion.Minor, "interested", SkillUI.PassionMinorIcon),
+            new PassionOption((int)Passion.Major, "burning", SkillUI.PassionMajorIcon)
+        ]);
 
     // Not a static initialiser: the defs are not loaded yet when this class is first touched at startup.
     private static float? _labelWidth;
@@ -49,7 +58,7 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
         b.LabeledWidget(def.LabelCap, b2 =>
             {
                 b2.Button(icon: PassionIcon(skill.passion), variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                    onClick: _ => SetPassion(skill, (int)skill.passion + (Event.current.shift ? -1 : 1)));
+                    onClick: _ => CyclePassion(skill, Event.current.shift ? -1 : 1));
 
                 if (skill.TotallyDisabled)
                 {
@@ -71,13 +80,13 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
     {
         var skills = SkillUI.skillDefsInListOrderCached;
 
-        void Each(Func<SkillRecord, int>? level = null, Func<int>? passion = null)
+        void Each(Func<SkillRecord, int>? level = null, Func<PassionOption>? passion = null)
         {
             foreach (var def in skills)
             {
                 var s = p.skills.GetSkill(def);
                 if (level != null) SetLevel(s, level(s));
-                if (passion != null) SetPassion(s, passion());
+                if (passion != null) SetPassion(s, passion().Value);
             }
         }
 
@@ -90,9 +99,9 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
                 var (min, max) = Bounds(s);
                 return Rand.RangeInclusive(min, max);
             })),
-            new FloatMenuOption("No passions", () => Each(passion: () => 0)),
-            new FloatMenuOption("Maximize passions", () => Each(passion: () => PassionCount - 1)),
-            new FloatMenuOption("Randomize passions", () => Each(passion: () => Rand.Range(0, PassionCount)))
+            new FloatMenuOption("No passions", () => Each(passion: () => Passions[0])),
+            new FloatMenuOption("Maximize passions", () => Each(passion: () => Passions[^1])),
+            new FloatMenuOption("Randomize passions", () => Each(passion: () => Passions.RandomElement()))
         ];
     }
 
@@ -112,7 +121,17 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
     private static void SetPassion(SkillRecord skill, int passion)
     {
         if (skill.TotallyDisabled) return;
-        skill.passion = (Passion)((passion % PassionCount + PassionCount) % PassionCount);
+        skill.passion = (Passion)passion;
+    }
+
+    /// <summary>The next (or, with a negative step, previous) passion in the list, wrapping around.</summary>
+    private static void CyclePassion(SkillRecord skill, int step)
+    {
+        var options = Passions;
+        var index = options.ToList().FindIndex(o => o.Value == (int)skill.passion);
+        // A passion the list does not know (from a mod that is gone) goes to the start, or the end going back.
+        var next = index < 0 ? (step > 0 ? 0 : options.Count - 1) : (index + step % options.Count + options.Count) % options.Count;
+        SetPassion(skill, options[next].Value);
     }
 
     private static Color LevelColor(SkillRecord s)
@@ -130,11 +149,6 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
 
     private static Texture2D PassionIcon(Passion p)
     {
-        return p switch
-        {
-            Passion.Minor => SkillUI.PassionMinorIcon,
-            Passion.Major => SkillUI.PassionMajorIcon,
-            _ => Widgets.PlaceholderIconTex
-        };
+        return Passions.FirstOrDefault(o => o.Value == (int)p)?.Icon ?? Widgets.PlaceholderIconTex;
     }
 }

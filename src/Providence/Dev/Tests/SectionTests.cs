@@ -21,6 +21,21 @@ internal static class SectionTests
         yield return new TestCase("sections", "sections of mods go in their slots, or at the bottom", ModSections);
         yield return new TestCase("sections", "a section that throws is replaced by a notice and turned off", Throwing);
         yield return new TestCase("sections", "slot ids are unique; RequiresMod follows the mod", Registry);
+        yield return new TestCase("sections", "an extension point finds what it can create, and logs what it cannot",
+            Extensions);
+    }
+
+    private static void Extensions()
+    {
+        // Looked at here for the first time, so the one that throws logs during this test and not before.
+        var found = ExtensionPoint<TestSections.ITestPoint>.All;
+        Expect(found.Count == 1 && found[0] is TestSections.FakePoint, $"{found.Count} found, expected only the one that works");
+        Expect(ExtensionPoint<TestSections.ITestPoint>.First == found[0], "First is not one of those found");
+        var mine = Errors.Where(e => e.Contains("FakeCtorThrows")).ToList();
+        Expect(mine.Count == 1, $"{mine.Count} errors logged for the one that cannot be created");
+        Expect(mine.All(e => e.Contains("Providence")), "the error does not say which mod it is from");
+        Errors.RemoveAll(e => e.Contains("FakeCtorThrows"));
+        Expect(ExtensionPoint<TestSections.INobodyImplements>.First == null, "First is not null when nothing implements it");
     }
 
     private static List<object> Targets()
@@ -302,6 +317,23 @@ internal static class TestSections
         {
         }
     }
+
+    internal interface ITestPoint;
+
+    internal interface INobodyImplements;
+
+    internal sealed class FakePoint : ITestPoint;
+
+    internal sealed class FakeCtorThrows : ITestPoint
+    {
+        public FakeCtorThrows()
+        {
+            throw new InvalidOperationException("FakeCtorThrows: on purpose");
+        }
+    }
+
+    [RequiresMod("providence.tests.not.a.mod")]
+    internal sealed class FakePointNeedsMissingMod : ITestPoint;
 
     [RequiresMod("providence.tests.not.a.mod")]
     internal sealed class FakeNeedsMissingMod() : ModSectionWorker<Pawn>("Fake needs a mod")

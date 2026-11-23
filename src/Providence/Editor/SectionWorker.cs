@@ -5,8 +5,6 @@ namespace Providence;
 
 public abstract class SectionWorker(string label, SectionCategory? cat = null)
 {
-    private static List<SectionWorker>? _all;
-
     /// <summary>
     ///     Read externally to calculate height of a section. Can be set.
     /// </summary>
@@ -23,7 +21,7 @@ public abstract class SectionWorker(string label, SectionCategory? cat = null)
     ///     for a mod that changed, say) is logged with the mod it is from and left out, not allowed to take the others
     ///     with it.
     /// </summary>
-    public static List<SectionWorker> All => _all ??= Discover();
+    public static IReadOnlyList<SectionWorker> All => ExtensionPoint<SectionWorker>.All;
 
     public string Label { get; } = label;
     /// <summary>The tab the section is in; <see cref="SectionCategory.General" /> unless it says otherwise.</summary>
@@ -34,24 +32,6 @@ public abstract class SectionWorker(string label, SectionCategory? cat = null)
     ///     go by label. The convention is steps of 10, so one can be slipped in between.
     /// </summary>
     public virtual int Order => 0;
-
-    private static List<SectionWorker> Discover()
-    {
-        var workers = new List<SectionWorker>();
-        foreach (var type in typeof(SectionWorker).AllSubclassesNonAbstract())
-            try
-            {
-                if (!RequiresModAttribute.Satisfied(type)) continue;
-                workers.Add((SectionWorker)Activator.CreateInstance(type)!);
-            }
-            catch (Exception e)
-            {
-                Log.Error($"[Providence] Could not create the section {type.FullName} (from {ModOrigin.Of(type)}), " +
-                          $"so it is left out:\n{e}");
-            }
-
-        return workers;
-    }
 
     public static IEnumerable<SectionWorker> For(object obj)
     {

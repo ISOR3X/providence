@@ -54,6 +54,11 @@
             <HintPath>..\..\refs\vef\VEF.dll</HintPath>
             <Private>false</Private>
         </Reference>
+        <!-- Passions and expertise. -->
+        <Reference Include="VSE">
+            <HintPath>..\..\refs\vse\VSE.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.4979-alpha"/>

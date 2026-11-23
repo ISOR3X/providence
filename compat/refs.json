@@ -33,6 +33,23 @@
           }
         ]
       }
+    },
+    {
+      "id": "vse",
+      "name": "Vanilla Skills Expanded",
+      "packageId": "vanillaexpanded.skills",
+      "workshopId": 3400246558,
+      "testedAgainst": "main@eba4311",
+      "github": {
+        "repo": "Vanilla-Expanded/VanillaSkillsExpanded",
+        "commit": "eba43110dc45fa925305245b065f809a0be24e6f",
+        "files": [
+          {
+            "path": "1.7/Assemblies/VSE.dll",
+            "sha256": "17d120dc3454de9ce283b58a0654f32fe82c68fc1b46db452e86d30847ecbf34"
+          }
+        ]
+      }
     }
   ]
 }
