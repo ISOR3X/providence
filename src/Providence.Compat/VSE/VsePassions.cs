@@ -12,12 +12,12 @@ namespace Providence.Compat.VSE;
 public sealed class VsePassions : IPassionProvider
 {
     // Built on first use, when the defs and their indices exist; both stay the same until the game is restarted.
-    private IReadOnlyList<PassionOption>? _options;
-
-    public IReadOnlyList<PassionOption> Options => _options ??=
+    public IReadOnlyList<PassionOption> Options => field ??=
     [
         .. PassionManager.Passions
-            .OrderBy(def => def.learnRateFactor)
-            .Select(def => new PassionOption(def.index, def.LabelCap.ToString(), def.Icon))
+            .OrderBy(def => def.index)
+            // VSE draws "none" as a transparent texture, which in the editor is an empty button.
+            .Select(def => new PassionOption(def.index, def.LabelCap.ToString(),
+                def.index == 0 ? Widgets.PlaceholderIconTex : def.Icon))
     ];
 }
