@@ -15,7 +15,7 @@ public sealed class VsePassions : IPassionProvider
     public IReadOnlyList<PassionOption> Options => field ??=
     [
         .. PassionManager.Passions
-            .OrderBy(def => def.index)
+            .OrderBy(def => def.learnRateFactor)
             // VSE draws "none" as a transparent texture, which in the editor is an empty button.
             .Select(def => new PassionOption(def.index, def.LabelCap.ToString(),
                 def.index == 0 ? Widgets.PlaceholderIconTex : def.Icon))

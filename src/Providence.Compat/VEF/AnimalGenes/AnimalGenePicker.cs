@@ -22,18 +22,6 @@ internal static class AnimalGenePicker
         // The rank chosen for each family, kept while the window is open so going back to a family finds it as left.
         var chosen = new Dictionary<AnimalGeneFamilyTagDef, int>();
 
-        int LevelOf(AnimalGeneFamilyTagDef family)
-        {
-            if (!chosen.TryGetValue(family, out var level))
-                chosen[family] = level = AnimalGeneKit.StartLevel(comp, family);
-            return level;
-        }
-
-        AnimalGeneDef? GeneOf(AnimalGeneFamilyTagDef family)
-        {
-            return AnimalGeneKit.AtLevel(family, LevelOf(family));
-        }
-
         Find.WindowStack.Add(new Window_Table<AnimalGeneFamilyTagDef>(
             [.. AnimalGeneKit.Families],
             [
@@ -89,6 +77,19 @@ internal static class AnimalGenePicker
             {
                 if (GeneOf(family) is { } gene) AnimalGeneUtility.AddGeneRespectingFamily(comp, gene);
             }));
+        return;
+
+        AnimalGeneDef? GeneOf(AnimalGeneFamilyTagDef family)
+        {
+            return AnimalGeneKit.AtLevel(family, LevelOf(family));
+        }
+
+        int LevelOf(AnimalGeneFamilyTagDef family)
+        {
+            if (!chosen.TryGetValue(family, out var level))
+                chosen[family] = level = AnimalGeneKit.StartLevel(comp, family);
+            return level;
+        }
     }
 
     /// <summary>The ladder of a family, best first, so hovering a row says what the ranks are.</summary>

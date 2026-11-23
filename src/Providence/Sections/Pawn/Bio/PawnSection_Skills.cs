@@ -29,13 +29,7 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
             new PassionOption((int)Passion.Minor, "interested", SkillUI.PassionMinorIcon),
             new PassionOption((int)Passion.Major, "burning", SkillUI.PassionMajorIcon)
         ]);
-
-    // Not a static initialiser: the defs are not loaded yet when this class is first touched at startup.
-    private static float? _labelWidth;
-
-    private static float LabelWidth => _labelWidth ??= DefDatabase<SkillDef>.AllDefsListForReading
-        .Max(s => s.skillLabel.GetWidthCached()) + GenUI.GapLabel;
-
+    
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { skills: not null };
