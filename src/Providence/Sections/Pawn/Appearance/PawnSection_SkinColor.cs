@@ -22,9 +22,9 @@ public class PawnSection_SkinColor() : SectionWorker<Pawn>("Skin color", Section
         var color = t.story.SkinColor;
         b.LabeledWidget("Skin color", b2 =>
         {
-            b2.Button("Change...", onClick: _ => Open(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
-            b2.ColorSwatch(color, style: Box().Height(StandardComponentSize.ButtonHeight_Default).Width(StandardComponentSize.ButtonHeight_Default));
-        }, labelWidth: StandardComponentSize.LabelSpacing_Large);
+            b2.Button("Change...", onClick: _ => Open(t, ctx), style: Box().W(Sizes.ButtonWidth - 7));
+            b2.ColorSwatch(color, style: Box().Size(Sizes.Control));
+        }, labelWidth: Sizes.LabelWidthLg);
     }
 
     /// <summary>

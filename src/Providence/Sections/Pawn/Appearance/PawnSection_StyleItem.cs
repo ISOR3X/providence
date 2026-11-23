@@ -71,7 +71,7 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
             b.Div(b2 =>
             {
                 b2.Text(reason, Box().TextColor(ColoredText.SubtleGrayColor));
-            }, style: Column().WidthFull().HeightFull().ItemsCenter().JustifyCenter());
+            }, style: Column().WFull().HFull().ItemsCenter().JustifyCenter());
             return;
         }
 
@@ -91,9 +91,9 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
                 b3.Button("Browse...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                     onClick: _ => OpenGrid(items, t, ctx));
                 b3.Input(_query, v => _query = v, placeholder: "Search",
-                    style: Box().Width(180f).MarginLeft(Dimension.Auto()), size: ComponentSize.Small);
-            }, style: Row(GenUI.GapTiny).WidthFull());
-        }, style: Column(GenUI.GapTiny));
+                    style: Box().W(45).MarginLeft(Dimension.Auto()), size: ComponentSize.Small);
+            }, style: Row().Gap(1).WFull());
+        }, style: Column().Gap(1));
     }
 
     private void OpenGrid(List<T> items, Pawn pawn, IEditorContext ctx)
@@ -123,8 +123,8 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
             {
                 foreach (var rot in (Rot4[])[Rot4.South, Rot4.East, Rot4.North])
                     b2.PawnPortrait(pawn, rot, PortraitOffset, PortraitZoom, false, PortraitShowsClothes,
-                        Box().Height(128f), id: "portrait" + rot.AsInt);
-            }, style: Row().JustifyAround().WidthFull().MarginTop(GenUI.GapSmall)),
+                        Box().H(32), id: "portrait" + rot.AsInt);
+            }, style: Row().JustifyAround().WFull().Mt(2)),
             onRowHover: (r, d) => TooltipHandler.TipRegion(r, d.LabelCap),
             onPreview: d => Set(d, pawn),
             onRevert: () => Set(original, pawn)));

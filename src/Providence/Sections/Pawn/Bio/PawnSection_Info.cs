@@ -32,7 +32,7 @@ public class PawnSection_Info() : SectionWorker<Pawn>("Info", SectionCategory.Ge
                 if (t is { timetable: not null, IsPrisonerOfColony: false })
                     Widget(row, InspectPaneFiller.DrawTimetableSetting, t);
                 if (t.needs?.energy != null) Widget(row, InspectPaneFiller.DrawMechEnergy, t);
-            }, style: Row(new TaffyAxes(GenUI.GapSmall, GenUI.GapTiny)).FlexWrap());
+            }, style: Row().GapX(2).GapY(1).FlexWrap());
             b2.Text(InspectString(t));
 
             b2.Div(b3 =>
@@ -46,8 +46,8 @@ public class PawnSection_Info() : SectionWorker<Pawn>("Info", SectionCategory.Ge
                 if (options.Count > 0)
                     b3.Button("Teleport to...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                         onClick: _ => Find.WindowStack.Add(new FloatMenu(options)));
-            }, style: Row(GenUI.GapTiny));
-        }, style: Column(GenUI.GapTiny));
+            }, style: Row().Gap(1));
+        }, style: Column().Gap(1));
     }
 
     /// <summary>

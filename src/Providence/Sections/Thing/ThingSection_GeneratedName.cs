@@ -26,7 +26,7 @@ public class ThingSection_GeneratedName() : ThingSection("Persona weapon name")
         if (names != null)
             b.LabeledWidget("Name", row =>
             {
-                row.Input(names.name ?? "", v => names.name = v, style: Box().Width(180f));
+                row.Input(names.name ?? "", v => names.name = v, style: Box().W(45));
                 row.Button(icon: ProvidenceTex.Randomize, variant: ComponentVariant.Soft,
                     size: ComponentSize.Small, onHover: r => TooltipHandler.TipRegion(r, "Random name"),
                     onClick: _ => names.Initialize(names.Props), id: "random");

@@ -17,7 +17,7 @@ public class PawnSection_Preview() : SectionWorker<Pawn>("Preview", SectionCateg
             GUI.BeginClip(r2);
             Widgets.ThingIcon(new Rect(Vector2.zero, r2.size), t);
             GUI.EndClip();
-        }, style: Box().Width(96f).Height(96f));
-        // b.PawnPortrait(t, zoom: 1.3f, style: Box().Width(120f));
+        }, style: Box().W(24).H(24));
+        // b.PawnPortrait(t, zoom: 1.3f, style: Box().W(30));
     }
 }

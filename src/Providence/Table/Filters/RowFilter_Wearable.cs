@@ -30,7 +30,7 @@ public sealed class RowFilter_Wearable(Pawn pawn) : RowFilter<ThingDef>
         b.LabeledWidget("Won't replace", b2 => b2.Checkbox(_enabled, Set, size: ComponentSize.Small),
             r => TooltipHandler.TipRegion(r, "Only apparel that can be worn together with everything already worn."),
             size: ComponentSize.Small, labelWidth: Dimension.Auto(), onClick: () => Set(!_enabled),
-            style: Box().WidthFull());
+            style: Box().WFull());
     }
 
     private void Set(bool value)

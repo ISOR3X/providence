@@ -43,17 +43,17 @@ public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
         b.Div(b2 =>
             {
                 if (tracker.AllExpertise.Count == 0)
-                    b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor).Height(StandardComponentSize.ButtonHeight_Default));
+                    b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor).H(Sizes.Control));
 
                 foreach (var record in tracker.AllExpertise.ToList()) DrawExpertise(b2, tracker, record);
-            }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapSmall).GridCols(TrackSizingFunction.AutoFill(240f)));
+            }, style: Grid().Gap(1).GapX(2).GridCols(TrackSizingFunction.AutoFill(240f)));
         b.Div(b2 =>
         {
             b2.Button("Add expertise...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenTable(tracker, ctx));
             b2.Button("Presets", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => Find.WindowStack.Add(new FloatMenu(Presets(pawn, tracker))));
-        }, style: Row(GenUI.GapTiny).SelfStart());
+        }, style: Row().Gap(1).SelfStart());
     }
 
     private static void DrawExpertise(UIBranch b, ExpertiseTracker tracker, ExpertiseRecord record)
@@ -65,7 +65,7 @@ public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
                         SkillUI.SkillBarFillTex, InspectPaneFiller.HealthTex, false),
                     variant: ComponentVariant.Ghost,
                     style: Box().Flex1().Height(RowHeight));
-                b2.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small, style: Box().Width(20f).Padding(0f),
+                b2.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small, style: Box().W(5).P(0),
                     onClick: _ => SetActive(tracker, record.def, false));
             }, labelWidth: 120f,
             onHover: r => TooltipHandler.TipRegion(r, record.FullDescription()));

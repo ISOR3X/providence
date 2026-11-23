@@ -13,7 +13,7 @@ namespace Providence.Bench;
 /// <summary>
 ///     What building styles costs in time, allocation and GC pauses: the real class-based <see cref="Style" /> against
 ///     a struct stand-in with the same fields, running the same five-step chain (the shape of
-///     <c>Box().Flex().WidthFull().Height(24f).Shrink(0f)</c>) 200 times per round, which is about what the editor's
+///     <c>Box().Flex().WFull().H(6).Shrink(0f)</c>) 200 times per round, which is about what the editor's
 ///     general tab builds per frame. Results are per round (= per frame).
 /// </summary>
 internal static class BenchStyleMicro
@@ -64,7 +64,7 @@ internal static class BenchStyleMicro
     private static void ClassRound()
     {
         for (var j = 0; j < PerFrame; j++)
-            KeepClass[j % Keep] = Styles.Box().Flex().WidthFull().Height(24f).Shrink(0f);
+            KeepClass[j % Keep] = Styles.Box().Flex().WFull().H(6).Shrink(0f);
         _sink += (long)(KeepClass[0].height?.value ?? 0f);
     }
 
@@ -72,7 +72,7 @@ internal static class BenchStyleMicro
     {
         for (var j = 0; j < PerFrame; j++)
             KeepStruct[j % Keep] = StyleVBuilder.Shrink(
-                StyleVBuilder.Height(StyleVBuilder.WidthFull(StyleVBuilder.Flex(default)), 24f), 0f);
+                StyleVBuilder.Height(StyleVBuilder.WFull(StyleVBuilder.Flex(default)), 24f), 0f);
         _sink += KeepStruct[0].version;
     }
 
@@ -100,7 +100,7 @@ internal static class BenchStyleMicro
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static StyleV WidthFull(StyleV s)
+        public static StyleV WFull(StyleV s)
         {
             s.version++;
             s.desc.set_mask |= STYLE_SET_WIDTH;

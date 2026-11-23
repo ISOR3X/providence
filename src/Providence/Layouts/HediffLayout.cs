@@ -13,8 +13,8 @@ namespace Providence;
 /// </summary>
 public class HediffLayout : ObjectLayout<Hediff>
 {
-    private static readonly Style GridStyle = Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
-        .GridCols(TrackSizingFunction.AutoFit(300f)).Padding(GenUI.GapSmall);
+    private static readonly Style GridStyle = Grid().Gap(1).GapX(5)
+        .GridCols(TrackSizingFunction.AutoFit(300f)).P(2);
 
     /// <summary>Where sections of mods can go on a hediff.</summary>
     public static class Slots

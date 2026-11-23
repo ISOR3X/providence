@@ -28,7 +28,7 @@ public sealed class RowFilter_Toggle<TRow>(string label, Func<TRow, bool> passes
         b.LabeledWidget(label, b2 => b2.Checkbox(_enabled, Set, size: ComponentSize.Small),
             tooltip == null ? null : r => TooltipHandler.TipRegion(r, tooltip),
             size: ComponentSize.Small, labelWidth: Dimension.Auto(), onClick: () => Set(!_enabled),
-            style: Box().WidthFull());
+            style: Box().WFull());
     }
 
     private void Set(bool value)

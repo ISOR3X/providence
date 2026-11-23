@@ -100,7 +100,7 @@ public abstract class ObjectLayout<T> : ObjectLayout where T : class
 public sealed class LayoutScope(object target, IEditorContext context, SectionCategory category,
     IReadOnlyList<SectionWorker> sections)
 {
-    private static readonly Style BaseStyle = Column(GenUI.GapTiny);
+    private static readonly Style BaseStyle = Column().Gap(1);
 
     public object Target { get; } = target;
     public IEditorContext Context { get; } = context;

@@ -35,11 +35,11 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
                 DrawTraits(b3, t);
                 // b3.Text("Incapable of");
                 DrawIncapableOf(b3, t);
-            }, style: Grid().GapX(GenUI.GapTiny).GridCols(TrackSizingFunction.Fr(3), TrackSizingFunction.Fr(2)).GridFlow(TaffyGridAutoFlow.Column));
+            }, style: Grid().GapX(1).GridCols(TrackSizingFunction.Fr(3), TrackSizingFunction.Fr(2)).GridFlow(TaffyGridAutoFlow.Column));
 
             b2.Button("Add trait...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenTable(t, ctx), style: Box().SelfStart());
-        }, style: Column(GenUI.GapTiny).HeightFull());
+        }, style: Column().Gap(1).HFull());
     }
 
     private static void DrawTraits(UIBranch b, Pawn pawn)
@@ -59,7 +59,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
                     chips.Chip(trait.LabelCap, onClose: _ => pawn.story.traits.RemoveTrait(trait),
                         onHover: r => TooltipHandler.TipRegion(r, trait.TipString(pawn)),
                         style: Box().TextColor(TraitColor(trait)));
-            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
+            }, style: Row().Gap(1).P(1).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
             draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with {a=0.4f}); });
     }
 
@@ -89,7 +89,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
                                 CharacterCardUtility.GetWorkTypesDisabledByWorkTag(tag));
                         },
                         style: Box().TextColor(CharacterCardUtility.GetDisabledWorkTagLabelColor(pawn, tag)));
-            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
+            }, style: Row().Gap(1).P(1).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
             draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with {a=0.4f}); });
     }
 

@@ -24,8 +24,8 @@ public class ThingLayout : ObjectLayout<Thing>
                 b3.Sec<ThingSection_GeneratedName>();
                 b3.Sec<ThingSection_HitPoints>();
                 b3.Sec<ThingSection_Quality>();
-            }, style: Column(GenUI.GapTiny).JustifyStart());
-        }, style: Row(GenUI.GapLabel).ItemsStart());
+            }, style: Column().Gap(1).JustifyStart());
+        }, style: Row().Gap(5).ItemsStart());
         b.Group("Basic", b2 =>
         {
             b2.Sec<ThingSection_StackCount>();
@@ -44,7 +44,7 @@ public class ThingLayout : ObjectLayout<Thing>
     /// <summary>As many columns of at least <paramref name="min" /> as fit.</summary>
     private static Style AutoFit(float min)
     {
-        return Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(min));
+        return Grid().Gap(1).GapX(5).GridCols(TrackSizingFunction.AutoFit(min));
     }
 
     protected override LayoutNode? Arrange(SectionCategory category, Thing t)

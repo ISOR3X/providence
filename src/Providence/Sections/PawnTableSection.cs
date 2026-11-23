@@ -59,9 +59,9 @@ public abstract class PawnTableSection<T>(string label, SectionCategory cat) : S
             {
                 row.Text($"{_pawns.Count} pawns".Colorize(ColoredText.SubtleGrayColor));
                 row.Input(_query, v => _query = v, placeholder: "Search",
-                    style: Box().Width(180f).MarginLeft(Dimension.Auto()));
-            }, style: Row(GenUI.GapTiny).ItemsCenter().WidthFull());
-        }, style: Column(GenUI.GapTiny));
+                    style: Box().W(45).MarginLeft(Dimension.Auto()));
+            }, style: Row().Gap(1).ItemsCenter().WFull());
+        }, style: Column().Gap(1));
     }
 
     private IReadOnlyList<TableColumn<Pawn>> GetColumns(IEditorContext ctx)

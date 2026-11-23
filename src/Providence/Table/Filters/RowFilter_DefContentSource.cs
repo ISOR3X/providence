@@ -34,7 +34,7 @@ public class RowFilter_ContentSource<T>(Func<T, ModContentPack?> contentPack) : 
     {
         b.Div(b2 =>
         {
-            b2.Text("Content source", Box().Font(GameFont.Tiny));
+            b2.Text("Content source", Box().TextXs());
             b2.Button(_selected?.Name ?? "Any", block: true, onClick: _ =>
             {
                 var options = _packs

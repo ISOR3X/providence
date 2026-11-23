@@ -62,8 +62,8 @@ public abstract class PawnSection_Things(string label, string addLabel)
                     onClick: _ => RepairAll(things), disabled: !damaged, id: "repair",
                     onHover: r => TooltipHandler.TipRegion(r, "Sets the hit points of every item to its maximum."));
                 DrawActions(b3, t, things, ctx);
-            }, style: Row(GenUI.GapTiny));
-        }, style: Column(GenUI.GapSmall));
+            }, style: Row().Gap(1));
+        }, style: Column().Gap(2));
     }
 
     /// <summary>

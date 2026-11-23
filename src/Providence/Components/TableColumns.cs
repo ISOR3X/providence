@@ -34,7 +34,7 @@ public static class TableColumns
             cell.Div(b2 => b2.PawnPortrait(p,
                     cameraOffset: p.RaceProps.Humanlike ? new Vector3(0f, 0f, 0.35f) : default,
                     zoom: p.RaceProps.Humanlike ? 2f : 1f, renderHeadgear: false,
-                    style: Box().Size(24f, 24f)));
+                    style: Box().Size(6)));
         })
         {
             Width = width ?? TableColumnWidth.Fixed(36f),

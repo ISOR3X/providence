@@ -27,7 +27,7 @@ public class PawnSection_Lifestage() : SectionWorker<Pawn>("Life stage", Section
             b2 =>
             {
                 b2.Button(stage.ToString().ReadableCamelCase(), stage.Icon().Texture, disabled: true,
-                    style: Box().Width(StandardComponentSize.ButtonWidth_Default));
-            }, labelWidth: StandardComponentSize.LabelSpacing_Large);
+                    style: Box().W(Sizes.ButtonWidth));
+            }, labelWidth: Sizes.LabelWidthLg);
     }
 }

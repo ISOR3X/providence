@@ -13,15 +13,11 @@ public static class ComponentChip
 {
     // Cache base styles to that they are not created newly on every button call.
     // Note that these return mutable values and should therefore not be modified.
-    private static readonly StyleCache<ComponentSize> ChipStyles = new(k =>
-    {
-        var m = ChipMetrics.For(k);
-        return Row(GenUI.GapTiny).ItemsCenter().Height(m.Height).PadX(GenUI.GapTiny).Font(m.Font);
-    });
+    private static readonly StyleCache<ComponentSize> ChipStyles = new(ChipSize);
 
     private static readonly Style NoStyle = Box();
-    private static readonly Style ChipRowStyle = Row(GenUI.GapTiny).ItemsCenter();
-    private static readonly Style CloseButtonStyle = Box().PadX(GenUI.GapTiny);
+    private static readonly Style ChipRowStyle = Row().Gap(1).ItemsCenter();
+    private static readonly Style CloseButtonStyle = Box().Px(1);
     private static readonly StyleCache<Color> ChipTextStyles = new(color => Box().TextColor(color));
 
     public static void Chip(this UIBranch b, string? label = null, Texture? icon = null,
@@ -60,22 +56,18 @@ public static class ComponentChip
     }
 
     /// <summary>
-    ///     Fixed sizing for one <see cref="ComponentSize" /> of chip.
+    ///     Fixed sizing for one <see cref="ComponentSize" /> of chip: its height and font.
     ///     This ensures consistent styling.
     /// </summary>
-    private readonly record struct ChipMetrics(
-        float Height,
-        GameFont Font)
+    private static Style ChipSize(ComponentSize size)
     {
-        public static ChipMetrics For(ComponentSize size)
+        var s = Row().Gap(1).ItemsCenter().Px(1);
+        return size switch
         {
-            return size switch
-            {
-                ComponentSize.Small => new ChipMetrics(20f, GameFont.Tiny),
-                ComponentSize.Default => new ChipMetrics(24f, GameFont.Small),
-                ComponentSize.Large => new ChipMetrics(30f, GameFont.Small),
-                _ => throw new ArgumentOutOfRangeException(nameof(size), size, null)
-            };
-        }
+            ComponentSize.Small => s.H(5).TextXs(),
+            ComponentSize.Default => s.H(6).TextSm(),
+            ComponentSize.Large => s.H(8).TextSm(),
+            _ => throw new ArgumentOutOfRangeException(nameof(size), size, null)
+        };
     }
 }

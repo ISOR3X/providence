@@ -40,7 +40,7 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
         b.Div(b2 =>
         {
             foreach (var def in SkillUI.skillDefsInListOrderCached) DrawSkill(b2, t, def);
-        }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapSmall).GridCols(TrackSizingFunction.AutoFill(240f)));
+        }, style: Grid().Gap(1).GapX(2).GridCols(TrackSizingFunction.AutoFill(240f)));
         b.Button("Presets", variant: ComponentVariant.Soft, size: ComponentSize.Small,
             onClick: _ => Find.WindowStack.Add(new FloatMenu(Presets(t))), style: Box().SelfStart());
     }
@@ -56,7 +56,7 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
 
                 if (skill.TotallyDisabled)
                 {
-                    b2.Text("-", Box().TextColor(SkillUI.DisabledSkillColor).Height(RowHeight).Anchor(TextAnchor.MiddleLeft));
+                    b2.Text("-", Box().TextColor(SkillUI.DisabledSkillColor).Height(RowHeight).TextMiddle().TextStart());
                     return;
                 }
 

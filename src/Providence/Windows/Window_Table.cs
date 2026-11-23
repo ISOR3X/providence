@@ -39,7 +39,7 @@ public class Window_Table<T>(
     {
         // Filtering and search already happened in the view, so the table only sorts.
         area.Table(view, columns, drawRow: DrawRow, onRowClick: Select, onRowHover: OnRowHover,
-            style: Box().Flex1().MinHeight(0f));
+            style: Box().Flex1().MinH(0));
     }
 
     private void DrawRow(Rect r, T row)

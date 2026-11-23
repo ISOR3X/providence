@@ -25,6 +25,6 @@ public class MapSection_Weather() : SectionWorker<Map>("Weather", SectionCategor
             onClick: _ => Find.WindowStack.Add(new FloatMenu(DefDatabase<WeatherDef>.AllDefs
                 .OrderBy(def => def.label).Select(def => new FloatMenuOption(CrumbInfo.Label(def),
                     () => manager.TransitionTo(def))).ToList())),
-            style: Box().Width(180f)));
+            style: Box().W(45)));
     }
 }

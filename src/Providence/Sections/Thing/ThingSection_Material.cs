@@ -22,7 +22,7 @@ public class ThingSection_Material() : ThingSection("Material")
         var stuff = t.Stuff;
         b.LabeledWidget("Material", b2 => b2.Button(stuff != null ? CrumbInfo.Label(stuff) : "None",
             stuff != null ? Widgets.GetIconFor(stuff) : null, stuff?.uiIconColor,
-            onClick: _ => OpenStuffChangeMenuFor(t), style: Box().Width(180f)));
+            onClick: _ => OpenStuffChangeMenuFor(t), style: Box().W(45)));
     }
 
     public static void OpenStuffChangeMenuFor(Thing thing)

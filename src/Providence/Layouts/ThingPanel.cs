@@ -31,9 +31,9 @@ public static class ThingPanel
                 scope.Section<ThingSection_StackCount>(b3);
                 scope.Section<ThingSection_Style>(b3);
                 scope.Section<ThingSection_Tainted>(b3);
-            }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
+            }, style: Grid().Gap(1).GapX(5)
                 .GridCols(TrackSizingFunction.AutoFit(240f))
                 .AlignContent(TaffyAlignContent.Start).Flex1());
-        }, style: Row(GenUI.GapLabel));
+        }, style: Row().Gap(5));
     }
 }

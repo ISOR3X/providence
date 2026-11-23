@@ -48,7 +48,7 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
                 {
                     row.Input(_searchText, value => _searchText = value, size: ComponentSize.Small,
                         placeholder: "Search", style: Box().Grow(), id: _title + "_search");
-                }, style: Box().Gap(GenUI.GapTiny));
+                }, style: Box().Gap(1));
 
             // null stands for the "None" entry pinned at the top
             var filtered = new List<K?> { null };
@@ -77,8 +77,8 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
                         _noneDisabled = true;
                         MarkDirty();
                     });
-            }, style: Box().Gap(GenUI.GapTiny));
-        }, style: Box().GapX(0f).GapY(GenUI.GapTiny), id: _title);
+            }, style: Box().Gap(1));
+        }, style: Box().GapX(0).GapY(1), id: _title);
     }
 
     private void DrawOption(UIBranch b, K? category)
@@ -106,7 +106,7 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
             b2 => b2.Checkbox(selected, Set, size: ComponentSize.Small), size: ComponentSize.Small,
             labelWidth: Dimension.Auto(), onClick: () => Set(!selected),
             // A list row is a flex row, so without this the labeled widget only grows to its content.
-            style: Box().WidthFull());
+            style: Box().WFull());
     }
 
     private void DrawOption(Rect rect, K? category)

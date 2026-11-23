@@ -25,7 +25,7 @@ public class PawnSection_Ideology() : SectionWorker<Pawn>("Ideoligion", SectionC
             ideo?.Color ?? Color.white, onHover: r =>
             {
                 if (ideo != null) TooltipHandler.TipRegion(r, Tooltip(t, ideo));
-            }, onClick: _ => OpenMenu(t), style: Box().Width(180f)), labelWidth: 140f);
+            }, onClick: _ => OpenMenu(t), style: Box().W(45)), labelWidth: 140f);
     }
 
     private static void OpenMenu(Pawn pawn)

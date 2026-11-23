@@ -27,7 +27,7 @@ public class PawnSection_EmpireTitle() : SectionWorker<Pawn>("Imperial title", S
             var tip = CharacterCardUtility.GetTitleTipString(t, empire, t.royalty.GetCurrentTitleInFaction(empire),
                 t.royalty.GetFavor(empire));
             if (tip != null) TooltipHandler.TipRegion(r, tip);
-        }, onClick: _ => OpenMenu(t, empire), style: Box().Width(180f)), labelWidth: 140f);
+        }, onClick: _ => OpenMenu(t, empire), style: Box().W(45)), labelWidth: 140f);
     }
 
     private static void OpenMenu(Pawn pawn, Faction empire)

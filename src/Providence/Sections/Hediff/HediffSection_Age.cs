@@ -16,6 +16,6 @@ public class HediffSection_Age() : HediffSection("Age")
     public override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
         b.LabeledWidget("Age (days)", w => w.InputNumber(h.ageTicks / GenDate.TicksPerDay,
-            v => h.ageTicks = v * GenDate.TicksPerDay, style: Box().Width(StandardComponentSize.ButtonWidth_Default)));
+            v => h.ageTicks = v * GenDate.TicksPerDay, style: Box().W(Sizes.ButtonWidth)));
     }
 }

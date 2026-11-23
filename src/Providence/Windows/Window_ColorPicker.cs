@@ -85,10 +85,10 @@ public class Window_ColorPicker(
 
         b.Div(body =>
         {
-            body.Div(DrawControls, style: Column(GenUI.GapSmall).Width(SquareSize + HueWidth + GenUI.GapSmall)
+            body.Div(DrawControls, style: Column().Gap(2).Width(SquareSize + HueWidth + GenUI.GapSmall)
                 .FlexNone());
-            body.Div(DrawPalette, style: Column(GenUI.GapSmall).Flex1().MinWidth(0f));
-        }, style: Row(GenUI.Gap).Flex1().MinHeight(0f));
+            body.Div(DrawPalette, style: Column().Gap(2).Flex1().MinW(0));
+        }, style: Row().Gap(4).Flex1().MinH(0));
 
         b.Div(footer =>
         {
@@ -98,17 +98,17 @@ public class Window_ColorPicker(
                 _applied = true;
                 onApply(Selected);
                 Close();
-            }, style: Box().Width(200f));
-        }, style: Row().JustifyBetween().WidthFull().FlexNone());
+            }, style: Box().W(50));
+        }, style: Row().JustifyBetween().WFull().FlexNone());
     }
 
     private void DrawControls(UIBranch b)
     {
         b.Div(box =>
         {
-            box.Div(draw: DrawSquare, style: Box().Flex1().HeightFull());
-            box.Div(draw: DrawHue, style: Box().Width(HueWidth).HeightFull());
-        }, style: Row(GenUI.GapSmall).Size(SquareSize + HueWidth + GenUI.GapSmall, SquareSize).FlexNone());
+            box.Div(draw: DrawSquare, style: Box().Flex1().HFull());
+            box.Div(draw: DrawHue, style: Box().Width(HueWidth).HFull());
+        }, style: Row().Gap(2).Size(SquareSize + HueWidth + GenUI.GapSmall, SquareSize).FlexNone());
 
         var (h, s, l) = ToHsl(_h, _s, _v);
         b.LabeledWidget("Hue", b2 => b2.InputNumber(Mathf.RoundToInt(h * 360f),
@@ -137,14 +137,14 @@ public class Window_ColorPicker(
                 TooltipHandler.TipRegion(r, "Random color");
                 if (Widgets.ButtonInvisible(r)) SetFrom(GenColor.RandomColorOpaque());
             }, id: "random", style: Box().Size(SwatchSize, SwatchSize));
-        }, style: Row(new TaffyAxes(GenUI.GapTiny, GenUI.GapTiny)).FlexWrap().OverflowYAuto().Flex1().MinHeight(0f)
+        }, style: Row().Gap(1).FlexWrap().OverflowYAuto().Flex1().MinH(0)
             .AlignContent(TaffyAlignContent.FlexStart));
 
         b.Div(strip =>
         {
-            strip.Div(draw: r => DrawPreview(r, current, "Current"), style: Box().Flex1().HeightFull());
-            strip.Div(draw: r => DrawPreview(r, Selected, "New"), style: Box().Flex1().HeightFull());
-        }, style: Row(GenUI.GapTiny).Height(32f).WidthFull().FlexNone());
+            strip.Div(draw: r => DrawPreview(r, current, "Current"), style: Box().Flex1().HFull());
+            strip.Div(draw: r => DrawPreview(r, Selected, "New"), style: Box().Flex1().HFull());
+        }, style: Row().Gap(1).H(8).WFull().FlexNone());
     }
 
     private void DrawSwatch(Rect r, Color color)

@@ -23,7 +23,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
         {
             DoBackstoryItem(b2, t, BackstorySlot.Childhood);
             DoBackstoryItem(b2, t, BackstorySlot.Adulthood);
-        }, style: Column(GenUI.GapTiny));
+        }, style: Column().Gap(1));
     }
 
     private static void DoBackstoryItem(UIBranch b, Pawn pawn, BackstorySlot slot)
@@ -36,7 +36,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
             onHover = r => TooltipHandler.TipRegion(r, DescribeBackstory(backstory, pawn));
 
         b.LabeledWidget(slot + " story", b2 => b2.Button(buttonLabel, onHover: onHover, disabled: backstory == null,
-            onClick: _ => OpenTable(pawn, slot), style: Box().Width(180f)), labelWidth: 140f);
+            onClick: _ => OpenTable(pawn, slot), style: Box().W(45)), labelWidth: 140f);
     }
 
     /// <summary>

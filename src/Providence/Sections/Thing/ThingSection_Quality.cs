@@ -22,7 +22,7 @@ public class ThingSection_Quality() : ThingSection("Quality")
         var comp = t.TryGetComp<CompQuality>();
         b.LabeledWidget("Quality", b2 => b2.Button(comp.Quality.GetLabel().CapitalizeFirst(),
             onClick: _ => OpenQualityChangeMenuFor(t),
-            style: Box().Width(180f)));
+            style: Box().W(45)));
     }
 
     public static void OpenQualityChangeMenuFor(Thing thing)

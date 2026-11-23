@@ -34,11 +34,11 @@ public class ThingSection_PersonaTraits() : ThingSection("Persona weapon traits"
                 foreach (var trait in link.TraitsListForReading.ToList())
                     chips.Chip(trait.LabelCap, onClose: _ => link.TraitsListForReading.Remove(trait),
                         onHover: r => TooltipHandler.TipRegion(r, trait.description));
-            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
+            }, style: Row().Gap(1).P(1).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
                 draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with { a = 0.4f }); });
             b2.Button("Add trait...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenMenu(link, t), style: Box().SelfStart());
-        }, style: Column(GenUI.GapTiny));
+        }, style: Column().Gap(1));
     }
 
     private static void OpenMenu(CompBladelinkWeapon link, Thing thing)

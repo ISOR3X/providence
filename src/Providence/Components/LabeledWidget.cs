@@ -10,13 +10,13 @@ namespace Providence.Components;
 
 public static class ComponentLabeledWidget
 {
-    private static readonly Style WidgetStyle = Row(GenUI.GapTiny).ItemsCenter();
+    private static readonly Style WidgetStyle = Row().Gap(1).ItemsCenter();
 
     // The label styles come in a handful of combinations, so each is built once.
     private static readonly StyleCache<(TaffyDimension width, GameFont font, bool disabled)> LabelStyles = new(k =>
     {
         var s = k.width.Unit == TaffyUnit.Auto
-            ? Box().Flex1().MinWidth(0f).NoWrap().Font(k.font)
+            ? Box().Flex1().MinW(0).TextNowrap().Font(k.font)
             : Box().Width(k.width).Font(k.font);
         return k.disabled ? s.TextColor(ColoredText.SubtleGrayColor) : s;
     });
@@ -64,12 +64,12 @@ public static class ComponentLabeledWidget
         {
             b2.Div(b3 =>
                 {
-                    b3.Slider(value, onChange, min, max, step, style: Box().Flex1().Height(UIUtility.ButtonHeight),
+                    b3.Slider(value, onChange, min, max, step, style: Box().Flex1().H(Sizes.Control),
                         disabled: disabled);
                     b3.Text(formatValue?.Invoke(value) ?? value.ToString(),
-                        style: Box().Anchor(TextAnchor.MiddleRight).Width(40f).TextColor(ColoredText.SubtleGrayColor));
+                        style: Box().TextMiddle().TextEnd().W(10).TextColor(ColoredText.SubtleGrayColor));
                 },
-                style: Row(GenUI.GapTiny).Width(StandardComponentSize.ButtonWidth_Default).JustifyBetween()
+                style: Row().Gap(1).W(Sizes.ButtonWidth).JustifyBetween()
                     .ItemsCenter());
         }, onHover: onHover, disabled: disabled);
     }
@@ -77,10 +77,10 @@ public static class ComponentLabeledWidget
     public static void LabeledCheckbox(this UIBranch b, string label, bool value, Action<bool> onChange,
         TaffyDimension? labelWidth = null, bool disabled = false, Action<Rect>? onHover = null)
     {
-        labelWidth ??= Dimension.Px(100f + StandardComponentSize.ButtonWidth_Default - 24f);
+        labelWidth ??= Dimension.Px(Sizes.LabelWidth + Sizes.ButtonWidth * StyleBuilder.Spacing - 24f);
 
         b.LabeledWidget(label, b2 => b2.Checkbox(value, Set, disabled: disabled), onClick: () => Set(!value),
-            labelWidth: labelWidth, disabled: disabled, onHover: onHover, style: Box().Height(StandardComponentSize.ButtonHeight_Default));
+            labelWidth: labelWidth, disabled: disabled, onHover: onHover, style: Box().H(Sizes.Control));
         return;
 
         void Set(bool newValue)

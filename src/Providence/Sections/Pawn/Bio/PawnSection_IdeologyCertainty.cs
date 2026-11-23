@@ -25,9 +25,9 @@ public class PawnSection_IdeologyCertainty() : SectionWorker<Pawn>("Certainty", 
         {
             b2.Div(b3 =>
             {
-                b3.Slider(percent, v => t.ideo.certaintyInt = v / 100f, 0, 100, 5, style: Box().Flex1().Height(UIUtility.ButtonHeight));
-                b3.Text(t.ideo.Certainty.ToStringPercent(), style: Box().Anchor(TextAnchor.MiddleRight).Width(40f));
-            }, style: Row(GenUI.GapTiny).Width(StandardComponentSize.ButtonWidth_Default).JustifyBetween().ItemsCenter());
+                b3.Slider(percent, v => t.ideo.certaintyInt = v / 100f, 0, 100, 5, style: Box().Flex1().H(Sizes.Control));
+                b3.Text(t.ideo.Certainty.ToStringPercent(), style: Box().TextMiddle().TextEnd().W(10));
+            }, style: Row().Gap(1).W(Sizes.ButtonWidth).JustifyBetween().ItemsCenter());
         }, labelWidth: 140f);
     }
 }

@@ -25,10 +25,10 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
     private const int RowsVisible = 10;
 
     // Keyed on the color: styles are never freed, so one per color seen, not one per row and frame.
-    private static readonly StyleCache<Color> LabelStyles = new(c => Box().NoWrap().MinWidth(0f).TextColor(c));
+    private static readonly StyleCache<Color> LabelStyles = new(c => Box().TextNowrap().MinW(0).TextColor(c));
 
     // The unit after a severity in the table.
-    private static readonly Style UnitStyle = Box().NoWrap().TextColor(ColoredText.SubtleGrayColor);
+    private static readonly Style UnitStyle = Box().TextNowrap().TextColor(ColoredText.SubtleGrayColor);
 
     private System.WeakReference<Hediff>? _selected;
 
@@ -75,8 +75,8 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
                         t.health.RemoveAllHediffs, true)), id: "clear");
                 b3.Button("Table options", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                     style: Box().MarginLeft(Dimension.Auto()), onClick: _ => OpenTableOptions(), id: "options");
-            }, style: Row(GenUI.GapTiny));
-        }, style: Column(GenUI.GapSmall));
+            }, style: Row().Gap(1));
+        }, style: Column().Gap(2));
     }
 
     /// <summary>
@@ -120,7 +120,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
 
                 var edit = HediffSection_Severity.EditOf(h);
                 // cell.InputNumber(edit.Value, edit.Set, edit.Min, edit.Max,
-                //     size: ComponentSize.Small, style: Box().Width(80f), id: "severity");
+                //     size: ComponentSize.Small, style: Box().W(20), id: "severity");
                 cell.Text(edit.Value + edit.Suffix.Trim(), UnitStyle);
             }) { Width = TableColumnWidth.Fill(1f), Align = TableCellAlign.Start },
             // TableColumn<Hediff>.Text("Tended", h => h.TryGetComp<HediffComp_TendDuration>() is { IsTended: true }
@@ -194,15 +194,14 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             detailsSlot: (b, _, selected) => b.Div(row =>
             {
                 if (selected == null)
-                    b.Text("No item selected", Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
+                    b.Text("No item selected", Box().TextColor(ColoredText.SubtleGrayColor).TextMiddle().TextCenter().WFull().HFull());
                 else
                 {
                     var h = Draft(selected);
                     HediffPanel.Draw(row, h, ctx);
                     if (h.Part != assigned) part = h.Part;
                 }
-            }, style: Column(GenUI.GapTiny).MinHeight(
-                (StandardComponentSize.ButtonHeight_Default + GenUI.GapTiny) - GenUI.GapTiny)),
+            }, style: Column().Gap(1).MinH(Sizes.Control)),
             onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.description),
             onApply: def =>
             {

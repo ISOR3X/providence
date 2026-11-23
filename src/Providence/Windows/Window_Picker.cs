@@ -68,7 +68,7 @@ public abstract class Window_Picker<T>(
     private const float MinFiltersWidth = 120f;
     private const float MaxFiltersWidth = 360f;
     private const float SearchWidth = 200f;
-    private static readonly Style NoPadding = Box().Padding(0f);
+    private static readonly Style NoPadding = Box().P(0);
 
     protected override Style? ContentStyle => NoPadding;
 
@@ -109,7 +109,7 @@ public abstract class Window_Picker<T>(
 
     // Keyed on whole pixels: every width dragged through registers a style, and styles are never freed.
     private static readonly StyleCache<int> FilterStyles = new(width =>
-        Column(GenUI.GapTiny).Width(width).FlexNone().OverflowYAuto().Padding(GenUI.GapTiny));
+        Column().Gap(1).Width(width).FlexNone().OverflowYAuto().P(1));
 
     /// <summary>Draws the rows that pass the filters and the search into <paramref name="area" />.</summary>
     protected abstract void DrawContent(UIBranch area, IReadOnlyList<T> view);
@@ -156,16 +156,16 @@ public abstract class Window_Picker<T>(
         {
             if (currentText != null)
                 b2.Text($"{"Current:".Colorize(ColoredText.SubtleGrayColor)} {currentText}",
-                    Box().NoWrap());
+                    Box().TextNowrap());
 
             b2.Text($"{"Selected:".Colorize(ColoredText.SubtleGrayColor)} {selectedText ?? "None"}",
-                Box().NoWrap());
+                Box().TextNowrap());
         }, draw: r =>
         {
             var tip = selectedText ?? "";
             if (currentText != null) tip = $"Current: {currentText}\nSelected: {selectedText ?? "None"}";
             if (tip.Length > 0) TooltipHandler.TipRegion(r, tip);
-        }, style: Column().Flex1().MinWidth(0f));
+        }, style: Column().Flex1().MinW(0));
     }
 
     public override void DoWindowContents(UIBranch b)
@@ -182,7 +182,7 @@ public abstract class Window_Picker<T>(
                 {
                     DrawContent(b4, _view);
                     DrawToolbarRow(b4);
-                }, style: Column(GenUI.GapTiny).WidthFull().Flex1().MinHeight(0).Padding(GenUI.GapTiny));
+                }, style: Column().Gap(1).WFull().Flex1().MinH(0).P(1));
 
                 b3.Div(draw: r => { ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider); },
                     style: Box().Height(1f));
@@ -199,7 +199,7 @@ public abstract class Window_Picker<T>(
                         DrawLabels(b5);
 
                         b5.Button("Cancel", size: ComponentSize.Default, onClick: _ => Close(),
-                            style: Box().PadX(GenUI.Gap));
+                            style: Box().Px(4));
                         b5.Button("Apply", size: ComponentSize.Default, disabled: !_hasSelection, onClick: _ =>
                         {
                             if (!_hasSelection) return;
@@ -207,10 +207,10 @@ public abstract class Window_Picker<T>(
                             onApply?.Invoke(_selected!);
                             if (closeOnApply) Close();
                         }, style: Box());
-                    }, style: Row(GenUI.GapTiny).ItemsCenter().WidthFull());
-                }, style: Column(GenUI.GapTiny).WidthFull().Padding(GenUI.GapTiny));
-            }, style: Column().HeightFull().Flex1());
-        }, style: Row().HeightFull());
+                    }, style: Row().Gap(1).ItemsCenter().WFull());
+                }, style: Column().Gap(1).WFull().P(1));
+            }, style: Column().HFull().Flex1());
+        }, style: Row().HFull());
     }
 
     private void DrawToolbarRow(UIBranch root)
@@ -226,7 +226,7 @@ public abstract class Window_Picker<T>(
                         MarkViewDirty();
                     }, placeholder: "Search", autoFocus: true,
                     style: Box().Width(SearchWidth).FlexNone().MarginLeft(Dimension.Auto()));
-        }, style: Row(GenUI.Gap).ItemsCenter().WidthFull().FlexNone());
+        }, style: Row().Gap(4).ItemsCenter().WFull().FlexNone());
     }
 
     private void RebuildView()

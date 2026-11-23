@@ -77,7 +77,7 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
             {
                 if (Widgets.ButtonInvisible(r)) Select(e);
             },
-            style: Box().Flex1().MinHeight(0f));
+            style: Box().Flex1().MinH(0));
     }
 
     private void DrawRow(UIBranch row, PresetEntry entry)
@@ -93,24 +93,24 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
 
             b.Div(b2 =>
             {
-                b.Text(entry.Name, Box().NoWrap().Flex1());
+                b.Text(entry.Name, Box().TextNowrap().Flex1());
                 b2.Text(Describe(entry.Summary).Colorize(ColoredText.SubtleGrayColor),
-                    Box().NoWrap().Font(GameFont.Tiny));
-            }, style: Column().Flex1().MinWidth(0f).JustifyCenter());
+                    Box().TextNowrap().TextXs());
+            }, style: Column().Flex1().MinW(0).JustifyCenter());
             
             b.Div(b2 =>
             {
                 b2.Text(Path.GetFileNameWithoutExtension(entry.Path).Colorize(ColoredText.SubtleGrayColor),
-                    Box().NoWrap().FlexNone().Font(GameFont.Tiny));
+                    Box().TextNowrap().FlexNone().TextXs());
                 b2.Text(entry.Saved.ToString("yyyy-MM-dd HH:mm").Colorize(ColoredText.SubtleGrayColor),
-                    Box().NoWrap().FlexNone().Font(GameFont.Tiny));
-            }, style: Column().Flex1().MinWidth(0f).JustifyCenter().ItemsEnd());
+                    Box().TextNowrap().FlexNone().TextXs());
+            }, style: Column().Flex1().MinW(0).JustifyCenter().ItemsEnd());
 
             
 
             b.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                onClick: _ => ConfirmDelete(entry), style: Box().HeightFull());
-        }, style: Row(GenUI.Gap).ItemsCenter().HeightFull().WidthFull().Padding(GenUI.GapTiny));
+                onClick: _ => ConfirmDelete(entry), style: Box().HFull());
+        }, style: Row().Gap(4).ItemsCenter().HFull().WFull().P(1));
     }
 
     private static string Describe(PawnSummary summary)

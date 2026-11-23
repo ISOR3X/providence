@@ -27,12 +27,12 @@ public class PawnSection_ShapeHead() : SectionWorker<Pawn>("Head", SectionCatego
                     Widgets.DrawTextureFitted(r,
                         def.GetGraphic(t, t.story.SkinColor).MatSouth.mainTexture, 1.6f);
                 }
-            }, style: Box().WidthFull().HeightFull()),
+            }, style: Box().WFull().HFull()),
             64f, null,
             d => d.defName,
             heads.IndexOf(currentHead),
             i => PawnAppearance.TrySetHeadType(heads[i], t),
             onHover: (r, def) => TooltipHandler.TipRegion(r, def.ReadableDefName()),
-            block: true, style: Box().Height(96f));
+            block: true, style: Box().H(24));
     }
 }

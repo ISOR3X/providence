@@ -35,24 +35,24 @@ internal sealed class ObjectExplorer
     private const int SearchRefreshFrames = 60;
 
     private static readonly StyleCache<int> RowStyles = new(depth =>
-        Row(GenUI.GapTiny).ItemsCenter().HeightFull().WidthFull().PadLeft(depth * Indent + GenUI.GapTiny));
+        Row().Gap(1).ItemsCenter().HFull().WFull().PadLeft(depth * Indent + GenUI.GapTiny));
 
     private static readonly Style SlotStyle = Box().Size(ArrowSize, ArrowSize).Shrink(0f);
     private static readonly Style IconStyle = Box().Size(IconSize, IconSize).Shrink(0f);
-    private static readonly Style LabelStyle = Box().NoWrap().Anchor(TextAnchor.MiddleLeft).Flex1().MinWidth(0f);
+    private static readonly Style LabelStyle = Box().TextNowrap().TextMiddle().TextStart().Flex1().MinW(0);
 
-    private static readonly Style GroupLabelStyle = Box().NoWrap().Anchor(TextAnchor.MiddleLeft).Flex1().MinWidth(0f)
+    private static readonly Style GroupLabelStyle = Box().TextNowrap().TextMiddle().TextStart().Flex1().MinW(0)
         .TextColor(ColoredText.SubtleGrayColor);
 
-    private static readonly Style ListStyle = Box().Height(Dimension.Auto()).Flex1().MinHeight(0f);
+    private static readonly Style ListStyle = Box().Height(Dimension.Auto()).Flex1().MinH(0);
 
     // Keyed on whole pixels: every width dragged through registers a style, and styles are never freed.
     private static readonly StyleCache<int> RootStyles = new(width =>
-        Column(GenUI.GapTiny).Width(width).FlexNone().MinHeight(0f).Padding(GenUI.GapTiny));
+        Column().Gap(1).Width(width).FlexNone().MinH(0).P(1));
 
-    private static readonly Style ToolbarStyle = Row(GenUI.GapTiny).ItemsCenter().WidthFull().FlexNone();
-    private static readonly Style SearchStyle = Box().Flex1().MinWidth(0f);
-    private static readonly Style ToolbarButtonStyle = Box().Flex1().MinWidth(0f);
+    private static readonly Style ToolbarStyle = Row().Gap(1).ItemsCenter().WFull().FlexNone();
+    private static readonly Style SearchStyle = Box().Flex1().MinW(0);
+    private static readonly Style ToolbarButtonStyle = Box().Flex1().MinW(0);
 
     /// <summary>The filter menu's options, in the order shown.</summary>
     private static readonly (ExplorerFilter filter, string label)[] Filters =

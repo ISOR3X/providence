@@ -31,7 +31,7 @@ public class MapSection_Conditions() : SectionWorker<Map>("Conditions", SectionC
 
             b2.Button("Add condition", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenTable(t, ctx), style: Box().SelfStart());
-        }, style: Column(GenUI.GapSmall));
+        }, style: Column().Gap(2));
     }
 
     private static void DrawCondition(UIBranch b, GameCondition condition)
@@ -40,7 +40,7 @@ public class MapSection_Conditions() : SectionWorker<Map>("Conditions", SectionC
         // {
         //     chip.Text(condition.LabelCap + " (" + (condition.Permanent
         //         ? "permanent"
-        //         : condition.TicksLeft.ToStringTicksToPeriod()) + ")", Box().NoWrap());
+        //         : condition.TicksLeft.ToStringTicksToPeriod()) + ")", Box().TextNowrap());
         //     chip.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
         //         onClick: _ => condition.End(), id: "end");
         // }, r => Chips.Draw(r, condition.TooltipString), id: condition.GetUniqueLoadID(), style: Chips.Chip);
@@ -70,7 +70,7 @@ public class MapSection_Conditions() : SectionWorker<Map>("Conditions", SectionC
                     row.LabeledWidget("Permanent", b2 => b2.Checkbox(permanent, v => permanent = v),
                         labelWidth: 80f);
                 else permanent = false;
-            }, style: Row(GenUI.Gap).MarginTop(GenUI.GapSmall)),
+            }, style: Row().Gap(4).Mt(2)),
             onApply: def => map.gameConditionManager.RegisterCondition(permanent
                 ? GameConditionMaker.MakeConditionPermanent(def)
                 : GameConditionMaker.MakeCondition(def, days * GenDate.TicksPerDay))));

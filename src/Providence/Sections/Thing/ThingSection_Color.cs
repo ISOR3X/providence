@@ -22,9 +22,9 @@ public class ThingSection_Color() : ThingSection("Color")
         var color = t.DrawColor;
         b.LabeledWidget("Color", b2 =>
         {
-            b2.Button("Change...", onClick: _ => OpenThingColorPickerFor(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
-            b2.ColorSwatch(color, style: Box().Height(StandardComponentSize.ButtonHeight_Default).Width(StandardComponentSize.ButtonHeight_Default));
-        }, labelWidth: StandardComponentSize.LabelSpacing_Large);
+            b2.Button("Change...", onClick: _ => OpenThingColorPickerFor(t, ctx), style: Box().W(Sizes.ButtonWidth - 7));
+            b2.ColorSwatch(color, style: Box().Size(Sizes.Control));
+        }, labelWidth: Sizes.LabelWidthLg);
     }
 
     public static void OpenThingColorPickerFor(Thing thing, IEditorContext ctx)

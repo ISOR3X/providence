@@ -48,7 +48,7 @@ internal class Window_Editor : DevWindow, IEditorContext
         b.Button("Load", size: ComponentSize.Small, onClick: _ => Window_LoadPawn.Open(this, Navigate));
     }
 
-    private static readonly Style NoPadding = Box().Padding(0f);
+    private static readonly Style NoPadding = Box().P(0);
 
     protected override Style? ContentStyle => NoPadding;
     
@@ -106,13 +106,13 @@ internal class Window_Editor : DevWindow, IEditorContext
                             var p = State.History.Back();
                             if (p != null) State.Target.SetTarget(p);
                         }, disabled: !State.History.CanGoBack, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                        style: Box().Height(30f));
+                        style: Box().H(Sizes.Control));
                     b4.Button("▶", onClick: _ =>
                         {
                             var p = State.History.Forward();
                             if (p != null) State.Target.SetTarget(p);
                         }, disabled: !State.History.CanGoForward, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                        style: Box().Height(30f));
+                        style: Box().H(Sizes.Control));
 
                     b4.Div(draw: r => { ProfilerGui.Fill(r, ProfilerGui.Divider); }, style: Box().Width(1f));
 
@@ -124,8 +124,8 @@ internal class Window_Editor : DevWindow, IEditorContext
                 });
 
                 DrawContent(b3, target, current);
-            }, style: Column().HeightFull().Flex1());
-        }, style: Row().HeightFull());
+            }, style: Column().HFull().Flex1());
+        }, style: Row().HFull());
     }
 
     protected override void DrawFooter(UIBranch b)
@@ -149,7 +149,7 @@ internal class Window_Editor : DevWindow, IEditorContext
         var scope = new LayoutScope(t, this, tab.Key, [.. tab]);
         // A fresh id per tab, so one tab's nodes and state never leak into another's.
         b.Div(b2 => ObjectLayout.For(t).DrawCategory(b2, scope),
-            style: Column(GenUI.GapTiny).OverflowYAuto().Flex1().MinHeight(0f).Padding(GenUI.GapSmall),
+            style: Column().Gap(1).OverflowYAuto().Flex1().MinH(0).P(2),
             id: "tab:" + tab.Key.Id);
     }
 
@@ -169,9 +169,9 @@ internal class Window_Editor : DevWindow, IEditorContext
                         style: Box().Size(GenUI.SmallIconSize, GenUI.SmallIconSize).SelfCenter().Shrink(0f));
                 else
                     b2.Icon(icon ?? Widgets.PlaceholderIconTex, color, ComponentSize.Large);
-                b2.Text(CrumbInfo.Label(t), Box().Font(GameFont.Medium));
+                b2.Text(CrumbInfo.Label(t), Box().TextMd());
             },
-            style: Row(GenUI.GapTiny).Padding(GenUI.GapSmall).PadBottom(GenUI.GapTiny));
+            style: Row().Gap(1).P(2).Pb(1));
     }
 
     private void DrawBreadCrumbs(UIBranch b, object t)
@@ -205,8 +205,8 @@ internal class Window_Editor : DevWindow, IEditorContext
                     {
                         if (e != t) Navigate(e);
                     }, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                    style: Box().TextColor(ColoredText.SubtleGrayColor).PadX(GenUI.GapTiny));
+                    style: Box().TextColor(ColoredText.SubtleGrayColor).Px(1));
             }
-        }, style: Box().Gap(GenUI.GapTiny).Margin(GenUI.GapSmall).MarginTop(0f));
+        }, style: Box().Gap(1).M(2).Mt(0));
     }
 }

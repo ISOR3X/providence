@@ -19,9 +19,9 @@ public static class ComponentCarousel
 
     // The same for a block carousel, whose list fills the room the arrows leave: a flex basis of 0 replaces the width of all its items,
     // and the minimum width of 0 lets it be narrower than its content, which is what scrolls.
-    private static readonly StyleCache<float> BlockListGapStyles = new(gap => Box().Gap(gap).Flex1().MinWidth(0f));
+    private static readonly StyleCache<float> BlockListGapStyles = new(gap => Box().Gap(gap).Flex1().MinW(0));
 
-    private static readonly Style ArrowStyle = Box().Width(Widgets.BackButtonHeight).PadX(0f);
+    private static readonly Style ArrowStyle = Box().Width(Widgets.BackButtonHeight).Px(0);
 
     /// <summary>
     ///     A <see cref="Components.HorizontalList{T}" /> with a button on either side that steps it one item at a time.
@@ -43,7 +43,7 @@ public static class ComponentCarousel
         this UIBranch b,
         IReadOnlyList<T> items,
         Action<UIBranch, T> drawItem,
-        float itemWidth = UIUtility.ButtonHeight,
+        float itemWidth = Sizes.ControlHeight,
         int? maxItemsVisibleAtOnce = null,
         Func<T, string>? itemKey = null,
         int? selected = null,
@@ -57,14 +57,14 @@ public static class ComponentCarousel
         [CallerLineNumber] int line = 0)
     {
         var key = UIBranch.ResolveKey(id, file, line);
-        var baseStyle = Row(GenUI.GapTiny).ItemsCenter().Shrink(0f).GapX(GenUI.GapTiny);
+        var baseStyle = Row().Gap(1).ItemsCenter().Shrink(0f).GapX(1);
         // Like a block button, a block carousel takes the width of its parent, but never more than it needs: wider than
         // its arrows and every item it would only leave the items to one side and the arrows far from them.
         if (block)
         {
             var gap = style?.gap?.Width.value ?? GenUI.GapTiny;
             var contentWidth = items.Count * itemWidth + Math.Max(0, items.Count - 1) * gap;
-            baseStyle = baseStyle.WidthFull().MaxWidth(2f * ArrowStyle.width!.Value.value + 2f * gap + contentWidth);
+            baseStyle = baseStyle.WFull().MaxWidth(2f * ArrowStyle.width!.Value.value + 2f * gap + contentWidth);
         }
 
         var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);

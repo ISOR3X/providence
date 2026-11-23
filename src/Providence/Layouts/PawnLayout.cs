@@ -31,7 +31,7 @@ public class PawnLayout : ObjectLayout<Pawn>
         {
             b2.Sec<PawnSection_Preview>();
             b2.Sec<PawnSection_Info>();
-        }, style: Row(GenUI.GapLabel));
+        }, style: Row().Gap(5));
         b.Group("Basic", b2 =>
         {
             b2.Sec<PawnSection_Name>();
@@ -40,7 +40,7 @@ public class PawnLayout : ObjectLayout<Pawn>
                 b3.Sec<PawnSection_Age>();
                 b3.Sec<PawnSection_Backstory>();
             }, style: AutoFit(240f).ItemsStart().AlignContent(TaffyAlignContent.Start));
-        }, style: Grid().GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr()));
+        }, style: Grid().GapX(5).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr()));
 
         b.Group("Identity", b2 =>
         {
@@ -69,14 +69,14 @@ public class PawnLayout : ObjectLayout<Pawn>
                 {
                     b4.Sec<PawnSection_EmpireTitle>();
                     b4.Sec<PawnSection_EmpireHonor>();
-                }, style: Column(GenUI.GapTiny));
+                }, style: Column().Gap(1));
             }, style: AutoFit(240f));
             b2.Div(b3 =>
             {
                 b3.Sec<PawnSection_Ideology>();
                 b3.Sec<PawnSection_IdeologyCertainty>();
                 b3.Sec<PawnSection_IdeologyRole>();
-            }, style: Column(GenUI.GapTiny));
+            }, style: Column().Gap(1));
         }, style: TwoColumns());
     });
 
@@ -119,20 +119,20 @@ public class PawnLayout : ObjectLayout<Pawn>
     /// <summary>Two columns of equal width.</summary>
     private static Style TwoColumns()
     {
-        return Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
+        return Grid().Gap(1).GapX(5)
             .GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr());
     }
 
     /// <summary>As many columns of at least <paramref name="min" /> as fit.</summary>
     private static Style AutoFit(float min)
     {
-        return Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(min));
+        return Grid().Gap(1).GapX(5).GridCols(TrackSizingFunction.AutoFit(min));
     }
 
     /// <summary>Two columns that each stack a heading over a section, by flowing the grid down the columns.</summary>
     private static Style HeadingOverSection()
     {
-        return Grid(GenUI.GapTiny).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr())
+        return Grid().Gap(1).GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr())
             .GridFlow(TaffyGridAutoFlow.Column)
             .GridRows(TrackSizingFunction.AutoTrack(), TrackSizingFunction.AutoTrack());
     }

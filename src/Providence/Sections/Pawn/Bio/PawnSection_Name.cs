@@ -29,43 +29,43 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
                         b3.LabeledWidget("First name",
                             b4 => b4.Input(triple.First, v => SetName(v), 12, CharacterCardUtility.ValidNameRegex,
                                 style: InputStyle()),
-                            r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"), labelWidth: StandardComponentSize.LabelSpacing_Large);
+                            r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"), labelWidth: Sizes.LabelWidthLg);
                         b3.LabeledWidget("Nickname",
                             b4 => b4.Input(triple.NickSet ? triple.Nick : "", v => SetName(nick: v), 16,
                                 CharacterCardUtility.ValidNameRegex, placeholder: triple.Nick, style: InputStyle()),
-                            r => TooltipHandler.TipRegionByKey(r, "ShortIdentifierDesc"), labelWidth: StandardComponentSize.LabelSpacing_Large);
+                            r => TooltipHandler.TipRegionByKey(r, "ShortIdentifierDesc"), labelWidth: Sizes.LabelWidthLg);
                         b3.LabeledWidget("Last name",
                             b4 => b4.Input(triple.Last, v => SetName(last: v), 12, CharacterCardUtility.ValidNameRegex,
                                 style: InputStyle()),
-                            r => TooltipHandler.TipRegionByKey(r, "LastNameDesc"), labelWidth: StandardComponentSize.LabelSpacing_Large);
+                            r => TooltipHandler.TipRegionByKey(r, "LastNameDesc"), labelWidth: Sizes.LabelWidthLg);
                         break;
                     }
                     case NameSingle single:
                         b3.LabeledWidget("First name",
                             b4 => b4.Input(single.Name, v => t.Name = new NameSingle(v), 12,
                                 CharacterCardUtility.ValidNameRegex, style: InputStyle()),
-                            r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"), labelWidth: StandardComponentSize.LabelSpacing_Large);
+                            r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"), labelWidth: Sizes.LabelWidthLg);
                         break;
                     default:
                         b3.Text(t.Name.ToStringFull);
                         break;
                 }
-            }, style: Column(GenUI.GapTiny));
+            }, style: Column().Gap(1));
 
             if (t.story is { } story)
                 b2.LabeledWidget("Title",
                     b3 => b3.Input(story.title ?? "", txt => story.Title = txt, 16, placeholder: story.TitleCap,
-                        style: InputStyle()), labelWidth: StandardComponentSize.LabelSpacing_Large);
+                        style: InputStyle()), labelWidth: Sizes.LabelWidthLg);
 
 
-        }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(240f)).ItemsStart());
+        }, style: Grid().Gap(1).GapX(5).GridCols(TrackSizingFunction.AutoFit(240f)).ItemsStart());
         b.Button("Name generator...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
             onClick: r => { Find.WindowStack.Add(new Window_NameGenerator(t, ctx.Window)); },
-            style: Box().SelfStart().MarginTop(GenUI.GapSmall));
+            style: Box().SelfStart().Mt(2));
 
         return;
 
-        static Style InputStyle() => Box().Width(StandardComponentSize.ButtonWidth_Default);
+        static Style InputStyle() => Box().W(Sizes.ButtonWidth);
 
         /// <summary>
         /// Convenience setter for a name. Void inputs must write directly in order to work.
