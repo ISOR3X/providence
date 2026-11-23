@@ -128,6 +128,7 @@ public abstract class Window_Picker<T>(
 
     protected override void DrawFooter(UIBranch b)
     {
+        if (_filters.Count == 0) return;
         b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open,
             _sidebarOpen ? "Hide the filters" : "Show the filters");
     }
@@ -182,7 +183,7 @@ public abstract class Window_Picker<T>(
                     DrawContent(b4, _view);
                     DrawToolbarRow(b4);
                 }, style: Column(GenUI.GapTiny).WidthFull().Flex1().MinHeight(0).Padding(GenUI.GapTiny));
-                
+
                 b3.Div(draw: r => { ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider); },
                     style: Box().Height(1f));
 
@@ -196,8 +197,9 @@ public abstract class Window_Picker<T>(
                     b4.Div(b5 =>
                     {
                         DrawLabels(b5);
-                        
-                        b5.Button("Cancel", size: ComponentSize.Default, onClick: _ => Close(), style: Box().PadX(GenUI.Gap));
+
+                        b5.Button("Cancel", size: ComponentSize.Default, onClick: _ => Close(),
+                            style: Box().PadX(GenUI.Gap));
                         b5.Button("Apply", size: ComponentSize.Default, disabled: !_hasSelection, onClick: _ =>
                         {
                             if (!_hasSelection) return;
@@ -206,7 +208,7 @@ public abstract class Window_Picker<T>(
                             if (closeOnApply) Close();
                         }, style: Box());
                     }, style: Row(GenUI.GapTiny).ItemsCenter().WidthFull());
-                },style: Column(GenUI.GapTiny).WidthFull().Padding(GenUI.GapTiny));
+                }, style: Column(GenUI.GapTiny).WidthFull().Padding(GenUI.GapTiny));
             }, style: Column().HeightFull().Flex1());
         }, style: Row().HeightFull());
     }

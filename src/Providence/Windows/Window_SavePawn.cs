@@ -49,7 +49,7 @@ public sealed class Window_SavePawn(Pawn pawn, Window owner) : OwnedWindow(owner
             {
                 b3.Button("Cancel", onClick: _ => Close(), style: Box().PadX(GenUI.Gap).MarginLeft(Dimension.Auto()));
                 b3.Button(overwrites ? "Replace" : "Save", disabled: empty, onClick: _ => Save(),
-                    style: Box().PadX(GenUI.Gap));
+                    style: Box().PadX(GenUI.Gap).Width(96f));
             }, style: Row(GenUI.GapTiny).WidthFull());
         }, style: Column(GenUI.GapTiny).Flex1().MinHeight(0f).Padding(GenUI.GapTiny));
     }

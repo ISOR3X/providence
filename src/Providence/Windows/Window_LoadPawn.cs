@@ -36,7 +36,13 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
 
     public static void Open(Window owner, Action<Pawn> onLoaded)
     {
-        Find.WindowStack.Add(new Window_LoadPawn(PresetLibrary.List(), owner, onLoaded));
+        var l = PresetLibrary.List();
+        if (l.NullOrEmpty())
+        {
+            Messages.Message("No saved items found", MessageTypeDefOf.RejectInput);
+            return;
+        }
+        Find.WindowStack.Add(new Window_LoadPawn(l, owner, onLoaded));
     }
 
     public override void PostClose()
@@ -61,8 +67,9 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
     protected override void DrawContent(UIBranch area, IReadOnlyList<PresetEntry> view)
     {
         area.List(view, DrawRow, RowHeight, itemKey: e => e.Path,
-            rowDraw: (e, _) => r =>
+            rowDraw: (e, i) => r =>
             {
+                if (i % 2 == 1) Widgets.DrawLightHighlight(r);
                 if (IsHighlighted(e)) Widgets.DrawHighlightSelected(r);
                 Widgets.DrawHighlightIfMouseover(r);
             },
@@ -79,28 +86,39 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
         {
             b.Div(draw: r =>
             {
-                if (entry.Portrait != null) GUI.DrawTexture(r, entry.Portrait);
+                GUI.BeginClip(r);
+                if (entry.Portrait != null) GUI.DrawTexture(r.AtZero(), entry.Portrait);
+                GUI.EndClip();
             }, style: PortraitStyle);
 
-            b.Div(text =>
+            b.Div(b2 =>
             {
-                text.Text(entry.Name, Box().NoWrap());
-                text.Text(Describe(entry.Summary).Colorize(ColoredText.SubtleGrayColor), Box().NoWrap());
-            }, style: Column().Flex1().MinWidth(0f));
+                b.Text(entry.Name, Box().NoWrap().Flex1());
+                b2.Text(Describe(entry.Summary).Colorize(ColoredText.SubtleGrayColor),
+                    Box().NoWrap().Font(GameFont.Tiny));
+            }, style: Column().Flex1().MinWidth(0f).JustifyCenter());
+            
+            b.Div(b2 =>
+            {
+                b2.Text(Path.GetFileNameWithoutExtension(entry.Path).Colorize(ColoredText.SubtleGrayColor),
+                    Box().NoWrap().FlexNone().Font(GameFont.Tiny));
+                b2.Text(entry.Saved.ToString("yyyy-MM-dd HH:mm").Colorize(ColoredText.SubtleGrayColor),
+                    Box().NoWrap().FlexNone().Font(GameFont.Tiny));
+            }, style: Column().Flex1().MinWidth(0f).JustifyCenter().ItemsEnd());
 
-            b.Text(entry.Saved.ToString("g").Colorize(ColoredText.SubtleGrayColor), Box().NoWrap().FlexNone());
-            b.Button(icon: TexButton.Delete, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                onClick: _ => ConfirmDelete(entry), id: "delete");
+            
+
+            b.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
+                onClick: _ => ConfirmDelete(entry), style: Box().HeightFull());
         }, style: Row(GenUI.Gap).ItemsCenter().HeightFull().WidthFull().Padding(GenUI.GapTiny));
     }
 
     private static string Describe(PawnSummary summary)
     {
-        var parts = new List<string> { $"{summary.Age}" };
-        if (!summary.Xenotype.NullOrEmpty()) parts.Add(summary.Xenotype!);
-        if (!summary.Kind.NullOrEmpty()) parts.Add(summary.Kind!);
-        if (!summary.Faction.NullOrEmpty()) parts.Add(summary.Faction!);
-        return string.Join(" · ", parts);
+        var desc = summary.Kind ?? "Unknown";
+        if (summary.Faction != null)
+            desc += $" of {summary.Faction}";
+        return desc;
     }
 
     private void ConfirmDelete(PresetEntry entry)
