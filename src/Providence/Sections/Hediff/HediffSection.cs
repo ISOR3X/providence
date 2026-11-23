@@ -13,7 +13,7 @@ namespace Providence;
 ///         still found.
 ///     </para>
 /// </summary>
-public abstract class HediffSection(string label) : SectionWorker<Hediff>(label, SectionCategory.Health)
+public abstract class HediffSection(string label) : SectionWorker<Hediff>(label, SectionCategory.General)
 {
     protected virtual bool Applies(Hediff hediff)
     {

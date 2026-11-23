@@ -70,7 +70,7 @@ public static class ComponentLabeledWidget
                         style: Box().Anchor(TextAnchor.MiddleRight).Width(40f).TextColor(ColoredText.SubtleGrayColor));
                 },
                 style: Row(GenUI.GapTiny).Width(StandardComponentSize.ButtonWidth_Default).JustifyBetween()
-                    .ItemsCenter());
+                    .ItemsCenter().Height(UIUtility.ButtonHeight));
         }, onHover: onHover, disabled: disabled);
     }
 

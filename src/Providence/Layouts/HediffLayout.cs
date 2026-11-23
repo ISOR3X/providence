@@ -13,9 +13,6 @@ namespace Providence;
 /// </summary>
 public class HediffLayout : ObjectLayout<Hediff>
 {
-    private static readonly Style GridStyle = Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
-        .GridCols(TrackSizingFunction.AutoFit(300f)).Padding(GenUI.GapSmall);
-
     /// <summary>Where sections of mods can go on a hediff.</summary>
     public static class Slots
     {
@@ -23,19 +20,48 @@ public class HediffLayout : ObjectLayout<Hediff>
         public static readonly Slot<Hediff> Stats = new("providence.hediff.stats", SectionCategory.Health);
     }
 
-    protected override void DrawBody(UIBranch b, LayoutScope scope)
+    private static readonly LayoutNode General = LayoutBuilder.Build(b =>
     {
-        b.Div(b2 =>
-            {
-                scope.Section<HediffSection_Stage>(b2);
-                scope.Section<HediffSection_Severity>(b2);
-                scope.Section<HediffSection_Immunity>(b2);
-                scope.Section<HediffSection_Age>(b2);
-                scope.Section<HediffSection_Tend>(b2);
-                scope.Section<HediffSection_Permanent>(b2);
-                scope.Section<HediffSection_Bleeding>(b2);
-                if (scope.Target is Hediff h) SlotHost.Draw(b2, Slots.Stats, h, scope.Context);
-            }, style: GridStyle,
-            draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with { a = 0.4f }); });
+        b.Group<HediffSection_Info>("Info");
+        
+        b.Group("Stage", b2 =>
+        {
+            b2.Sec<HediffSection_Stage>();
+            b2.Sec<HediffSection_Severity>();
+        }, style: AutoFit(240f));
+
+        b.Group("Duration", b2 =>
+        {
+            b2.Sec<HediffSection_Age>();
+            b2.Sec<HediffSection_Permanent>();
+        }, style: AutoFit(240f));
+
+        b.Group("Recovery", b2 =>
+        {
+            b2.Sec<HediffSection_Immunity>();
+            b2.Sec<HediffSection_Tended>();
+            b2.Sec<HediffSection_TendQuality>();
+            b2.Sec<HediffSection_Bleeding>();
+        }, style: TwoColumns());
+    });
+    
+    /// <summary>Two columns of equal width.</summary>
+    private static Style TwoColumns()
+    {
+        return Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
+            .GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr());
+    }
+
+
+    /// <summary>As many columns of at least <paramref name="min" /> as fit.</summary>
+    private static Style AutoFit(float min)
+    {
+        return Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(min));
+    }
+
+    protected override LayoutNode? Arrange(SectionCategory category, Hediff target)
+    {
+        if (category == SectionCategory.General) return General;
+        return null;
     }
 }

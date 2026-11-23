@@ -8,7 +8,7 @@ using static Void.Components.Components;
 
 namespace Providence;
 
-public class HediffSection_Tend() : HediffSection("Tend")
+public class HediffSection_TendQuality() : HediffSection("Tend quality")
 {
     public override int Order => 50;
 
@@ -21,21 +21,9 @@ public class HediffSection_Tend() : HediffSection("Tend")
     {
         var tend = h.TryGetComp<HediffComp_TendDuration>();
 
-        b.LabeledCheckbox("Tended", tend.IsTended, v => SetTended(h, tend, v));
-
         var untended = !tend.IsTended;
         b.LabeledSlider("Tend quality", Mathf.RoundToInt(untended ? 0f : tend.tendQuality * 100f),
             v => tend.tendQuality = v / 100f, 0, 100, formatValue: v => $"{v}%", disabled: untended,
             onHover: Why(untended ? $"{h.LabelCap} is not tended." : null));
-    }
-
-    private static void SetTended(Hediff h, HediffComp_TendDuration tend, bool tended)
-    {
-        if (!tended)
-        {
-            tend.tendTicksLeft = -1;
-            tend.tendQuality = 0f;
-        }
-        else h.Tended(1f, 1f);
     }
 }
