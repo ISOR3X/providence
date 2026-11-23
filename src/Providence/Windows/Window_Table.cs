@@ -1,6 +1,7 @@
 using UnityEngine;
 using Verse;
 using Void;
+using Void.Components;
 using static Void.Components.Components;
 using static Void.Styles;
 
@@ -11,12 +12,12 @@ namespace Providence;
 /// </summary>
 /// <param name="rows">Everything that can be picked, before filtering.</param>
 /// <param name="columns">
-///     The columns. A column with a <see cref="TableColumn{TRow}.Sort" /> can be sorted by clicking its header.
+///     The columns. A column with a <see cref="ComponentTable.TableColumn{TRow}.Sort" /> can be sorted by clicking its header.
 /// </param>
 /// <inheritdoc cref="Window_Picker{T}" path="/param" />
 public class Window_Table<T>(
     IReadOnlyList<T> rows,
-    IReadOnlyList<TableColumn<T>> columns,
+    IReadOnlyList<ComponentTable.TableColumn<T>> columns,
     Window owner,
     string title = "Table",
     IReadOnlyList<RowFilter<T>>? filters = null,
@@ -38,7 +39,7 @@ public class Window_Table<T>(
     {
         // Filtering and search already happened in the view, so the table only sorts.
         area.Table(view, columns, drawRow: DrawRow, onRowClick: Select, onRowHover: OnRowHover,
-            sortable: true, style: Box().Flex1().MinHeight(0f));
+            style: Box().Flex1().MinHeight(0f));
     }
 
     private void DrawRow(Rect r, T row)

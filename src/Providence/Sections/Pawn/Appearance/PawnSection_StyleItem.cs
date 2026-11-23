@@ -7,6 +7,7 @@ using Void;
 using Void.Components;
 using Void.Native;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 /// <summary>
@@ -20,8 +21,12 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
     private const float RowHeight = 30f;
     private const int RowsVisible = 10;
 
+    // A fixed size, so the table does not change height as the search narrows its rows.
+    private static readonly Style TableStyle = Box().Height(TableHeight(RowsVisible, RowHeight));
+
     private List<T>? _items;
     private string _query = "";
+    private readonly TextFilter<T> _filter = new(def => def.LabelCap);
 
     /// <summary>Everything that can be picked; built once, since the table keeps its sorting for the same list.</summary>
     protected abstract List<T> AllItems();
@@ -72,17 +77,14 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
 
         b.Div(b2 =>
         {
-            b2.Table(items, GetColumns(t), RowHeight, RowsVisible,
-                def => def.defName,
-                (r, def) =>
+            b2.Table(_filter.Get(items, _query), GetColumns(t), RowHeight, def => def.defName,
+                drawRow: (r, def) =>
                 {
                     if (Current(t) == def) Widgets.DrawHighlightSelected(r);
                 },
-                def => Set(def, t),
-                (r, def) => UIUtility.DefIconPreview(r, def, IconColor(t)),
-                sortable: true,
-                searchText: def => def.LabelCap,
-                filter: _query, style: Box().Height(RowHeight * RowsVisible));
+                onRowClick: def => Set(def, t),
+                onRowHover: (r, def) => UIUtility.DefIconPreview(r, def, IconColor(t)),
+                style: TableStyle);
 
             b2.Div(b3 =>
             {
@@ -135,14 +137,14 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
         [
             TableColumns.Icon<T>(def => def.Icon, _ => IconColor(pawn), 36f, ComponentSize.Large),
             TableColumn<T>.Text("Label", def => def.LabelCap, TableColumnWidth.Fill(3f),
-                comparison: StringComparison.CurrentCultureIgnoreCase, align: TableCellAlign.Start),
+                comparison: StringComparison.CurrentCultureIgnoreCase, align: TableCellAlign.Start, sortable: true),
             new TableColumn<T>("Gender", (cell, def) => cell.Icon(GenderIcon(def)))
             {
                 Width = TableColumnWidth.Fill(1f),
-                Sort = TableColumn<T>.By(def => GenderOrder(def)),
+                SortKey = def => GenderOrder(def),
                 Align = TableCellAlign.Center
             },
-            TableColumn<T>.Text("Style", def => def.StyleItemCategory?.LabelCap ?? ""),
+            TableColumn<T>.Text("Style", def => def.StyleItemCategory?.LabelCap ?? "", sortable: true),
             TableColumns.Source<T>(def => def, TableColumnWidth.Fill())
         ];
     }

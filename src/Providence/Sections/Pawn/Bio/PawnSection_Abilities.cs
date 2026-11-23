@@ -6,6 +6,7 @@ using Verse.ProfilerUI;
 using Void;
 using Void.Components;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 /// <summary>
@@ -52,7 +53,7 @@ public class PawnSection_Abilities() : SectionWorker<Pawn>("Abilities", SectionC
             [
                 TableColumns.Icon<AbilityDef>(def => def.uiIcon),
                 TableColumn<AbilityDef>.Text("Ability", def => def.LabelCap,
-                    comparison: StringComparison.CurrentCultureIgnoreCase),
+                    comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true),
                 TableColumns.Source<AbilityDef>(def => def)
             ],
             ctx.Window,

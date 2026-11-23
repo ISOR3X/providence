@@ -272,7 +272,7 @@ public class Window_Dev : Window
                 {
                     row.Text(item, ItemTextStyle);
                     row.Button("Pick", size: ComponentSize.Small, onClick: _ => _lastClicked = item);
-                }, 24f, 10, item => item);
+                }, 24f, item => item, style: Components.Components.ListMaxItems(10, 24f));
             }, style: SectionStyle);
         });
     }

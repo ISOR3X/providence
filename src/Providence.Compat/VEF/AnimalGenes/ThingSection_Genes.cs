@@ -7,6 +7,7 @@ using Void;
 using Void.Components;
 using Void.Native;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 namespace Providence.Compat.VEF.AnimalGenes;
@@ -59,8 +60,9 @@ public class ThingSection_Genes() : ModSectionWorker<Thing>("Animal genes")
         if (genes.Count == 0)
             b.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
         else
-            b.Table(genes, Columns(comp), RowHeight, RowsVisible, g => g.defName, sortable: true,
-                onRowHover: (r, g) => TooltipHandler.TipRegion(r, g.DescriptionFull));
+            b.Table(genes, Columns(comp), RowHeight, g => g.defName,
+                onRowHover: (r, g) => TooltipHandler.TipRegion(r, g.DescriptionFull),
+                style: TableMaxRows(RowsVisible, RowHeight));
 
         // Under the table even when it is empty, which is when a gene is most wanted.
         b.Div(b2 =>
@@ -97,7 +99,7 @@ public class ThingSection_Genes() : ModSectionWorker<Thing>("Animal genes")
         [
             TableColumns.DrawnIcon<AnimalGeneDef>(AnimalGeneKit.DrawIcon),
             TableColumn<AnimalGeneDef>.Text("Family", g => g.familyTag?.LabelCap.ToString() ?? "-",
-                TableColumnWidth.Fill(2f), align: TableCellAlign.Start),
+                TableColumnWidth.Fill(2f), align: TableCellAlign.Start, sortable: true),
             TableColumns.DefLabel<AnimalGeneDef>("Gene", TableColumnWidth.Fill(3f)),
             new TableColumn<AnimalGeneDef>("Level", (cell, g) => DrawLevel(cell, comp, g))
             {

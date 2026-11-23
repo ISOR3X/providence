@@ -7,6 +7,7 @@ using Void;
 using Void.Components;
 using Void.Native;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 namespace Providence;
@@ -29,6 +30,7 @@ public abstract class PawnTableSection<T>(string label, SectionCategory cat) : S
     private int _collectedAt = int.MinValue;
     private List<Pawn> _pawns = [];
     private string _query = "";
+    private readonly TextFilter<Pawn> _filter = new(p => p.LabelShortCap);
 
     // Weak, like the editor's own target: a static section must not keep a finished game's world alive.
     private System.WeakReference<object>? _source;
@@ -49,9 +51,9 @@ public abstract class PawnTableSection<T>(string label, SectionCategory cat) : S
 
         b.Div(b2 =>
         {
-            b2.Table(_pawns, GetColumns(ctx), RowHeight, RowsVisible, p => p.ThingID,
-                sortable: true, searchText: p => p.LabelShortCap, filter: _query,
-                onRowHover: (r, p) => TooltipHandler.TipRegion(r, p.GetTooltip()));
+            b2.Table(_filter.Get(_pawns, _query), GetColumns(ctx), RowHeight, p => p.ThingID,
+                onRowHover: (r, p) => TooltipHandler.TipRegion(r, p.GetTooltip()),
+                style: TableMaxRows(RowsVisible, RowHeight));
 
             b2.Div(row =>
             {
@@ -67,9 +69,9 @@ public abstract class PawnTableSection<T>(string label, SectionCategory cat) : S
         List<TableColumn<Pawn>> columns =
         [
             TableColumns.PawnPreview<Pawn>("", p => p, ctx),
-            TableColumn<Pawn>.Text("Name", p => p.LabelShortCap, TableColumnWidth.Fill(3f)),
+            TableColumn<Pawn>.Text("Name", p => p.LabelShortCap, TableColumnWidth.Fill(3f), sortable: true),
             TableColumn<Pawn>.Text("Kind", p => p.kindDef?.LabelCap ?? "", TableColumnWidth.Fill(3f),
-                ColoredText.SubtleGrayColor)
+                ColoredText.SubtleGrayColor, sortable: true)
         ];
 
         if (ShowFactionColumn)
@@ -77,7 +79,7 @@ public abstract class PawnTableSection<T>(string label, SectionCategory cat) : S
                 allegiance: true));
 
         columns.Add(TableColumn<Pawn>.Text("Where", Location, TableColumnWidth.Fixed(120f),
-            ColoredText.SubtleGrayColor, align: TableCellAlign.Center));
+            ColoredText.SubtleGrayColor, align: TableCellAlign.Center, sortable: true));
         columns.Add(TableColumns.ViewButton<Pawn>(ctx, p => p));
         return columns;
     }

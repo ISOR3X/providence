@@ -5,6 +5,7 @@ using Verse;
 using Void;
 using Void.Components;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 /// <summary>
@@ -43,14 +44,14 @@ public abstract class PawnSection_Things(string label, string addLabel)
         {
             if (things.Count == 0) b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
             else
-                b2.Table(things, GetColumns(t, ctx), RowHeight, RowsVisible, thing => thing.ThingID,
+                b2.Table(things, GetColumns(t, ctx), RowHeight, thing => thing.ThingID,
                     drawRow: (r, thing) =>
                     {
                         if (thing == selected) Widgets.DrawHighlightSelected(r);
                     },
-                    sortable: true,
                     onRowClick: thing => _selected = thing == selected ? null : new System.WeakReference<Thing>(thing),
-                    onRowHover: (r, thing) => TooltipHandler.TipRegion(r, thing.GetTooltip()));
+                    onRowHover: (r, thing) => TooltipHandler.TipRegion(r, thing.GetTooltip()),
+                    style: TableMaxRows(RowsVisible, RowHeight));
 
             b2.Div(b3 =>
             {
@@ -101,7 +102,7 @@ public abstract class PawnSection_Things(string label, string addLabel)
         [
             TableColumns.DrawnIcon<Thing>((r, thing) => Widgets.ThingIcon(r, thing)),
             TableColumn<Thing>.Text("Label", thing => thing.LabelCap, TableColumnWidth.Fill(4f),
-                align: TableCellAlign.Start),
+                align: TableCellAlign.Start, sortable: true),
             new TableColumn<Thing>("Material", (b, t) =>
             {
                 if (t.Stuff != null)

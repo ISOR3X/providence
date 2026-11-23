@@ -8,6 +8,7 @@ using Void;
 using Void.Components;
 using Void.Native;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 /// <summary>
@@ -98,7 +99,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
             [.. DefDatabase<TraitDef>.AllDefs.SelectMany(d => d.degreeDatas.Select(g => new TraitRecord(d, g)))],
             [
                 TableColumn<TraitRecord>.Text("Trait", r => r.Degree.LabelCap,
-                    comparison: StringComparison.CurrentCultureIgnoreCase),
+                    comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true),
                 TableColumns.Source<TraitRecord>(r => r.Def)
             ],
             ctx.Window,

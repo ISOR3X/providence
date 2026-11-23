@@ -6,6 +6,7 @@ using Verse;
 using Void;
 using Void.Components;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 /// <summary>Fires a storyteller incident at the map, the way the dev menu's incident actions do.</summary>
@@ -31,7 +32,7 @@ public class MapSection_Incidents() : SectionWorker<Map>("Incidents", SectionCat
             [
                 TableColumns.DefLabel<IncidentDef>("Incident", TableColumnWidth.Fill(3f)),
                 TableColumn<IncidentDef>.Text("Category", def => def.category?.LabelCap ?? "",
-                    TableColumnWidth.Fixed(120f), ColoredText.SubtleGrayColor),
+                    TableColumnWidth.Fixed(120f), ColoredText.SubtleGrayColor, sortable: true),
                 TableColumns.Source<IncidentDef>(def => def)
             ],
             ctx.Window,

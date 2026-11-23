@@ -6,6 +6,7 @@ using Void;
 using Void.Components;
 using Void.Native;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 namespace Providence.Compat.VEF.AnimalGenes;
@@ -39,7 +40,8 @@ internal static class AnimalGenePicker
                 //         AnimalGeneKit.Owned(comp, f) is { } gene ? CrumbInfo.Label(gene) : "")
                 // },
                 TableColumn<AnimalGeneFamilyTagDef>.Text("Levels", f => AnimalGeneKit.Ladder(f).Count.ToString(),
-                    TableColumnWidth.Fixed(70f), ColoredText.SubtleGrayColor, align: TableCellAlign.Center),
+                    TableColumnWidth.Fixed(70f), ColoredText.SubtleGrayColor, align: TableCellAlign.Center,
+                    sortable: true),
                 TableColumns.Source<AnimalGeneFamilyTagDef>(f => f, width: TableColumnWidth.Fill(1f))
             ],
             ctx.Window,

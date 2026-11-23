@@ -5,6 +5,7 @@ using Verse;
 using Void;
 using Void.Components;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 namespace Providence;
@@ -86,7 +87,8 @@ internal static class PawnGear
             [
                 TableColumns.DrawnIcon<ThingDef>(DrawDefIcon),
                 TableColumns.DefLabel<ThingDef>("Label", TableColumnWidth.Fill(3f)),
-                TableColumn<ThingDef>.Text("Tech level", def => def.techLevel.ToString().ReadableCamelCase()),
+                TableColumn<ThingDef>.Text("Tech level", def => def.techLevel.ToString().ReadableCamelCase(),
+                    sortable: true),
                 TableColumns.Source<ThingDef>(def => def, TableColumnWidth.Fill())
             ],
             ctx.Window,

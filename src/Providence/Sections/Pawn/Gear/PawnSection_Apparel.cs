@@ -5,6 +5,7 @@ using Verse;
 using Void;
 using Void.Components;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 public class PawnSection_Apparel() : PawnSection_Things("Apparel", "Add apparel")

@@ -9,6 +9,7 @@ using Void;
 using Void.Components;
 using Void.Native;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 namespace Providence.Compat.VSE;
@@ -113,7 +114,7 @@ public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
             [
                 TableColumns.DefLabel<ExpertiseDef>("Expertise", TableColumnWidth.Fill()),
                 TableColumn<ExpertiseDef>.Text("Skill", d => d.skill?.LabelCap.ToString() ?? "-",
-                    TableColumnWidth.Fixed(120f), comparison: StringComparison.CurrentCultureIgnoreCase),
+                    TableColumnWidth.Fixed(120f), comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true),
                 TableColumns.Source<ExpertiseDef>(d => d, width: TableColumnWidth.Fill())
             ],
             ctx.Window,

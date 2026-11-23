@@ -57,7 +57,8 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
                             _searchProjection(c).Contains(_searchText, StringComparison.OrdinalIgnoreCase)));
 
             // The checkboxes are drawn by the rows themselves, so the rows have no content.
-            col.List(filtered, DrawOption, maxItemsVisibleAtOnce: 6, itemHeight: Text.LineHeightOf(GameFont.Tiny),
+            var optionHeight = Text.LineHeightOf(GameFont.Tiny);
+            col.List(filtered, DrawOption, itemHeight: optionHeight, style: Void.Components.Components.ListMaxItems(6, optionHeight),
                 id: _title + "_list");
 
             col.Div(row =>

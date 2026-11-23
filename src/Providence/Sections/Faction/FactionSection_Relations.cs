@@ -6,6 +6,7 @@ using Verse;
 using Void;
 using Void.Components;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 /// <summary>
@@ -30,8 +31,9 @@ public class FactionSection_Relations() : SectionWorker<Faction>("Relations", Se
             return;
         }
 
-        b.Table(others, GetColumns(t, ctx), RowHeight, 10, f => f.GetUniqueLoadID(),
-            onRowHover: (r, other) => TooltipHandler.TipRegion(r, FactionTooltip(other)), sortable: true);
+        b.Table(others, GetColumns(t, ctx), RowHeight, f => f.GetUniqueLoadID(),
+            onRowHover: (r, other) => TooltipHandler.TipRegion(r, FactionTooltip(other)),
+            style: TableMaxRows(10, RowHeight));
     }
 
     private static IReadOnlyList<TableColumn<Faction>> GetColumns(Faction self, IEditorContext ctx)
@@ -39,7 +41,7 @@ public class FactionSection_Relations() : SectionWorker<Faction>("Relations", Se
         return
         [
             TableColumns.FactionIcon<Faction>("", f => f, size: ComponentSize.Large),
-            TableColumn<Faction>.Text("Faction", CrumbInfo.Label, TableColumnWidth.Fill(3f)),
+            TableColumn<Faction>.Text("Faction", CrumbInfo.Label, TableColumnWidth.Fill(3f), sortable: true),
             new TableColumn<Faction>("Goodwill", (cell, other) => DrawGoodwill(cell, self, other))
             {
                 Width = TableColumnWidth.Fixed(110f), Align = TableCellAlign.Center,

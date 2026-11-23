@@ -5,6 +5,7 @@ using UnityEngine;
 using Verse;
 using Void;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionCategory.General)
@@ -84,10 +85,10 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
         return
         [
             TableColumn<BackstoryDef>.Text("Title", def => def.TitleCapFor(pawn.gender),
-                comparison: StringComparison.CurrentCultureIgnoreCase),
+                comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true),
             TableColumns.Source<BackstoryDef>(def => def),
             TableColumn<BackstoryDef>.Text("Spawn categories", def => string.Join(", ", def.spawnCategories),
-                color: ColoredText.SubtleGrayColor)
+                color: ColoredText.SubtleGrayColor, sortable: true)
         ];
     }
 

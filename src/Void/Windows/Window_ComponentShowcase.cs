@@ -36,15 +36,16 @@ internal class Window_ComponentShowcase : Window
     private static readonly Style WideInputStyle = Box().Width(320f);
     private static readonly Style ListBoxStyle = Box().Width(320f);
 
-    private static readonly TableColumn<Person>[] Columns =
+    private static readonly ComponentTable.TableColumn<Person>[] Columns =
     [
-        TableColumn<Person>.Text("Name", p => p.Name, TableColumnWidth.Fill(2f)),
+        ComponentTable.TableColumn<Person>.Text("Name", p => p.Name, ComponentTable.TableColumnWidth.Fill(2f),
+            sortable: true),
         new("Age", (cell, p) => cell.Text(p.Age.ToString(), NoWrapStyle))
         {
-            Width = TableColumnWidth.Fixed(60f),
-            Sort = TableColumn<Person>.By(p => p.Age)
+            Width = ComponentTable.TableColumnWidth.Fixed(60f),
+            SortKey = p => p.Age
         },
-        TableColumn<Person>.Text("Job", p => p.Job)
+        ComponentTable.TableColumn<Person>.Text("Job", p => p.Job, sortable: true)
     ];
 
     private static readonly Regex DigitsOnly = new(@"^\d*$");
@@ -76,10 +77,9 @@ internal class Window_ComponentShowcase : Window
     private int _numberLarge = 42;
     private int _numberSmall = 7;
     private string _plain = "Some text";
-    private Person? _selected;
+    private readonly HashSet<Person> _selected = [];
     private string _small = "Small";
-    private List<Person> _sorted;
-    private TableSorting? _sorting;
+    private readonly ComponentTable.TableSortState<Person> _sort = new();
     private Tab _tab = Tab.Text;
 
     public Window_ComponentShowcase()
@@ -89,7 +89,6 @@ internal class Window_ComponentShowcase : Window
         doCloseX = true;
         absorbInputAroundWindow = false;
         closeOnClickedOutside = false;
-        _sorted = _people;
     }
 
     public override Vector2 InitialSize => new(760f, 760f);
@@ -320,33 +319,39 @@ internal class Window_ComponentShowcase : Window
             {
                 row.Text(item, ItemTextStyle);
                 row.Button("Pick", size: ComponentSize.Small, onClick: _ => _lastPicked = _listItems.IndexOf(item));
-            }, 24f, 8, item => item, style: ListBoxStyle, id: "list");
+            }, 24f, item => item, style: ListBoxStyle.Merge(ListMaxItems(8, 24f)), id: "list");
             r.Text($"Picked: {(_lastPicked < 0 ? "none" : _listItems[_lastPicked])}");
         });
         Section(page, "Empty", "", r => r.List(Array.Empty<string>(), (row, item) => row.Text(item), id: "empty"));
-        Section(page, "Row background", "rowDraw paints zebra stripes behind the rows.", r =>
-            r.List(_listItems.Take(6).ToList(), (row, item) => row.Text(item, ItemTextStyle), 24f, 6,
-                item => item, rowDraw: (_, i) => i % 2 == 1 ? Widgets.DrawLightHighlight : null,
+        Section(page, "Row background", "drawRow paints zebra stripes behind the rows.", r =>
+            r.List(_listItems.Take(6).ToList(), (row, item) => row.Text(item, ItemTextStyle), 24f,
+                item => item, drawRow: (rect, _, i) =>
+                {
+                    if (i % 2 == 1) Widgets.DrawLightHighlight(rect);
+                },
                 style: ListBoxStyle, id: "zebra"));
     }
 
     private void TableTab(UIBranch page)
     {
-        Section(page, "Sortable", "Click a header to cycle ascending, descending, off. Click a row to select it.", r =>
-        {
-            r.Table(_sorted, Columns, maxRowsVisibleAtOnce: 8, rowKey: p => p.Name,
-                drawRow: (rect, p) =>
+        Section(page, "Sortable, multiple selection",
+            "Click a header to cycle ascending, descending, off. Click rows to select them. " +
+            "Uses the overload with options, which paints rows with TableRows; the selection is a plain set.", r =>
+            {
+                r.Table(_people, Columns, new ComponentTable.TableOptions<Person>
                 {
-                    if (p == _selected) Widgets.DrawHighlightSelected(rect);
-                }, onRowClick: p => _selected = p, sorting: _sorting,
-                onSortingChange: s =>
-                {
-                    _sorting = s;
-                    _sorted = s is { } sorting ? sorting.Apply(_people, Columns) : _people;
-                }, id: "table");
-            r.Text($"Selected: {_selected?.Name ?? "none"}", HintStyle);
-        });
-        Section(page, "Without sorting", "No onSortingChange, so the headers are inert.", r =>
+                    RowKey = p => p.Name,
+                    Sort = _sort,
+                    DrawRow = (rect, p, index) => ComponentTable.TableRows.Paint(rect, index, _selected.Contains(p)),
+                    OnRowClick = p =>
+                    {
+                        if (!_selected.Remove(p)) _selected.Add(p);
+                    }
+                }, ComponentTable.TableMaxRows(8), id: "table");
+                r.Text($"Selected: {string.Join(", ", _selected.Select(p => p.Name).DefaultIfEmpty("none"))}",
+                    HintStyle);
+            });
+        Section(page, "Simple overload", "Keeps its own sorting, as some of its columns can sort.", r =>
             r.Table(_people.Take(4).ToList(), Columns, id: "static"));
     }
 

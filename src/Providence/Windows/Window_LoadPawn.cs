@@ -67,13 +67,13 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
     protected override void DrawContent(UIBranch area, IReadOnlyList<PresetEntry> view)
     {
         area.List(view, DrawRow, RowHeight, itemKey: e => e.Path,
-            rowDraw: (e, i) => r =>
+            drawRow: (r, e, i) =>
             {
                 if (i % 2 == 1) Widgets.DrawLightHighlight(r);
                 if (IsHighlighted(e)) Widgets.DrawHighlightSelected(r);
                 Widgets.DrawHighlightIfMouseover(r);
             },
-            rowDrawAfter: (e, _) => r =>
+            drawRowAfter: (r, e, _) =>
             {
                 if (Widgets.ButtonInvisible(r)) Select(e);
             },

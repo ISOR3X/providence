@@ -4,6 +4,7 @@ using Verse;
 using Void;
 using Void.Components;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 namespace Providence.Components;
@@ -151,14 +152,14 @@ public static class TableColumns
     public static TableColumn<TRow> Source<TRow>(Func<TRow, Def?> getDef, TableColumnWidth? width = null)
     {
         return TableColumn<TRow>.Text("Source", row => getDef(row)?.modContentPack?.Name ?? "",
-            width ?? TableColumnWidth.Fixed(150f), ColoredText.SubtleGrayColor);
+            width ?? TableColumnWidth.Fixed(150f), ColoredText.SubtleGrayColor, sortable: true);
     }
 
     /// <summary>A def's label (its defName when it has none) in a table of defs, sorted by it.</summary>
     public static TableColumn<TDef> DefLabel<TDef>(string header, TableColumnWidth? width = null) where TDef : Def
     {
         return TableColumn<TDef>.Text(header, def => CrumbInfo.Label(def), width,
-            comparison: StringComparison.CurrentCultureIgnoreCase);
+            comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true);
     }
 
     /// <summary>A small icon drawn from a texture, tinted when <paramref name="getColor" /> is given.</summary>

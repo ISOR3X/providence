@@ -8,6 +8,7 @@ using Void;
 using Void.Components;
 using Void.Native;
 using static Void.Components.Components;
+using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 /// <summary>
@@ -50,13 +51,14 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
         {
             if (hediffs.Count == 0) b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
             else
-                b2.Table(hediffs, GetColumns(t, ctx), RowHeight, RowsVisible, h => h.loadID.ToString(),
+                b2.Table(hediffs, GetColumns(t, ctx), RowHeight, h => h.loadID.ToString(),
                     drawRow: (r, h) =>
                     {
                         if (h == selected) Widgets.DrawHighlightSelected(r);
                     },
                     onRowClick: h => _selected = h == selected ? null : new System.WeakReference<Hediff>(h),
-                    onRowHover: (r, h) => TooltipHandler.TipRegion(r, h.GetTooltip(t, false)));
+                    onRowHover: (r, h) => TooltipHandler.TipRegion(r, h.GetTooltip(t, false)),
+                    style: TableMaxRows(RowsVisible, RowHeight));
 
             b2.Div(b3 =>
             {
@@ -178,7 +180,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             [
                 TableColumns.DefLabel<HediffDef>("Hediff", TableColumnWidth.Fill(3f)),
                 TableColumn<HediffDef>.Text("Kind", def => Kind(def), TableColumnWidth.Fixed(100f),
-                    ColoredText.SubtleGrayColor),
+                    ColoredText.SubtleGrayColor, sortable: true),
                 TableColumns.Source<HediffDef>(def => def)
             ],
             ctx.Window,
