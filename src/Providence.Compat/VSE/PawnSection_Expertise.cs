@@ -64,9 +64,9 @@ public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
                         SkillUI.SkillBarFillTex, InspectPaneFiller.HealthTex, false),
                     variant: ComponentVariant.Ghost,
                     style: Box().Flex1().Height(RowHeight));
-                b2.Button(icon: TexButton.Delete, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
+                b2.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
                     onClick: _ => SetActive(tracker, record.def, false));
-            },
+            }, labelWidth: 110f,
             onHover: r => TooltipHandler.TipRegion(r, record.FullDescription()));
     }
 
@@ -132,19 +132,32 @@ public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
 
     private static List<FloatMenuOption> Presets(Pawn pawn, ExpertiseTracker tracker)
     {
-        void Each(Func<ExpertiseDef, bool> active)
+        // The pawn has exactly the expertise that pass; those it gets here are given the top level if asked.
+        void Each(Func<ExpertiseDef, bool> active, bool maxLevel = false)
         {
-            foreach (var def in DefDatabase<ExpertiseDef>.AllDefs) SetActive(tracker, def, active(def));
+            foreach (var def in DefDatabase<ExpertiseDef>.AllDefs)
+            {
+                var on = active(def);
+                SetActive(tracker, def, on);
+                if (on && maxLevel) SetLevel(RecordOf(tracker, def)!, MaxLevel);
+            }
+        }
+
+        // What VSE asks of a skill to get an expertise in it (the level is a setting of the mod).
+        bool Qualifies(ExpertiseDef d)
+        {
+            return d.skill != null && pawn.skills.GetSkill(d.skill) is { } s &&
+                   s.Level >= SkillsMod.Settings.LevelToGetExpertise && !PassionManager.PassionToDef(s.passion).isBad;
         }
 
         return
         [
             new FloatMenuOption("All expertise", () => Each(_ => true)),
+            new FloatMenuOption($"All expertise, level {MaxLevel}", () => Each(_ => true, true)),
             new FloatMenuOption("No expertise", () => Each(_ => false)),
-            // What VSE asks of a skill to get an expertise in it (the level is a setting of the mod).
-            new FloatMenuOption("Where the skill is high enough and has a passion", () => Each(d =>
-                d.skill != null && pawn.skills.GetSkill(d.skill) is { } s &&
-                s.Level >= SkillsMod.Settings.LevelToGetExpertise && !PassionManager.PassionToDef(s.passion).isBad))
+            new FloatMenuOption("Where the skill is high enough and has a passion", () => Each(Qualifies)),
+            new FloatMenuOption($"Where the skill is high enough and has a passion, level {MaxLevel}",
+                () => Each(Qualifies, true))
         ];
     }
 }
