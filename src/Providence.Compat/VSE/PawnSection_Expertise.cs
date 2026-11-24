@@ -41,12 +41,14 @@ public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
 
         b.Heading(Label);
         b.Div(b2 =>
-            {
-                if (tracker.AllExpertise.Count == 0)
-                    b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor).Height(StandardComponentSize.ButtonHeight_Default));
+        {
+            if (tracker.AllExpertise.Count == 0)
+                b2.Text("None",
+                    Box().TextColor(ColoredText.SubtleGrayColor).Height(StandardComponentSize.ButtonHeight_Default));
 
-                foreach (var record in tracker.AllExpertise.ToList()) DrawExpertise(b2, tracker, record);
-            }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapSmall).GridCols(TrackSizingFunction.AutoFill(240f)));
+            foreach (var record in tracker.AllExpertise.ToList()) DrawExpertise(b2, tracker, record);
+        }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapSmall).GridCols(TrackSizingFunction.AutoFill(240f)).MaxHeight(
+            (RowHeight + GenUI.GapTiny) * 4 - GenUI.GapTiny).OverflowAuto());
         b.Div(b2 =>
         {
             b2.Button("Add expertise...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
@@ -65,7 +67,8 @@ public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
                         SkillUI.SkillBarFillTex, InspectPaneFiller.HealthTex, false),
                     variant: ComponentVariant.Ghost,
                     style: Box().Flex1().Height(RowHeight));
-                b2.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small, style: Box().Width(20f).Padding(0f),
+                b2.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
+                    style: Box().Width(20f).Padding(0f).TextColor(ColoredText.SubtleGrayColor),
                     onClick: _ => SetActive(tracker, record.def, false));
             }, labelWidth: 120f,
             onHover: r => TooltipHandler.TipRegion(r, record.FullDescription()));
@@ -114,7 +117,8 @@ public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
             [
                 TableColumns.DefLabel<ExpertiseDef>("Expertise", TableColumnWidth.Fill()),
                 TableColumn<ExpertiseDef>.Text("Skill", d => d.skill?.LabelCap.ToString() ?? "-",
-                    TableColumnWidth.Fixed(120f), comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true),
+                    TableColumnWidth.Fixed(120f), comparison: StringComparison.CurrentCultureIgnoreCase,
+                    sortable: true),
                 TableColumns.Source<ExpertiseDef>(d => d, width: TableColumnWidth.Fill())
             ],
             ctx.Window,
