@@ -38,16 +38,17 @@ public static partial class ComponentTable
 
     // Fills the header cell; the arrow is drawn over it, so it does not move the label.
     // (Not set, but tried: ItemsCenter() and SelfStretch().)
-    // The horizontal padding keeps a start-aligned label off the edge of the button's hover highlight. The negative
-    // left margin cancels the header cell's left padding (same as a row cell's), so the highlight starts at the cell's
-    // edge and the label still sits at the same x as the row text.
-    private static readonly Style SortableHeaderStyle =
-        Box().Flex().Padding(0f).PadX(GenUI.GapTiny).MarginLeft(-GenUI.GapTiny).Grow().MinWidth(0f);
+    // The button's padding is the cell's (a row cell's, GapTiny left and GapSmall right), which keeps a label off the
+    // edge of the hover highlight and at the same x as the row text. The negative margins cancel the cell's own
+    // padding, so the highlight spans the whole cell and the highlights of neighbouring headers touch.
+    private static readonly Style HeaderButtonBase =
+        Box().Flex().Padding(0f).PadLeft(GenUI.GapTiny).PadRight(GenUI.GapSmall)
+            .MarginLeft(-GenUI.GapTiny).MarginRight(-GenUI.GapSmall).Grow().MinWidth(0f);
+
+    private static readonly Style SortableHeaderStyle = HeaderButtonBase;
 
     // A header that does not sort is a disabled button, which would grey its label out: it is not disabled content.
-    private static readonly Style PlainHeaderStyle =
-        Box().Flex().Padding(0f).PadX(GenUI.GapTiny).MarginLeft(-GenUI.GapTiny).Grow().MinWidth(0f)
-            .TextColor(UnityEngine.Color.white);
+    private static readonly Style PlainHeaderStyle = HeaderButtonBase.Merge(Box().TextColor(UnityEngine.Color.white));
 
     // Cell style per width and column style, made on first use. A column's own `Style` is part of the key by value
     // (styles compare by what they hold), so columns can be built again every frame without leaving a style behind
@@ -322,6 +323,7 @@ public static partial class ComponentTable
                     : (r, item, index) => DrawTableRow(r, index, item, drawRow, onRowHover),
                 drawRowAfter: onRowClick == null ? null : (r, item, _) => DoTableRowClick(r, item, onRowClick),
                 emptyText: options.EmptyText ?? "No results available.", overscan: TableOverscan,
+                // TODO: Use OverflowAuto?
                 style: fills ? TableListFillStyle : scrolls ? null : TableListFitsStyle);
         }, style: style == null ? TableRootStyle : style.Merge(TableRootStyle), id: key);
     }

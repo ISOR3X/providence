@@ -13,10 +13,11 @@ namespace Providence;
 /// <param name="label">What the checkbox says.</param>
 /// <param name="passesWhenOn">Whether a row passes while the checkbox is on.</param>
 /// <param name="tooltip">Said when hovering the checkbox, to explain what it keeps.</param>
-public sealed class RowFilter_Toggle<TRow>(string label, Func<TRow, bool> passesWhenOn, string? tooltip = null)
-    : RowFilter<TRow>
+/// <param name="initiallyOn">Whether the checkbox is on when the window opens.</param>
+public sealed class RowFilter_Toggle<TRow>(string label, Func<TRow, bool> passesWhenOn, string? tooltip = null,
+    bool initiallyOn = false) : RowFilter<TRow>
 {
-    private bool _enabled;
+    private bool _enabled = initiallyOn;
 
     public override bool Passes(TRow row)
     {

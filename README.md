@@ -22,3 +22,5 @@ Pass over the appearance editing sections to faster tweaks on pawns are easier.
 Add and remove items.
 ### 5. Add new pawns/ things
 New menu to add new objects to the game.
+### 6. Look at table header & cell styling
+Padding, gap and such. Text between header and cells should align but not touch their edges.

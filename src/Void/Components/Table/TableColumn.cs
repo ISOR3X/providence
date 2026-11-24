@@ -128,18 +128,20 @@ public static partial class ComponentTable
 
         /// <summary>
         ///     A column of plain text on one line. With <paramref name="sortable" /> its header sorts the rows by that
-        ///     text, by <paramref name="comparison" />; without, the header is just a label.
+        ///     text, by <paramref name="comparison" />; without, the header is just a label. Rows sort by
+        ///     <paramref name="sortText" /> when given: for text that is coloured or marked up, which would otherwise sort by its markup.
         /// </summary>
         public static TableColumn<TRow> Text(string header, Func<TRow, string> getText,
             TableColumnWidth? width = null, Color? color = null, TableCellAlign? align = null,
-            StringComparison comparison = StringComparison.OrdinalIgnoreCase, bool sortable = false)
+            StringComparison comparison = StringComparison.OrdinalIgnoreCase, bool sortable = false,
+            Func<TRow, string>? sortText = null)
         {
             var style = color == null ? TextCellStyle : Box().TextColor(color).Merge(TextCellStyle);
             return new TableColumn<TRow>(header, (cell, row) => cell.Text(getText(row), style))
             {
                 Align = align ?? TableCellAlign.Start,
                 Width = width ?? TableColumnWidth.Fill(),
-                SortKey = sortable ? row => getText(row) : null,
+                SortKey = sortable ? row => (sortText ?? getText)(row) : null,
                 SortKeyComparer = sortable ? TextKeyComparers[(int)comparison] : null
             };
         }
@@ -184,6 +186,12 @@ public static partial class ComponentTable
         TableCellAlign? align = null)
     {
         public TableCellAlign? Align => align;
+
+        /// <summary>
+        ///     The style of a header's button, for a <see cref="TableColumn{TRow}.DrawHeader" /> that draws its own: it
+        ///     fills the cell, highlight included, as the default header does.
+        /// </summary>
+        public Style ButtonStyle => TableHeaderButtonStyles.Get((Sortable, align));
 
         public string Label => label;
 
