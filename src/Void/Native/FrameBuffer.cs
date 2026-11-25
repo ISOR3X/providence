@@ -2,18 +2,52 @@ using UnityEngine;
 
 namespace Void.Native;
 
+/// <summary>What a node wants to know about the mouse. See <see cref="UITree" />.</summary>
+[Flags]
+internal enum Interact : byte
+{
+    None = 0,
+
+    /// <summary>Has a click handler.</summary>
+    Click = 1,
+
+    /// <summary>Has a hover or tooltip handler.</summary>
+    Hover = 2,
+
+    /// <summary>Keeps the mouse from reaching everything drawn before it while it is over the node.</summary>
+    Occlude = 4,
+
+    /// <summary>A click on it does not stop at it: the next clickable node under the mouse gets the click too.</summary>
+    Bubble = 8
+}
+
+/// <summary>The input of one node: what it wants, and where its handlers are.</summary>
+internal struct NodeInput
+{
+    public Interact Flags;
+
+    /// <summary>One more than the index into <see cref="FrameBuffer.HandlerSets" />, 0 for none.</summary>
+    public int Handler;
+}
+
+/// <summary>The callbacks of a node. Only nodes that have any use a slot, so most nodes cost nothing.</summary>
+internal struct HandlerSet
+{
+    public Action<ClickEvent>? Click;
+    public Action<Rect>? Hover;
+    public string? TipText;
+    public Func<string?>? TipFunc;
+}
+
 /// <summary>
-///     One frame's description of the tree. Index <c>i</c> is the same node in all four arrays: its
+///     One frame's description of the tree. Index <c>i</c> is the same node in all of the arrays: its
 ///     <see cref="NodeRecord" /> (in pre-order, so a parent comes before its children), its draw callback, its
-///     content to measure (which <see cref="Measurer" /> finds by this index), and the layout the native side writes
-///     back for it.
+///     content to measure (which <see cref="Measurer" /> finds by this index), the layout the native side writes
+///     back for it, and what it wants from the mouse.
 /// </summary>
 internal sealed class FrameBuffer
 {
     private const int InitialCapacity = 64;
-
-    /// <summary>Indices of the nodes that keep the mouse from reaching what is drawn before them, see <see cref="UITree" />.</summary>
-    public readonly List<int> Blockers = [];
 
     public LeafContext?[] Contexts = new LeafContext?[InitialCapacity];
 
@@ -22,7 +56,18 @@ internal sealed class FrameBuffer
 
     /// <summary>The callbacks that run after a node's whole subtree is drawn, see <see cref="UIBranch.Div" />.</summary>
     public Action<Rect>?[] DrawsAfter = new Action<Rect>?[InitialCapacity];
+
+    public HandlerSet[] HandlerSets = new HandlerSet[8];
+    public int HandlerCount;
+
+    /// <summary>What each node wants from the mouse; most want nothing.</summary>
+    public NodeInput[] Inputs = new NodeInput[InitialCapacity];
+
     public NodeOut[] Layouts = new NodeOut[InitialCapacity];
+
+    /// <summary>The highest index of a node that wants something from the mouse, or -1: nothing after it needs a look.</summary>
+    public int LastInteractive = -1;
+
     public NodeRecord[] Records = new NodeRecord[InitialCapacity];
 
     public void Clear()
@@ -31,7 +76,10 @@ internal sealed class FrameBuffer
         Array.Clear(Draws, 0, Count);
         Array.Clear(DrawsAfter, 0, Count);
         Array.Clear(Contexts, 0, Count);
-        Blockers.Clear();
+        Array.Clear(Inputs, 0, Count);
+        Array.Clear(HandlerSets, 0, HandlerCount);
+        HandlerCount = 0;
+        LastInteractive = -1;
         Count = 0;
     }
 
@@ -49,6 +97,7 @@ internal sealed class FrameBuffer
             Array.Resize(ref Draws, Count * 2);
             Array.Resize(ref DrawsAfter, Count * 2);
             Array.Resize(ref Layouts, Count * 2);
+            Array.Resize(ref Inputs, Count * 2);
         }
 
         Records[Count] = new NodeRecord { key = key, style = style, measure_hash = measureHash };
@@ -61,5 +110,21 @@ internal sealed class FrameBuffer
     public void Close(int index)
     {
         Records[index].subtree_end = (uint)Count;
+    }
+
+    /// <summary>Adds <paramref name="flags" /> to what the node wants, and returns its handlers to fill in.</summary>
+    public ref HandlerSet Want(int index, Interact flags)
+    {
+        ref var input = ref Inputs[index];
+        input.Flags |= flags;
+        if (index > LastInteractive) LastInteractive = index;
+
+        if (input.Handler == 0)
+        {
+            if (HandlerCount == HandlerSets.Length) Array.Resize(ref HandlerSets, HandlerCount * 2);
+            input.Handler = ++HandlerCount;
+        }
+
+        return ref HandlerSets[input.Handler - 1];
     }
 }

@@ -31,22 +31,12 @@ public static class ComponentChip
         var baseStyle = ChipStyles.Get(size);
         var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
 
-        b.Div(b2 =>
+        var chip = b.Div(b2 =>
         {
             b2.Div(b3 =>
             {
                 if (icon != null) b3.Icon(icon, iconColor, size: size);
                 if (label != null) b3.Text(label, style: mergedStyle.color is { } textColor ? ChipTextStyles.Get(textColor) : NoStyle);
-            }, draw: r =>
-            {
-                var clicked = Widgets.ButtonInvisible(r);
-                if (onHover != null && Mouse.IsOver(r)) onHover(r);
-
-                if (clicked && onClick != null)
-                {
-                    SoundDefOf.Tick_High.PlayOneShotOnCamera();
-                    onClick.Invoke(r);
-                }
             }, style: ChipRowStyle);
 
             if (onClose != null)
@@ -57,6 +47,15 @@ public static class ComponentChip
             ProfilerGui.Fill(r, CharacterCardUtility.StackElementBackground);
             Widgets.DrawHighlightIfMouseover(r);
         }, style: mergedStyle);
+
+        // The close button is a child of the chip and takes its own clicks first.
+        if (onClick != null)
+            chip.OnClick(e =>
+            {
+                SoundDefOf.Tick_High.PlayOneShotOnCamera();
+                onClick(e.Rect);
+            });
+        if (onHover != null) chip.OnHover(onHover);
     }
 
     /// <summary>

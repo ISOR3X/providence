@@ -32,8 +32,22 @@ public unsafe class UITree : IDisposable
     /// <summary>The scroll views currently open while drawing: the index at which each closes, and its state.</summary>
     private readonly List<(int end, int order, ScrollState state, WheelGuard guard, bool masked)> _openScrollViews = [];
 
-    /// <summary>Scratch stack of <see cref="FindOccluderUnderMouse" />: where each open ancestor's subtree ends, and the offset and clip it gives its children.</summary>
+    /// <summary>Scratch stack of <see cref="HitTest" />: where each open ancestor's subtree ends, and the offset and clip it gives its children.</summary>
     private readonly List<(int end, Vector2 offset, Rect clip)> _hitStack = [];
+
+    /// <summary>The nodes with something to do with the mouse that the mouse is over, topmost first, and where they are on screen. See <see cref="HitTest" />.</summary>
+    private readonly List<int> _hits = [];
+    private readonly List<Rect> _hitRects = [];
+
+    /// <summary>Scratch list of <see cref="HitTest" />: the same nodes, bottom first, before the ones hidden are dropped.</summary>
+    private readonly List<(int node, Rect rect)> _candidates = [];
+
+    /// <summary>The nodes in <see cref="_hits" /> are the ones whose mark is the current stamp, so looking one up costs nothing.</summary>
+    private int[] _hoverMark = new int[64];
+    private int _hoverStamp;
+
+    /// <summary>The node a click began on, until the mouse is released: a click is a press and a release on the same node.</summary>
+    private (ulong key, MouseButton button)? _pressed;
 
     /// <summary>
     ///     The nodes with an after-callback whose subtree is being drawn: the index at which each ends, its rect, and
@@ -183,8 +197,9 @@ public unsafe class UITree : IDisposable
         // A blocker under the mouse hides the mouse from everything drawn before it, in two ways. Moving the mouse
         // away is what makes Mouse.IsOver false (hover), but GUI.Button and scroll views do not care where it is, so
         // clicks, drags and scrolling are also hidden by marking the event as used (see MouseMask).
-        // A control that is already being dragged keeps its mouse, or it would jump when the drag passes the blocker.
-        var occluder = GUIUtility.hotControl == 0 ? FindOccluderUnderMouse(Event.current.mousePosition) : -1;
+        // A control that is already being dragged keeps its mouse, so it is not hidden then.
+        var occluder = HitTest(Event.current.mousePosition);
+        if (GUIUtility.hotControl != 0) occluder = -1;
 
         // Controls also ignore an event that is already used, which does not depend on where they think the mouse is.
         // Painting needs the real type, so only the events that click, drag or scroll are changed.
@@ -224,6 +239,8 @@ public unsafe class UITree : IDisposable
                 mask.Set(masked);
 
                 Frame.Draws[i]?.Invoke(rect);
+                if (Frame.Inputs[i].Flags != Interact.None && _hoverMark[i] == _hoverStamp && type == EventType.Repaint)
+                    RunHover(i, rect);
                 if (debug) Widgets.DrawRectFast(rect, Color.red with { a = 0.25f });
 
                 // Before the scroll view of the same node, which then closes first: this node's own scrolling is
@@ -250,6 +267,10 @@ public unsafe class UITree : IDisposable
             _openScrollViews.Clear();
             _openAfters.Clear();
         }
+
+        // Back at the top: every scroll view is closed, so the mouse is where the nodes were hit tested. A vanilla
+        // control drawn above has had its chance, and has used the event if it took it.
+        DispatchClicks();
 
         // Closes what ended at or before `upTo`, innermost first: a scroll view ends, or a node's after-callback runs.
         // The one opened last is the innermost, whichever kind it is. The mouse is not hidden when this is called.
@@ -324,14 +345,21 @@ public unsafe class UITree : IDisposable
         }
     }
 
-    /// <returns>
-    ///     The index of the last input-blocking node whose rect holds the mouse, or -1. Nodes before it are drawn blocked.
-    ///     The rects are where the nodes are on screen: scrolled by the scroll views they are in, and cut off by them.
-    /// </returns>
-    private int FindOccluderUnderMouse(Vector2 mouse)
+    /// <summary>
+    ///     Works out which nodes with something to do with the mouse the mouse is over, as they are on screen: scrolled
+    ///     by the scroll views they are in and cut off by them. They go into <see cref="_hits" /> topmost first (a node
+    ///     drawn later is above one drawn earlier), and the walk stops at the first node that is occluded: whatever is
+    ///     drawn before one of those is not under the mouse.
+    /// </summary>
+    /// <returns>The index of that occluding node, or -1.</returns>
+    private int HitTest(Vector2 mouse)
     {
-        var blockers = Frame.Blockers;
-        if (blockers.Count == 0) return -1;
+        _hits.Clear();
+        _hitRects.Clear();
+        _hoverStamp++;
+        var last = Frame.LastInteractive;
+        if (last < 0) return -1;
+        if (_hoverMark.Length < Frame.Count) Array.Resize(ref _hoverMark, Math.Max(Frame.Count, _hoverMark.Length * 2));
 
         // Children of a scroll view are laid out in its content space (see NodeOut): they sit at the view's position
         // minus how far it is scrolled, and only the part inside the view is on screen. Other nodes add nothing.
@@ -339,20 +367,16 @@ public unsafe class UITree : IDisposable
         stack.Clear();
         stack.Add((int.MaxValue, Vector2.zero, new Rect(-1e7f, -1e7f, 2e7f, 2e7f)));
 
-        var found = -1;
-        var next = 0;
-        for (var i = 0; next < blockers.Count; i++)
+        _candidates.Clear();
+        for (var i = 0; i <= last; i++)
         {
             while (stack[^1].end <= i) stack.RemoveAt(stack.Count - 1);
             var (_, offset, clip) = stack[^1];
             var l = Frame.Layouts[i];
             var screen = new Rect(l.x + offset.x, l.y + offset.y, l.width, l.height);
 
-            if (blockers[next] == i)
-            {
-                next++;
-                if (i > 0 && clip.Contains(mouse) && screen.Contains(mouse)) found = i;
-            }
+            if (Frame.Inputs[i].Flags != Interact.None && i > 0 && clip.Contains(mouse) && screen.Contains(mouse))
+                _candidates.Add((i, screen));
 
             var end = (int)Frame.Records[i].subtree_end;
             if (end <= i + 1) continue;
@@ -368,7 +392,87 @@ public unsafe class UITree : IDisposable
             stack.Add((end, new Vector2(screen.x - pos.x, screen.y - pos.y), Intersect(clip, view)));
         }
 
-        return found;
+        var occluder = -1;
+        for (var k = _candidates.Count - 1; k >= 0; k--)
+        {
+            var (node, rect) = _candidates[k];
+            _hits.Add(node);
+            _hitRects.Add(rect);
+            _hoverMark[node] = _hoverStamp;
+            if ((Frame.Inputs[node].Flags & Interact.Occlude) == 0) continue;
+            occluder = node;
+            break;
+        }
+
+        return occluder;
+    }
+
+    /// <summary>Runs the hover and tooltip handlers of a node the mouse is over, where the node is drawn.</summary>
+    private void RunHover(int index, Rect rect)
+    {
+        var handler = Frame.Inputs[index].Handler;
+        if (handler == 0) return;
+
+        var set = Frame.HandlerSets[handler - 1];
+        set.Hover?.Invoke(rect);
+        var tip = set.TipText ?? set.TipFunc?.Invoke();
+        if (tip != null) TooltipHandler.TipRegion(rect, tip);
+    }
+
+    /// <summary>
+    ///     Gives a press or a release of the mouse to the nodes under it, if nothing drawn took it. A click is a press
+    ///     and a release on the same node, like a button's, and goes to the topmost node under the mouse that handles
+    ///     clicks.
+    /// </summary>
+    private void DispatchClicks()
+    {
+        var current = Event.current;
+        var type = current.type;
+        if (type is not (EventType.MouseDown or EventType.MouseUp) || current.button is < 0 or > 2) return;
+
+        var button = (MouseButton)current.button;
+        if (type == EventType.MouseDown)
+        {
+            _pressed = null;
+            // A control that was pressed before is being dragged, and keeps the mouse.
+            if (GUIUtility.hotControl != 0) return;
+            foreach (var node in _hits)
+            {
+                if ((Frame.Inputs[node].Flags & Interact.Click) == 0) continue;
+                _pressed = (Frame.Records[node].key, button);
+                current.Use();
+                return;
+            }
+
+            return;
+        }
+
+        var pressed = _pressed;
+        _pressed = null;
+        if (pressed == null) return;
+
+        var modifiers = current.modifiers;
+        var clickCount = current.clickCount;
+        var first = true;
+        for (var k = 0; k < _hits.Count; k++)
+        {
+            var node = _hits[k];
+            var flags = Frame.Inputs[node].Flags;
+            if ((flags & Interact.Click) == 0) continue;
+
+            // The topmost clickable node has to be the one the press began on, or there is no click. A node the click
+            // goes on to (see Bubble) was not pressed.
+            if (first && (Frame.Records[node].key != pressed.Value.key || button != pressed.Value.button)) return;
+            first = false;
+
+            var l = Frame.Layouts[node];
+            var click = new ClickEvent(new Rect(l.x, l.y, l.width, l.height), _hitRects[k], button, modifiers, clickCount);
+            var handler = Frame.HandlerSets[Frame.Inputs[node].Handler - 1].Click;
+            current.Use();
+            handler?.Invoke(click);
+
+            if ((flags & Interact.Bubble) == 0) return;
+        }
     }
 
     private static Rect Intersect(Rect a, Rect b)

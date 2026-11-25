@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
+using Void.Native;
 
 namespace Void;
 
@@ -70,6 +71,8 @@ public class UIBranch
     ///     A scroll container the node is inside of does not scroll while the mouse is over the node.
     /// </param>
     /// <param name="drawAfter">
+    ///     Being replaced by <see cref="UINode.OnClick" /> and <see cref="UINode.OnHover" /> on the returned node, which
+    ///     go by where the nodes are on screen and so do not have to wait for the children to be drawn.
     ///     Called once this node's whole subtree is drawn. A node's own <paramref name="draw" /> comes before its
     ///     children's, so it cannot tell whether one of them took an input event; this can. IMGUI controls mark the
     ///     events they act on as used (<c>Event.current.type == EventType.Used</c>), so a node that reacts to input
@@ -83,7 +86,7 @@ public class UIBranch
         var key = _tree.Nodes.Child(_key, ResolveKey(id, file, line));
         var index = _tree.Frame.Open(key, draw, _tree.Nodes.Style(key, style), context,
             _tree.Nodes.Measure(key, context), drawAfter);
-        if (blocksInput) _tree.Frame.Blockers.Add(index);
+        if (blocksInput) _tree.Frame.Want(index, Interact.Occlude);
 
         // Children append themselves after this node; Close records where its subtree ends.
         // Context rides along to children; the tree itself never stores it.
@@ -98,7 +101,7 @@ public class UIBranch
             _tree.Frame.Close(index);
         }
 
-        return new UINode(key);
+        return new UINode(key, _tree, index);
     }
 
     /// <summary>
