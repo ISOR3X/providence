@@ -45,6 +45,8 @@ public static partial class Components
         Widgets.DrawAtlas(rect, atlas);
     }
 
+    private static readonly Action<ClickEvent> SwallowClick = static _ => { };
+
     extension(UIBranch branch)
     {
         public UINode Button(string? label = null, Texture? icon = null,
@@ -63,20 +65,11 @@ public static partial class Components
 
             var textColor = mergedStyle.color ?? variant.TextColor(color, disabled);
 
-            return branch.Div(draw: r =>
+            var node = branch.Div(draw: r =>
             {
-                var clicked = Widgets.ButtonInvisible(r);
-
+                // What Widgets.ButtonInvisible did besides the click: the sound of the mouse coming over a button.
+                MouseoverSounds.DoRegion(r);
                 variant.Draw(r, color, disabled, DrawSolidButton);
-
-                if (onHover != null && Mouse.IsOver(r))
-                    onHover(r);
-
-                if (clicked && !disabled)
-                {
-                    SoundDefOf.Tick_High.PlayOneShotOnCamera();
-                    onClick?.Invoke(r);
-                }
             }, builder: b =>
             {
                 if (icon != null)
@@ -84,6 +77,16 @@ public static partial class Components
                 if (label != null)
                     b.Text(label, ButtonLabelStyles.Get((size, textColor)));
             }, style: mergedStyle, id: key);
+
+            // A button takes a click also when it does nothing (disabled, or no handler), so it does not go on to
+            // whatever is under it.
+            node.OnClick(disabled || onClick == null ? SwallowClick : e =>
+            {
+                SoundDefOf.Tick_High.PlayOneShotOnCamera();
+                onClick(e.Rect);
+            });
+            if (onHover != null) node.OnHover(onHover);
+            return node;
         }
     }
 

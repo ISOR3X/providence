@@ -2,6 +2,7 @@ using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.Sound;
 using Void;
 using Void.Components;
 using Void.Native;
@@ -126,7 +127,8 @@ public class Window_ColorPicker(
             for (var i = 0; i < _palette.Count; i++)
             {
                 var color = _palette[i];
-                swatches.Div(draw: r => DrawSwatch(r, color), id: $"c{i}", style: Box().Size(SwatchSize, SwatchSize));
+                swatches.Div(draw: r => DrawSwatch(r, color), id: $"c{i}", style: Box().Size(SwatchSize, SwatchSize))
+                    .OnClick(_ => SetFrom(color));
             }
 
             swatches.Div(draw: r =>
@@ -134,9 +136,9 @@ public class Window_ColorPicker(
                 Widgets.DrawLightHighlight(r);
                 Widgets.DrawHighlightIfMouseover(r);
                 GUI.DrawTexture(r.ContractedBy(GenUI.GapTiny), ProvidenceTex.Randomize);
-                TooltipHandler.TipRegion(r, "Random color");
-                if (Widgets.ButtonInvisible(r)) SetFrom(GenColor.RandomColorOpaque());
-            }, id: "random", style: Box().Size(SwatchSize, SwatchSize));
+                MouseoverSounds.DoRegion(r);
+            }, id: "random", style: Box().Size(SwatchSize, SwatchSize)).Tooltip("Random color")
+                .OnClick(_ => SetFrom(GenColor.RandomColorOpaque()));
         }, style: Row(new TaffyAxes(GenUI.GapTiny, GenUI.GapTiny)).FlexWrap().OverflowYAuto().Flex1().MinHeight(0f)
             .AlignContent(TaffyAlignContent.FlexStart));
 
@@ -153,7 +155,7 @@ public class Window_ColorPicker(
         else Widgets.DrawLightHighlight(r);
         Widgets.DrawHighlightIfMouseover(r);
         Widgets.DrawRectFast(r.ContractedBy(GenUI.GapTiny), color);
-        if (Widgets.ButtonInvisible(r)) SetFrom(color);
+        MouseoverSounds.DoRegion(r);
     }
 
     private static void DrawPreview(Rect r, Color color, string label)

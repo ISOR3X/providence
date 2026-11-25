@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
+using Verse.Sound;
 using Verse.ProfilerUI;
 using Void;
 using static Void.Styles;
@@ -19,17 +20,17 @@ public static class ComponentColorSwatch
         [CallerLineNumber] int line = 0)
     {
         var key = UIBranch.ResolveKey(id, file, line);
-        return b.Div(draw: r =>
+        var node = b.Div(draw: r =>
         {
             Widgets.DrawLightHighlight(r);
             ProfilerGui.Fill(r.ContractedBy(GenUI.GapTiny), color);
-            // TODO: Extract button logic (sound!) so we can make headless buttons easily. 
-            if (onClick != null)
-            {
-                Widgets.DrawHighlightIfMouseover(r);
-                if (Widgets.ButtonInvisible(r)) onClick(r);
-            }
-            if (onHover != null && Mouse.IsOver(r)) onHover(r);
+            if (onClick == null) return;
+            Widgets.DrawHighlightIfMouseover(r);
+            MouseoverSounds.DoRegion(r);
         }, style: style == null ? SwatchStyle : style.Merge(SwatchStyle), id: key);
+
+        if (onClick != null) node.OnClick(e => onClick(e.Rect));
+        if (onHover != null) node.OnHover(onHover);
+        return node;
     }
 }

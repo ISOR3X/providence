@@ -390,8 +390,18 @@ Built as designed in 4 and 5, with these differences from the text above:
   Hover now covers the whole chip, not just the label.
 - Tests: `HandlerTests.cs` (6 cases: topmost wins, release on another node, bubbling, scroll views and blockers, hover,
   a vanilla control taking the press, and a chip). Bench: no change in build, draw or allocation.
-- Not done: `Button` and the other components, `drawAfter` removal, `Tooltip` (compiles, not tested), `ClickEvent`
-  button other than left (the code is there, the tests are not), real mouse input.
+- Components converted since: `Button` (a disabled button, or one without a handler, still takes the click so it does not
+  go on to what is under it), `Checkbox`, `Collapsible`, `PanelToggle`, `ColorSwatch`, `LabeledWidget`, `Carousel`
+  (through a new `itemNode` hook on `HorizontalList`), `List`/`Table` rows (`onRowClick`/`onRowHover` replace
+  `drawRowAfter`; a table row now selects on release, not on press), the color picker, the pawn grid, the load window and
+  the object explorer (its fold arrow is a node of its own now). `drawAfter`, `DrawsAfter` and the hook scopes in
+  `DrawNodes` are gone. The mouse-over sound that `ButtonInvisible` played is now `MouseoverSounds.DoRegion` in those
+  nodes' draw callbacks.
+- Still on `ButtonInvisible`: the spinner of `InputNumber` (a hold-to-repeat button inside a text field).
+- Cost: bench timings unchanged; allocation up about 4 % (each `Button` allocates a click closure next to its draw
+  closure). A state-passing overload (`OnClick(state, static (s, e) => ...)`) would take that back.
+- Not done: `Tooltip` (compiles, not tested), a `ClickEvent` button other than left (the code is there, the tests are
+  not), real mouse input.
 
 ## 10. Test plan
 

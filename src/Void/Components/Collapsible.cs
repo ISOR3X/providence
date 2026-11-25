@@ -35,24 +35,23 @@ public static partial class Components
 
             branch.Div(b =>
             {
-                b.Div(inner =>
+                var header = b.Div(inner =>
                     {
                         inner.Text(title, Box().Font(GameFont.Tiny));
                         inner.Text(open ? "▼" : "◀");
-                    }, r =>
+                    }, disabled ? null : r =>
                     {
-                        if (disabled) return;
                         Widgets.DrawHighlightIfMouseover(r);
-                        if (Widgets.ButtonInvisible(r))
-                        {
-                            var sound = open ? SoundDefOf.Tick_High : SoundDefOf.Tick_Low;
-                            sound.PlayOneShotOnCamera();
-                            onToggle(!open);
-                        }
-
-                        ;
+                        MouseoverSounds.DoRegion(r);
                     },
                     style: CollapsibleHeaderStyle);
+                if (!disabled)
+                    header.OnClick(_ =>
+                    {
+                        var sound = open ? SoundDefOf.Tick_High : SoundDefOf.Tick_Low;
+                        sound.PlayOneShotOnCamera();
+                        onToggle(!open);
+                    });
                 if (open) content(b);
             }, style: resolvedStyle, id: key);
         }

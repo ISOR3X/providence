@@ -53,7 +53,8 @@ public class Window_Grid<T>(
         area.Div(items =>
         {
             foreach (var item in view)
-                items.Div(draw: r => DrawCell(r, item), style: Box().Width(_cellSize).Height(_cellSize));
+                items.Div(draw: r => DrawCell(r, item), style: Box().Width(_cellSize).Height(_cellSize))
+                    .OnClick(_ => Select(item)).OnHover(r => OnRowHover(r, item));
         }, style: Row().OverflowYAuto().FlexWrap().Flex1().MinHeight(0f).Gap(GenUI.GapTiny).JustifyStart()
             .ItemsStart().AlignContent(TaffyAlignContent.FlexStart));
     }
@@ -66,8 +67,5 @@ public class Window_Grid<T>(
         MouseoverSounds.DoRegion(r);
 
         drawItem(r, item);
-
-        if (Mouse.IsOver(r)) OnRowHover(r, item);
-        if (Widgets.ButtonInvisible(r)) Select(item);
     }
 }

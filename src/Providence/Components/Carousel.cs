@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
+using Verse.Sound;
 using Void;
 using Void.Components;
 using static Void.Components.Components;
@@ -100,22 +101,26 @@ public static class ComponentCarousel
                 else if (loop) handle.ScrollIntoView(direction < 0 ? count - 1 : 0);
             }
 
-            // Paints behind each item and handles the mouse on it.
+            // Paints behind each item.
             Func<T, int, Action<Rect>?> itemDraw = (item, index) => r =>
             {
                 Widgets.DrawLightHighlight(r);
                 Widgets.DrawHighlightIfMouseover(r);
                 if (selecting && index == selected) Widgets.DrawHighlightSelected(r);
-
-                if (!Mouse.IsOver(r)) return;
-                onHover?.Invoke(r, item);
-                if (selecting && Widgets.ButtonInvisible(r)) onSelect!(index);
+                if (selecting) MouseoverSounds.DoRegion(r);
             };
+
+            // Handles the mouse on each item.
+            void ItemNode(UINode node, T item, int index)
+            {
+                if (selecting) node.OnClick(_ => onSelect!(index));
+                if (onHover != null) node.OnHover(r => onHover(r, item));
+            }
 
             row.Button("◀", onClick: _ => Step(-1), variant: ComponentVariant.Ghost, disabled: !canBack,
                 size: ComponentSize.Large, style: ArrowStyle);
 
-            row.HorizontalList(items, drawItem, itemWidth, maxItemsVisibleAtOnce, itemKey, itemDraw: itemDraw,
+            row.HorizontalList(items, drawItem, itemWidth, maxItemsVisibleAtOnce, itemKey, itemDraw: itemDraw, itemNode: ItemNode,
                 handle: handle, style: (block ? BlockListGapStyles : ListGapStyles).Get(mergedStyle.gap?.Width.value ?? 0f));
 
             row.Button("▶", onClick: _ => Step(1), variant: ComponentVariant.Ghost, disabled: !canForward,

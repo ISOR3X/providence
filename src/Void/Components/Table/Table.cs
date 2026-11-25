@@ -308,40 +308,17 @@ public static partial class ComponentTable
                     for (var c = 0; c < columns.Count; c++)
                     {
                         var column = columns[c];
-                        row.Div(cell => column.Cell(cell, item),
-                            column.OnCellHover is { } hover
-                                ? r =>
-                                {
-                                    if (Mouse.IsOver(r)) hover(r, item);
-                                }
-                                : null,
-                            style: cellStyles[c], id: TableCellId(c));
+                        var cellNode = row.Div(cell => column.Cell(cell, item), style: cellStyles[c], id: TableCellId(c));
+                        if (column.OnCellHover is { } hover) cellNode.OnHover(r => hover(r, item));
                     }
                 }, options.RowHeight, options.RowKey,
-                drawRow: drawRow == null && onRowHover == null
-                    ? null
-                    : (r, item, index) => DrawTableRow(r, index, item, drawRow, onRowHover),
-                drawRowAfter: onRowClick == null ? null : (r, item, _) => DoTableRowClick(r, item, onRowClick),
+                drawRow: drawRow,
+                onRowClick: onRowClick == null ? null : (_, item, _) => onRowClick(item),
+                onRowHover: onRowHover == null ? null : (r, item, _) => onRowHover(r, item),
                 emptyText: options.EmptyText ?? "No results available.", overscan: TableOverscan,
                 // TODO: Use OverflowAuto?
                 style: fills ? TableListFillStyle : scrolls ? null : TableListFitsStyle);
         }, style: style == null ? TableRootStyle : style.Merge(TableRootStyle), id: key);
     }
 
-    /// <summary>
-    ///     Reports a click on a row, from after its cells are drawn: a button or input in a cell has taken the event by
-    ///     then (it is no longer a mouse-down), and that click is not for the row.
-    /// </summary>
-    private static void DoTableRowClick<TRow>(Rect r, TRow item, Action<TRow> onRowClick)
-    {
-        var e = Event.current;
-        if (e.type == EventType.MouseDown && e.button == 0 && Mouse.IsOver(r)) onRowClick(item);
-    }
-
-    private static void DrawTableRow<TRow>(Rect r, int index, TRow item,
-        Action<Rect, TRow, int>? drawRow, Action<Rect, TRow>? onRowHover)
-    {
-        drawRow?.Invoke(r, item, index);
-        if (onRowHover != null && Mouse.IsOver(r)) onRowHover(r, item);
-    }
 }

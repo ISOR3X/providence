@@ -2,6 +2,7 @@ using UnityEngine;
 using Verse;
 using Providence.Components;
 using Void;
+using Void.Components;
 using static Providence.Tests.TestFixture;
 using static Void.Styles;
 
@@ -29,6 +30,10 @@ internal static class HandlerTests
         yield return new TestCase("handlers", "a control that took the press keeps the click", VanillaTakesPress,
             NeedsPaint: true);
         yield return new TestCase("handlers", "a chip clicks and shows hover through its node", ChipClicks, NeedsPaint: true);
+        yield return new TestCase("handlers", "a labeled checkbox toggles once, from the label or the box", LabeledCheckbox,
+            NeedsPaint: true);
+        yield return new TestCase("handlers", "a button clicks on release, a disabled one swallows the click", ButtonClicks,
+            NeedsPaint: true);
     }
 
     private static void TopmostGetsClick()
@@ -145,6 +150,71 @@ internal static class HandlerTests
 
         Expect(typeAfter == EventType.Used, "the press was not taken by the button");
         Expect(log.Count == 0, $"a node clicked although a button took the press: [{string.Join(",", log)}]");
+    }
+
+    private static void ButtonClicks()
+    {
+        foreach (var disabled in new[] { false, true })
+        {
+            var log = new List<string>();
+            using var tree = new UITree();
+            var mouse = new Vector2(10f, 8f);
+            foreach (var type in new[] { EventType.MouseDown, EventType.MouseUp })
+            {
+                var e = Event.current;
+                var (saved, real) = (e.type, e.mousePosition);
+                try
+                {
+                    e.type = type;
+                    tree.Build(root => root.Div(b => b.Button("Go", onClick: _ => log.Add("button"), disabled: disabled,
+                            style: Box().Size(80f, 24f)), style: Column().Size(400f, 100f), id: "p")
+                        .OnClick(_ => log.Add("parent")), Column().Size(400f, 300f));
+                    tree.Draw(new Rect(real.x - mouse.x, real.y - mouse.y, 400f, 300f));
+                }
+                finally
+                {
+                    e.type = saved;
+                    GUIUtility.hotControl = 0;
+                }
+
+                if (type == EventType.MouseDown)
+                    Expect(log.Count == 0, $"a press already clicked [{string.Join(",", log)}]");
+            }
+
+            var expected = disabled ? "" : "button";
+            Expect(string.Join(",", log) == expected,
+                $"{(disabled ? "a disabled" : "an enabled")} button gave [{string.Join(",", log)}], expected [{expected}]");
+        }
+    }
+
+    private static void LabeledCheckbox()
+    {
+        var boxX = 100f + StandardComponentSize.ButtonWidth_Default - 24f + GenUI.GapTiny + 8f;
+        foreach (var (what, x) in new[] { ("label", 10f), ("box", boxX) })
+        {
+            var log = new List<string>();
+            using var tree = new UITree();
+            var mouse = new Vector2(x, 8f);
+            foreach (var type in new[] { EventType.MouseDown, EventType.MouseUp })
+            {
+                var e = Event.current;
+                var (saved, real) = (e.type, e.mousePosition);
+                try
+                {
+                    e.type = type;
+                    tree.Build(root => root.LabeledCheckbox("Label", false, v => log.Add(v ? "on" : "off")),
+                        Column().Size(400f, 300f));
+                    tree.Draw(new Rect(real.x - mouse.x, real.y - mouse.y, 400f, 300f));
+                }
+                finally
+                {
+                    e.type = saved;
+                    GUIUtility.hotControl = 0;
+                }
+            }
+
+            Expect(log.Count == 1 && log[0] == "on", $"a click on the {what} gave [{string.Join(",", log)}], expected [on]");
+        }
     }
 
     private static void ChipClicks()

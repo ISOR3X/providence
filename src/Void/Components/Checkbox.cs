@@ -46,19 +46,22 @@ public static partial class Components
             var baseStyle = CheckboxStyles.Get(size);
             var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
 
-            return branch.Div(draw: r =>
+            var node = branch.Div(draw: r =>
             {
                 // Square, even if a style stretched it.
                 var side = Mathf.Min(r.width, r.height);
                 Widgets.CheckboxDraw(r.x, r.y, value, disabled, side);
-
-                if (onHover != null && Mouse.IsOver(r)) onHover(r);
-
-                if (disabled || !Widgets.ButtonInvisible(r)) return;
-
-                (value ? SoundDefOf.Checkbox_TurnedOff : SoundDefOf.Checkbox_TurnedOn).PlayOneShotOnCamera();
-                onChange(!value);
+                if (!disabled) MouseoverSounds.DoRegion(r);
             }, style: mergedStyle, id: key);
+
+            if (onHover != null) node.OnHover(onHover);
+            if (!disabled)
+                node.OnClick(_ =>
+                {
+                    (value ? SoundDefOf.Checkbox_TurnedOff : SoundDefOf.Checkbox_TurnedOn).PlayOneShotOnCamera();
+                    onChange(!value);
+                });
+            return node;
         }
     }
 }

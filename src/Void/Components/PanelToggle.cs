@@ -40,16 +40,20 @@ public static partial class Components
         {
             var key = UIBranch.ResolveKey(id, file, line);
 
-            return branch.Div(draw: r =>
+            var node = branch.Div(draw: r =>
             {
                 Widgets.DrawHighlightIfMouseover(r);
+                MouseoverSounds.DoRegion(r);
                 DrawPanelGlyph(r, side, open);
+            }, style: style == null ? PanelToggleStyle : style.Merge(PanelToggleStyle), id: key);
 
-                if (tooltip != null && Mouse.IsOver(r)) TooltipHandler.TipRegion(r, tooltip);
-                if (!Widgets.ButtonInvisible(r)) return;
+            node.OnClick(_ =>
+            {
                 (open ? SoundDefOf.Tick_High : SoundDefOf.Tick_Low).PlayOneShotOnCamera();
                 onToggle(!open);
-            }, style: style == null ? PanelToggleStyle : style.Merge(PanelToggleStyle), id: key);
+            });
+            if (tooltip != null) node.Tooltip(tooltip);
+            return node;
         }
     }
 

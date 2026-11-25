@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
+using Verse.Sound;
 using Void;
 using Void.Components;
 using Void.Native;
@@ -43,17 +44,23 @@ public static class ComponentLabeledWidget
 
         var labelStyle = LabelStyles.Get((labelWidth.Value, SizeToFont(size), disabled));
 
-        return b.Div(b2 =>
+        Action<Rect>? draw = onHover == null && onClick == null
+            ? null
+            : r =>
+            {
+                if (onHover != null) Widgets.DrawHighlightIfMouseover(r);
+                if (onClick != null) MouseoverSounds.DoRegion(r);
+            };
+
+        var node = b.Div(b2 =>
         {
             b2.Text(label, labelStyle);
             builder(b2);
-        }, r =>
-        {
-            if (onHover != null)
-                Widgets.DrawHighlightIfMouseover(r);
-            onHover?.Invoke(r);
-            if (onClick != null && Widgets.ButtonInvisible(r)) onClick();
-        }, id: key, style: mergedStyle);
+        }, draw, id: key, style: mergedStyle);
+
+        if (onClick != null) node.OnClick(_ => onClick());
+        if (onHover != null) node.OnHover(onHover);
+        return node;
     }
 
     public static void LabeledSlider(this UIBranch b, string label, int value, Action<int> onChange, int min = 0,

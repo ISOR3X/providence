@@ -44,6 +44,7 @@ public static class ComponentChip
                     style: CloseButtonStyle);
         }, draw: r =>
         {
+            MouseoverSounds.DoRegion(r);
             ProfilerGui.Fill(r, CharacterCardUtility.StackElementBackground);
             Widgets.DrawHighlightIfMouseover(r);
         }, style: mergedStyle);

@@ -132,7 +132,8 @@ internal sealed class ObjectExplorer
                     size: ComponentSize.Small, style: ToolbarButtonStyle);
             }, style: ToolbarStyle);
             b2.List(_rows, DrawRow, RowHeight,
-                drawRow: (rect, row, _) => DrawRowBackground(rect, row, current, navigate), style: ListStyle);
+                drawRow: (rect, row, _) => PaintRow(rect, row, current),
+                onRowClick: (_, row, _) => ClickRow(row, current, navigate), style: ListStyle);
         }, style: RootStyles.Get(Mathf.RoundToInt(_width)));
 
         b.Splitter(_width, w => _width = w, MinWidth, MaxWidth);
@@ -197,13 +198,22 @@ internal sealed class ObjectExplorer
         _searched = null;
     }
 
-    private static void DrawRow(UIBranch b, Row row)
+    private void DrawRow(UIBranch b, Row row)
     {
         b.Div(b2 =>
         {
             if (row.Expandable)
-                b2.Div(draw: r => GUI.DrawTexture(r, row.Open ? TexButton.Collapse : TexButton.Reveal),
+            {
+                var arrow = b2.Div(draw: r => GUI.DrawTexture(r, row.Open ? TexButton.Collapse : TexButton.Reveal),
                     style: SlotStyle);
+                // The arrow of an object folds it; a click anywhere else on the row navigates (a group folds anywhere).
+                if (row.Node is not ExplorerGroup)
+                    arrow.OnClick(_ =>
+                    {
+                        (row.Open ? SoundDefOf.TabClose : SoundDefOf.TabOpen).PlayOneShotOnCamera();
+                        SetOpen(row.Node, "", !row.Open);
+                    });
+            }
             else
                 b2.Div(style: SlotStyle);
 
@@ -233,27 +243,28 @@ internal sealed class ObjectExplorer
         }, style: RowStyles.Get(row.Depth));
     }
 
+    /// <summary>Hover and selection for a whole row.</summary>
+    private static void PaintRow(Rect rect, Row row, object current)
+    {
+        if (row.Node is not ExplorerGroup && ReferenceEquals(row.Node, current)) Widgets.DrawHighlightSelected(rect);
+        Widgets.DrawHighlightIfMouseover(rect);
+        MouseoverSounds.DoRegion(rect);
+    }
+
     /// <summary>
-    ///     Hover, selection and clicks for a whole row. The fold arrow is not a button of its own (the row's button would
-    ///     take the click first): a click on the arrow folds, anywhere else on an object navigates, and anywhere on a
-    ///     group folds.
+    ///     A click on a row: a group folds, an object navigates. The fold arrow of an object is a node of its own, which
+    ///     takes its clicks first.
     /// </summary>
-    private void DrawRowBackground(Rect rect, Row row, object current, Action<object> navigate)
+    private void ClickRow(Row row, object current, Action<object> navigate)
     {
         var group = row.Node as ExplorerGroup;
-        if (group == null && ReferenceEquals(row.Node, current)) Widgets.DrawHighlightSelected(rect);
-        Widgets.DrawHighlightIfMouseover(rect);
-        if (!Widgets.ButtonInvisible(rect)) return;
-
-        var arrowEnd = rect.x + row.Depth * Indent + GenUI.GapTiny + ArrowSize;
-        var onArrow = Event.current.mousePosition.x < arrowEnd;
-        if (row.Expandable && (group != null || onArrow))
+        if (group != null)
         {
+            if (!row.Expandable) return;
             (row.Open ? SoundDefOf.TabClose : SoundDefOf.TabOpen).PlayOneShotOnCamera();
-            if (group != null) SetOpen(group.Owner, group.Id, !row.Open);
-            else SetOpen(row.Node, "", !row.Open);
+            SetOpen(group.Owner, group.Id, !row.Open);
         }
-        else if (group == null && !ReferenceEquals(row.Node, current))
+        else if (!ReferenceEquals(row.Node, current))
         {
             SoundDefOf.Click.PlayOneShotOnCamera();
             navigate(row.Node);

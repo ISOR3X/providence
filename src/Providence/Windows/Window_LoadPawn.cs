@@ -1,6 +1,7 @@
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.Sound;
 using RimWorld.Planet;
 using Void;
 using Void.Components;
@@ -72,11 +73,9 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
                 if (i % 2 == 1) Widgets.DrawLightHighlight(r);
                 if (IsHighlighted(e)) Widgets.DrawHighlightSelected(r);
                 Widgets.DrawHighlightIfMouseover(r);
+                MouseoverSounds.DoRegion(r);
             },
-            drawRowAfter: (r, e, _) =>
-            {
-                if (Widgets.ButtonInvisible(r)) Select(e);
-            },
+            onRowClick: (_, e, _) => Select(e),
             style: Box().Flex1().MinHeight(0f));
     }
 

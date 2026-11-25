@@ -24,7 +24,7 @@ internal static class MaskingTests
     //   occIn       inside the scroll view, content (100,100)..(200,160): blocks input
     //   occOut      on the root, (300,30)..(380,110): blocks input
     private static readonly string[] Order =
-        ["header", "headerAfter", .. Enumerable.Range(0, 20).Select(i => $"row{i}"), "occIn", "occOut"];
+        ["header", .. Enumerable.Range(0, 20).Select(i => $"row{i}"), "occIn", "occOut"];
 
     public static IEnumerable<TestCase> Cases()
     {
@@ -66,7 +66,7 @@ internal static class MaskingTests
                 if (e.type != EventType.Used && r.Contains(e.mousePosition)) seenOver.Add(id);
             });
 
-            var expectedOver = holder == null ? [] : holder == "header" ? ["header", "headerAfter"] : new List<string> { holder };
+            var expectedOver = holder == null ? [] : new List<string> { holder };
             Expect(seenOver.SequenceEqual(expectedOver),
                 $"{what}, {type}: the mouse is seen by [{string.Join(",", seenOver)}], expected [{string.Join(",", expectedOver)}]");
 
@@ -85,7 +85,6 @@ internal static class MaskingTests
         var took = new List<string>();
         Run(EventType.MouseDown, scroll, mouse, (id, r) =>
         {
-            if (id == "headerAfter") return;
             var before = Event.current.type;
             Widgets.ButtonInvisible(r);
             // A button that takes the mouse down uses the event and makes itself the hot control.
@@ -137,8 +136,7 @@ internal static class MaskingTests
     private static void Build(UIBranch root, float scroll, Action<string, Rect> Probe)
     {
 
-        root.Div(draw: r => Probe("header", r), style: Box().Height(20f), id: "header",
-            drawAfter: r => Probe("headerAfter", r));
+        root.Div(draw: r => Probe("header", r), style: Box().Height(20f), id: "header");
         root.Div(b =>
         {
             b.UpsertState<ScrollState>("scroll", () => new ScrollState()).pos = new Vector2(0f, scroll);

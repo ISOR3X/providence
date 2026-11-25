@@ -30,7 +30,7 @@ public unsafe class UITree : IDisposable
     internal readonly NodeTable Nodes = new();
 
     /// <summary>The scroll views currently open while drawing: the index at which each closes, and its state.</summary>
-    private readonly List<(int end, int order, ScrollState state, WheelGuard guard, bool masked)> _openScrollViews = [];
+    private readonly List<(int end, ScrollState state, WheelGuard guard, bool masked)> _openScrollViews = [];
 
     /// <summary>Scratch stack of <see cref="HitTest" />: where each open ancestor's subtree ends, and the offset and clip it gives its children.</summary>
     private readonly List<(int end, Vector2 offset, Rect clip)> _hitStack = [];
@@ -48,13 +48,6 @@ public unsafe class UITree : IDisposable
 
     /// <summary>The node a click began on, until the mouse is released: a click is a press and a release on the same node.</summary>
     private (ulong key, MouseButton button)? _pressed;
-
-    /// <summary>
-    ///     The nodes with an after-callback whose subtree is being drawn: the index at which each ends, its rect, and
-    ///     whether the mouse was hidden from it. <c>order</c> is shared with <see cref="_openScrollViews" />, to tell
-    ///     which of the two opened last.
-    /// </summary>
-    private readonly List<(int end, int order, Action<Rect> hook, Rect rect, bool masked)> _openAfters = [];
 
     /// <summary>How many times the tree was built, so a rebuild within a frame is not mistaken for the same build.</summary>
     private int _buildCount;
@@ -207,9 +200,6 @@ public unsafe class UITree : IDisposable
         var maskType = type is EventType.MouseDown or EventType.MouseUp or EventType.MouseDrag or EventType.ScrollWheel;
         var mask = new MouseMask(maskType);
 
-        _openAfters.Clear();
-        var order = 0;
-
         // Closes the scroll views even if a draw callback throws, so IMGUI's clip stack stays balanced.
         try
         {
@@ -220,7 +210,7 @@ public unsafe class UITree : IDisposable
                 // again for each node, from what the mouse is in the clip it is drawn in.
                 mask.Lift();
 
-                // Close the scroll views whose content ended before this node, and run what comes after those nodes.
+                // Close the scroll views whose content ended before this node.
                 CloseScopes(i);
 
                 var layout = Frame.Layouts[i];
@@ -243,16 +233,11 @@ public unsafe class UITree : IDisposable
                     RunHover(i, rect);
                 if (debug) Widgets.DrawRectFast(rect, Color.red with { a = 0.25f });
 
-                // Before the scroll view of the same node, which then closes first: this node's own scrolling is
-                // inside it, so what runs after it is outside that.
-                if (Frame.DrawsAfter[i] is { } after)
-                    _openAfters.Add(((int)Frame.Records[i].subtree_end, order++, after, rect, masked));
-
                 if ((layout.flags & (NODE_SCROLL_X | NODE_SCROLL_Y)) != 0)
                 {
                     mask.Lift();
                     var state = BeginScrollView(Frame.Records[i].key, rect, layout, masked && maskType, out var guard);
-                    _openScrollViews.Add(((int)Frame.Records[i].subtree_end, order++, state, guard, masked));
+                    _openScrollViews.Add(((int)Frame.Records[i].subtree_end, state, guard, masked));
                 }
             }
 
@@ -265,44 +250,20 @@ public unsafe class UITree : IDisposable
             for (var i = _openScrollViews.Count - 1; i >= 0; i--)
                 EndScrollView(_openScrollViews[i].guard, false);
             _openScrollViews.Clear();
-            _openAfters.Clear();
         }
 
         // Back at the top: every scroll view is closed, so the mouse is where the nodes were hit tested. A vanilla
         // control drawn above has had its chance, and has used the event if it took it.
         DispatchClicks();
 
-        // Closes what ended at or before `upTo`, innermost first: a scroll view ends, or a node's after-callback runs.
-        // The one opened last is the innermost, whichever kind it is. The mouse is not hidden when this is called.
+        // Closes the scroll views that ended at or before `upTo`, innermost first. The mouse is not hidden when this is
+        // called.
         void CloseScopes(int upTo)
         {
-            while (true)
+            while (_openScrollViews.Count > 0 && upTo >= _openScrollViews[^1].end)
             {
-                var view = _openScrollViews.Count > 0 && upTo >= _openScrollViews[^1].end;
-                var hasAfter = _openAfters.Count > 0 && upTo >= _openAfters[^1].end;
-                if (!view && !hasAfter) return;
-
-                if (!hasAfter || (view && _openScrollViews[^1].order > _openAfters[^1].order))
-                {
-                    EndScrollView(_openScrollViews[^1].guard, _openScrollViews[^1].masked && maskType);
-                    _openScrollViews.RemoveAt(_openScrollViews.Count - 1);
-                    continue;
-                }
-
-                var (_, _, hook, rect, masked) = _openAfters[^1];
-                _openAfters.RemoveAt(_openAfters.Count - 1);
-
-                // The node was drawn with the mouse hidden by a blocker: hide it from this too, as it was from the node.
-                var hookMask = new MouseMask(maskType);
-                hookMask.Set(masked);
-                try
-                {
-                    hook(rect);
-                }
-                finally
-                {
-                    hookMask.Lift();
-                }
+                EndScrollView(_openScrollViews[^1].guard, _openScrollViews[^1].masked && maskType);
+                _openScrollViews.RemoveAt(_openScrollViews.Count - 1);
             }
         }
     }
