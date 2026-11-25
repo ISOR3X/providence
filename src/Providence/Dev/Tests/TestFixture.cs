@@ -3,7 +3,7 @@ using Verse;
 namespace Providence.Tests;
 
 /// <summary>One test: the suite it belongs to, its name, and what it does.</summary>
-internal sealed record TestCase(string Suite, string Name, Action Run);
+internal sealed record TestCase(string Suite, string Name, Action Run, bool NeedsPaint = false);
 
 /// <summary>
 ///     What the tests share: a pawn to work on, a folder to write to, and the way a test says what is wrong. A test

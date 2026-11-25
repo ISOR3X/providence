@@ -65,8 +65,9 @@ public class UIBranch
 
     /// <param name="blocksInput">
     ///     Keeps the mouse from reaching everything drawn before this node (hover, clicks, scrolling) while it is over the
-    ///     node's rect, e.g. for an overlay. Only the node's own subtree still sees the mouse. Use it on a node that is
-    ///     not inside a scroll container.
+    ///     node's rect, e.g. for an overlay. Only the node's own subtree still sees the mouse. It also works inside a
+    ///     scroll container: the node's rect is taken as it is on screen, scrolled and cut off by the views it is in.
+    ///     A scroll container the node is inside of does not scroll while the mouse is over the node.
     /// </param>
     /// <param name="drawAfter">
     ///     Called once this node's whole subtree is drawn. A node's own <paramref name="draw" /> comes before its

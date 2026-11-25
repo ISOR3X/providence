@@ -15,11 +15,13 @@ namespace Providence.Tests;
 internal static class TestRunner
 {
     private static readonly Func<IEnumerable<TestCase>>[] Suites =
-        [PersistenceTests.Cases, PlacementTests.Cases, ExplorerTests.Cases, SectionTests.Cases];
+        [PersistenceTests.Cases, PlacementTests.Cases, ExplorerTests.Cases, SectionTests.Cases, MaskingTests.Cases];
 
     private static readonly StringBuilder Report = new();
     private static GameHarness.SaveLoader _loader = null!;
     private static bool _done;
+    private static bool _started;
+    private static List<TestCase>? _paintCases;
     private static int _failures;
 
     public static bool Requested => GameHarness.Flag("ProvidenceTests");
@@ -36,7 +38,14 @@ internal static class TestRunner
 
     private static void Step(EventType type)
     {
-        if (_done || type != EventType.Layout) return;
+        if (_done) return;
+        if (type == EventType.Repaint && _paintCases != null)
+        {
+            RunPaintCases();
+            return;
+        }
+
+        if (type != EventType.Layout || _started) return;
         GameHarness.Mute();
 
         try
@@ -50,11 +59,11 @@ internal static class TestRunner
             return;
         }
 
-        _done = true;
+        _started = true;
         try
         {
             RunAll();
-            Finish(null);
+            if (_paintCases == null) Finish(null);
         }
         catch (Exception e)
         {
@@ -69,7 +78,25 @@ internal static class TestRunner
         var filter = GameHarness.Arg("ProvidenceTestsFilter", "");
         var cases = Suites.SelectMany(s => s()).Where(c => Matches(c, filter)).ToList();
         if (cases.Count == 0) Fail("harness", $"no test matches the filter '{filter}'");
-        foreach (var testCase in cases) Run(testCase);
+        foreach (var testCase in cases.Where(c => !c.NeedsPaint)) Run(testCase);
+        // Tests that draw UI need a real paint pass: the GUI clips and mouse position of a Layout event are not usable.
+        var paint = cases.Where(c => c.NeedsPaint).ToList();
+        if (paint.Count > 0) _paintCases = paint;
+    }
+
+    private static void RunPaintCases()
+    {
+        var cases = _paintCases!;
+        _paintCases = null;
+        try
+        {
+            foreach (var testCase in cases) Run(testCase);
+            Finish(null);
+        }
+        catch (Exception e)
+        {
+            Finish(e.ToString());
+        }
     }
 
     private static bool Matches(TestCase c, string filter)

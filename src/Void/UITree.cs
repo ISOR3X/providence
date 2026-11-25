@@ -30,7 +30,10 @@ public unsafe class UITree : IDisposable
     internal readonly NodeTable Nodes = new();
 
     /// <summary>The scroll views currently open while drawing: the index at which each closes, and its state.</summary>
-    private readonly List<(int end, int order, ScrollState state, WheelGuard guard)> _openScrollViews = [];
+    private readonly List<(int end, int order, ScrollState state, WheelGuard guard, bool masked)> _openScrollViews = [];
+
+    /// <summary>Scratch stack of <see cref="FindOccluderUnderMouse" />: where each open ancestor's subtree ends, and the offset and clip it gives its children.</summary>
+    private readonly List<(int end, Vector2 offset, Rect clip)> _hitStack = [];
 
     /// <summary>
     ///     The nodes with an after-callback whose subtree is being drawn: the index at which each ends, its rect, and
@@ -179,21 +182,15 @@ public unsafe class UITree : IDisposable
 
         // A blocker under the mouse hides the mouse from everything drawn before it, in two ways. Moving the mouse
         // away is what makes Mouse.IsOver false (hover), but GUI.Button and scroll views do not care where it is, so
-        // clicks, drags and scrolling are also hidden by marking the event as used (see maskType below).
+        // clicks, drags and scrolling are also hidden by marking the event as used (see MouseMask).
         // A control that is already being dragged keeps its mouse, or it would jump when the drag passes the blocker.
-        var mouse = Event.current.mousePosition;
-        var blockedUntil = GUIUtility.hotControl == 0 ? FindBlockerUnderMouse(mouse) : -1;
-        var blocking = blockedUntil > 0;
+        var occluder = GUIUtility.hotControl == 0 ? FindOccluderUnderMouse(Event.current.mousePosition) : -1;
 
         // Controls also ignore an event that is already used, which does not depend on where they think the mouse is.
         // Painting needs the real type, so only the events that click, drag or scroll are changed.
         var type = Event.current.type;
         var maskType = type is EventType.MouseDown or EventType.MouseUp or EventType.MouseDrag or EventType.ScrollWheel;
-        if (blocking)
-        {
-            Event.current.mousePosition = new Vector2(-10000f, -10000f);
-            if (maskType) Event.current.type = EventType.Used;
-        }
+        var mask = new MouseMask(maskType);
 
         _openAfters.Clear();
         var order = 0;
@@ -203,14 +200,10 @@ public unsafe class UITree : IDisposable
         {
             for (var i = 0; i < Frame.Count; i++)
             {
-                // The blocker itself and what follows it are above everything blocked. Only possible to undo at the top
-                // level: inside a scroll view the mouse is in that view's coordinates, not the ones we saved.
-                if (blocking && i >= blockedUntil && _openScrollViews.Count == 0)
-                {
-                    Event.current.mousePosition = mouse;
-                    if (maskType) Event.current.type = type;
-                    blocking = false;
-                }
+                // Unity works out the mouse again from its own when a clip is pushed or popped (a scroll view begins or
+                // ends), which also throws away a hidden mouse. So the mask is lifted before the clip changes and put on
+                // again for each node, from what the mouse is in the clip it is drawn in.
+                mask.Lift();
 
                 // Close the scroll views whose content ended before this node, and run what comes after those nodes.
                 CloseScopes(i);
@@ -225,37 +218,41 @@ public unsafe class UITree : IDisposable
                     continue;
                 }
 
+                // Everything before the blocker is under it, including the nodes the blocker is inside of. The blocker
+                // itself and what follows it are above everything blocked.
+                var masked = i < occluder;
+                mask.Set(masked);
+
                 Frame.Draws[i]?.Invoke(rect);
                 if (debug) Widgets.DrawRectFast(rect, Color.red with { a = 0.25f });
 
                 // Before the scroll view of the same node, which then closes first: this node's own scrolling is
                 // inside it, so what runs after it is outside that.
                 if (Frame.DrawsAfter[i] is { } after)
-                    _openAfters.Add(((int)Frame.Records[i].subtree_end, order++, after, rect, blocking));
+                    _openAfters.Add(((int)Frame.Records[i].subtree_end, order++, after, rect, masked));
 
                 if ((layout.flags & (NODE_SCROLL_X | NODE_SCROLL_Y)) != 0)
                 {
-                    var state = BeginScrollView(Frame.Records[i].key, rect, layout, out var guard);
-                    _openScrollViews.Add(((int)Frame.Records[i].subtree_end, order++, state, guard));
+                    mask.Lift();
+                    var state = BeginScrollView(Frame.Records[i].key, rect, layout, masked && maskType, out var guard);
+                    _openScrollViews.Add(((int)Frame.Records[i].subtree_end, order++, state, guard, masked));
                 }
             }
 
+            mask.Lift();
             CloseScopes(int.MaxValue);
         }
         finally
         {
-            for (var i = _openScrollViews.Count - 1; i >= 0; i--) EndScrollView(_openScrollViews[i].guard);
+            mask.Lift();
+            for (var i = _openScrollViews.Count - 1; i >= 0; i--)
+                EndScrollView(_openScrollViews[i].guard, false);
             _openScrollViews.Clear();
             _openAfters.Clear();
-            if (blocking)
-            {
-                Event.current.mousePosition = mouse;
-                if (maskType) Event.current.type = type;
-            }
         }
 
         // Closes what ended at or before `upTo`, innermost first: a scroll view ends, or a node's after-callback runs.
-        // The one opened last is the innermost, whichever kind it is.
+        // The one opened last is the innermost, whichever kind it is. The mouse is not hidden when this is called.
         void CloseScopes(int upTo)
         {
             while (true)
@@ -266,7 +263,7 @@ public unsafe class UITree : IDisposable
 
                 if (!hasAfter || (view && _openScrollViews[^1].order > _openAfters[^1].order))
                 {
-                    EndScrollView(_openScrollViews[^1].guard);
+                    EndScrollView(_openScrollViews[^1].guard, _openScrollViews[^1].masked && maskType);
                     _openScrollViews.RemoveAt(_openScrollViews.Count - 1);
                     continue;
                 }
@@ -274,54 +271,118 @@ public unsafe class UITree : IDisposable
                 var (_, _, hook, rect, masked) = _openAfters[^1];
                 _openAfters.RemoveAt(_openAfters.Count - 1);
 
-                // The node was drawn with the mouse hidden by a blocker that has since been passed (it is inside the
-                // node): hide it from this too, as it was from the node.
-                var hide = masked && !blocking;
-                var current = Event.current;
-                var position = current.mousePosition;
-                var currentType = current.type;
-                if (hide)
-                {
-                    current.mousePosition = new Vector2(-10000f, -10000f);
-                    if (maskType) current.type = EventType.Used;
-                }
-
+                // The node was drawn with the mouse hidden by a blocker: hide it from this too, as it was from the node.
+                var hookMask = new MouseMask(maskType);
+                hookMask.Set(masked);
                 try
                 {
                     hook(rect);
                 }
                 finally
                 {
-                    if (hide)
-                    {
-                        current.mousePosition = position;
-                        if (maskType) current.type = currentType;
-                    }
+                    hookMask.Lift();
                 }
             }
         }
     }
 
+    /// <summary>
+    ///     Hides the mouse from draw callbacks: moves it far away (hover) and marks mouse events as used (clicks, drags,
+    ///     scrolling). It remembers what it replaced, and puts it back on <see cref="Lift" />. That is only right in the
+    ///     clip that was current when it was set, so it has to be lifted before the clip changes.
+    /// </summary>
+    private struct MouseMask(bool maskType)
+    {
+        private bool _on;
+        private Vector2 _position;
+        private EventType _type;
+
+        public void Set(bool on)
+        {
+            if (on == _on) return;
+            if (!on)
+            {
+                Lift();
+                return;
+            }
+
+            var current = Event.current;
+            _position = current.mousePosition;
+            _type = current.type;
+            current.mousePosition = new Vector2(-10000f, -10000f);
+            if (maskType) current.type = EventType.Used;
+            _on = true;
+        }
+
+        public void Lift()
+        {
+            if (!_on) return;
+            var current = Event.current;
+            current.mousePosition = _position;
+            if (maskType) current.type = _type;
+            _on = false;
+        }
+    }
+
     /// <returns>
     ///     The index of the last input-blocking node whose rect holds the mouse, or -1. Nodes before it are drawn blocked.
+    ///     The rects are where the nodes are on screen: scrolled by the scroll views they are in, and cut off by them.
     /// </returns>
-    private int FindBlockerUnderMouse(Vector2 mouse)
+    private int FindOccluderUnderMouse(Vector2 mouse)
     {
+        var blockers = Frame.Blockers;
+        if (blockers.Count == 0) return -1;
+
+        // Children of a scroll view are laid out in its content space (see NodeOut): they sit at the view's position
+        // minus how far it is scrolled, and only the part inside the view is on screen. Other nodes add nothing.
+        var stack = _hitStack;
+        stack.Clear();
+        stack.Add((int.MaxValue, Vector2.zero, new Rect(-1e7f, -1e7f, 2e7f, 2e7f)));
+
         var found = -1;
-        foreach (var index in Frame.Blockers)
+        var next = 0;
+        for (var i = 0; next < blockers.Count; i++)
         {
-            var l = Frame.Layouts[index];
-            if (index > found && new Rect(l.x, l.y, l.width, l.height).Contains(mouse)) found = index;
+            while (stack[^1].end <= i) stack.RemoveAt(stack.Count - 1);
+            var (_, offset, clip) = stack[^1];
+            var l = Frame.Layouts[i];
+            var screen = new Rect(l.x + offset.x, l.y + offset.y, l.width, l.height);
+
+            if (blockers[next] == i)
+            {
+                next++;
+                if (i > 0 && clip.Contains(mouse) && screen.Contains(mouse)) found = i;
+            }
+
+            var end = (int)Frame.Records[i].subtree_end;
+            if (end <= i + 1) continue;
+
+            if ((l.flags & (NODE_SCROLL_X | NODE_SCROLL_Y)) == 0)
+            {
+                stack.Add((end, offset, clip));
+                continue;
+            }
+
+            var pos = Nodes.Get<ScrollState>(Frame.Records[i].key, "scroll")?.pos ?? Vector2.zero;
+            var view = new Rect(screen.x, screen.y, screen.width - l.scrollbar_width, screen.height - l.scrollbar_height);
+            stack.Add((end, new Vector2(screen.x - pos.x, screen.y - pos.y), Intersect(clip, view)));
         }
 
         return found;
+    }
+
+    private static Rect Intersect(Rect a, Rect b)
+    {
+        var x = Mathf.Max(a.xMin, b.xMin);
+        var y = Mathf.Max(a.yMin, b.yMin);
+        return Rect.MinMaxRect(x, y, Mathf.Max(x, Mathf.Min(a.xMax, b.xMax)), Mathf.Max(y, Mathf.Min(a.yMax, b.yMax)));
     }
 
     /// <summary>
     ///     Opens a scroll view for a scrolling node. Its children were laid out relative to its content, which is the
     ///     coordinate space inside the scroll view.
     /// </summary>
-    private ScrollState BeginScrollView(ulong key, Rect rect, NodeOut layout, out WheelGuard guard)
+    private ScrollState BeginScrollView(ulong key, Rect rect, NodeOut layout, bool hideEvent, out WheelGuard guard)
     {
         var scrollX = (layout.flags & NODE_SCROLL_X) != 0;
         var scrollY = (layout.flags & NODE_SCROLL_Y) != 0;
@@ -339,6 +400,9 @@ public unsafe class UITree : IDisposable
         // enclosing view instead. The outermost view takes the wheel and starts the gesture latch.
         guard = default;
         var current = Event.current;
+        // A scroll view that is under a blocker still has to begin, but without taking the event.
+        var typeBefore = current.type;
+        if (hideEvent) current.type = EventType.Used;
         if (current.type == EventType.ScrollWheel && rect.Contains(current.mousePosition))
         {
             var nested = _openScrollViews.Count > 0;
@@ -355,16 +419,22 @@ public unsafe class UITree : IDisposable
         }
 
         Widgets.BeginScrollView(rect, ref state.pos, viewRect);
+        if (hideEvent) current.type = typeBefore;
         state.VisibleRect = new Rect(state.pos.x, state.pos.y, visibleWidth, visibleHeight);
         return state;
     }
 
-    private static void EndScrollView(WheelGuard guard)
+    private static void EndScrollView(WheelGuard guard, bool hideEvent)
     {
+        var current = Event.current;
+        var typeBefore = current.type;
+        if (hideEvent) current.type = EventType.Used;
+
         // Still unused here means no nested view took it, so this outermost view is about to.
-        if (guard.Latch && Event.current.type == EventType.ScrollWheel) WheelLatch.Touch();
+        if (guard.Latch && current.type == EventType.ScrollWheel) WheelLatch.Touch();
         Widgets.EndScrollView();
-        if (guard.Masked) Event.current.type = guard.Restore;
+        if (guard.Masked) current.type = guard.Restore;
+        else if (hideEvent) current.type = typeBefore;
     }
 
     private static bool CanScroll(Vector2 delta, bool scrollX, bool scrollY, Vector2 pos, Rect viewRect, float visibleWidth,
