@@ -376,7 +376,7 @@ public unsafe class UITree : IDisposable
 
         var set = Frame.HandlerSets[handler - 1];
         set.Hover?.Invoke(rect);
-        var tip = set.TipText ?? set.TipFunc?.Invoke();
+        var tip = set.Tip?.Invoke();
         if (tip != null) TooltipHandler.TipRegion(rect, tip);
     }
 

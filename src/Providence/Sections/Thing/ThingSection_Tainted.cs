@@ -20,7 +20,7 @@ public class ThingSection_Tainted() : ThingSection("Tainted")
     public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var apparel = (Apparel)t;
-        b.LabeledCheckbox("Worn by corpse", apparel.WornByCorpse, v => apparel.WornByCorpse = v,
-            onHover: r => TooltipHandler.TipRegion(r, "Tainted apparel gives a mood penalty to whoever wears it."));
+        b.LabeledCheckbox("Worn by corpse", apparel.WornByCorpse, v => apparel.WornByCorpse = v)
+            .OnHover(Widgets.DrawHighlight).Tooltip(() => "Tainted apparel gives a mood penalty to whoever wears it.");
     }
 }

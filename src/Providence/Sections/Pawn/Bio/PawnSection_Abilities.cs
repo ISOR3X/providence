@@ -33,12 +33,9 @@ public class PawnSection_Abilities() : SectionWorker<Pawn>("Abilities", SectionC
                 if (abilities.Count == 0) b3.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
 
                 foreach (var ability in abilities)
-                    b3.Chip(icon: ability.def.uiIcon, onHover: r =>
-                    {
-                        TooltipHandler.TipRegion(r,
-                            ability.Tooltip + "\n\n" +
-                            "ClickToLearnMore".Translate().Colorize(ColoredText.SubtleGrayColor));
-                    }, onClick: _ => Find.WindowStack.Add(new Dialog_InfoCard(ability.def)), onClose: _ => t.abilities.RemoveAbility(ability.def), size: ComponentSize.Large);
+                    b3.Chip(icon: ability.def.uiIcon, onClick: _ => Find.WindowStack.Add(new Dialog_InfoCard(ability.def)), onClose: _ => t.abilities.RemoveAbility(ability.def), size: ComponentSize.Large)
+                        .Tooltip(() => ability.Tooltip + "\n\n" +
+                                       "ClickToLearnMore".Translate().Colorize(ColoredText.SubtleGrayColor));
             }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().ItemsStart().MinHeight(60f + GenUI.GapTiny * 3), draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with {a=0.4f}); });
 
             b2.Button("Add ability", variant: ComponentVariant.Soft, size: ComponentSize.Small,
@@ -64,7 +61,7 @@ public class PawnSection_Abilities() : SectionWorker<Pawn>("Abilities", SectionC
                 new RowFilter_Property<AbilityDef>("Group", def => def.groupDef?.LabelCap.ToString())
             ],
             def => def.LabelCap,
-            onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.GetTooltip(pawn)),
+            rowTooltip: def => def.GetTooltip(pawn),
             onApply: def =>
             {
                 if (pawn.abilities.GetAbility(def) == null) pawn.abilities.GainAbility(def);

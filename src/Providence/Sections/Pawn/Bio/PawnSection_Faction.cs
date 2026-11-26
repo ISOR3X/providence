@@ -25,18 +25,14 @@ public class PawnSection_Faction() : SectionWorker<Pawn>("Faction", SectionCateg
             b2.Div(b3 =>
                 {
                     b3.Button(label, icon, color,
-                        onHover: r => TooltipHandler.TipRegion(r, Tooltip(t.Faction)),
-                        onClick: _ => OpenMenu(t), style: Box().Flex1().MinWidth(0f));
+                        onClick: _ => OpenMenu(t), style: Box().Flex1().MinWidth(0f))
+                        .Tooltip(() => Tooltip(t.Faction));
                     b3.Button("→", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                         onClick: _ => ctx.Navigate(t.Faction),
                         disabled: t.Faction == null,
                         style: Box().PadX(GenUI.GapTiny).Height(StandardComponentSize.ButtonHeight_Default)
-                            .Width(StandardComponentSize.ButtonHeight_Default),
-                        onHover: r =>
-                        {
-                            if (t.Faction != null)
-                                TooltipHandler.TipRegion(r, "Open " + t.Faction.Name);
-                        });
+                            .Width(StandardComponentSize.ButtonHeight_Default))
+                        .Tooltip(() => t.Faction == null ? null : "Open " + t.Faction.Name);
                 },
                 style: Row(GenUI.GapTiny).Width(StandardComponentSize.ButtonWidth_Default).JustifyBetween()
                     .ItemsCenter());

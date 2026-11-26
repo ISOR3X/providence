@@ -45,7 +45,7 @@ public class PawnSection_Apparel() : PawnSection_Things("Apparel", "Add apparel"
     {
         var tainted = things.OfType<Apparel>().Where(a => a.WornByCorpse).ToList();
         b.Button("Clean all", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-            onClick: _ => tainted.ForEach(a => a.WornByCorpse = false), disabled: tainted.Count == 0, id: "clean",
-            onHover: r => TooltipHandler.TipRegion(r, "Clears the tainted mark of every piece."));
+            onClick: _ => tainted.ForEach(a => a.WornByCorpse = false), disabled: tainted.Count == 0, id: "clean")
+            .Tooltip(() => "Clears the tainted mark of every piece.");
     }
 }

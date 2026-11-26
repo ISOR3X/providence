@@ -61,7 +61,7 @@ public class MapSection_Conditions() : SectionWorker<Map>("Conditions", SectionC
             "Add condition",
             [new RowFilter_DefContentSource<GameConditionDef>()],
             CrumbInfo.Label,
-            onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.description),
+            rowTooltip: def => def.description,
             detailsSlot: (b, _, selected) => b.Div(row =>
             {
                 row.LabeledWidget("Days", b2 => b2.InputNumber(days, v => days = v, 1, 60,

@@ -31,12 +31,12 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
         var backstory = pawn.story.GetBackstory(slot);
         var buttonLabel = backstory != null ? backstory.TitleCapFor(pawn.gender) : "None".Translate().ToString();
 
-        Action<Rect>? onHover = null;
-        if (backstory != null)
-            onHover = r => TooltipHandler.TipRegion(r, DescribeBackstory(backstory, pawn));
-
-        b.LabeledWidget(slot + " story", b2 => b2.Button(buttonLabel, onHover: onHover, disabled: backstory == null,
-            onClick: _ => OpenTable(pawn, slot), style: Box().Width(180f)), labelWidth: 140f);
+        b.LabeledWidget(slot + " story", b2 =>
+        {
+            var button = b2.Button(buttonLabel, disabled: backstory == null,
+                onClick: _ => OpenTable(pawn, slot), style: Box().Width(180f));
+            if (backstory != null) button.Tooltip(() => DescribeBackstory(backstory, pawn));
+        }, labelWidth: 140f);
     }
 
     /// <summary>
@@ -58,7 +58,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
             GetFilters(),
             def => def.TitleCapFor(pawn.gender),
             () => slot == BackstorySlot.Adulthood ? pawn.story.Adulthood : pawn.story.Childhood,
-            onRowHover: (rect, def) => TooltipHandler.TipRegion(rect, DescribeBackstory(def, pawn)),
+            rowTooltip: def => DescribeBackstory(def, pawn),
             onApply: def => SetBackstory(pawn, slot, def)));
     }
 

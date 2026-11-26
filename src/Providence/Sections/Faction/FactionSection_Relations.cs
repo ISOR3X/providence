@@ -32,7 +32,7 @@ public class FactionSection_Relations() : SectionWorker<Faction>("Relations", Se
         }
 
         b.Table(others, GetColumns(t, ctx), RowHeight, f => f.GetUniqueLoadID(),
-            onRowHover: (r, other) => TooltipHandler.TipRegion(r, FactionTooltip(other)),
+            rowTooltip: other => FactionTooltip(other),
             style: TableMaxRows(10, RowHeight));
     }
 

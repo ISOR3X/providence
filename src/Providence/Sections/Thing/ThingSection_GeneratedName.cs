@@ -28,8 +28,8 @@ public class ThingSection_GeneratedName() : ThingSection("Persona weapon name")
             {
                 row.Input(names.name ?? "", v => names.name = v, style: Box().Width(180f));
                 row.Button(icon: ProvidenceTex.Randomize, variant: ComponentVariant.Soft,
-                    size: ComponentSize.Small, onHover: r => TooltipHandler.TipRegion(r, "Random name"),
-                    onClick: _ => names.Initialize(names.Props), id: "random");
+                    size: ComponentSize.Small, onClick: _ => names.Initialize(names.Props), id: "random")
+                    .Tooltip(() => "Random name");
             });
     }
 

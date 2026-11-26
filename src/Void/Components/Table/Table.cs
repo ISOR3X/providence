@@ -155,15 +155,18 @@ public static partial class ComponentTable
         public Action<Rect, TRow, int>? DrawRow { get; init; }
 
         /// <summary>
-        ///     Fires on a left mouse-down on a row, after its cells are drawn and without consuming the event. A control
-        ///     in a cell that took the click (a button, an input) keeps it from the row.
+        ///     Fires when a row is clicked. A control in a cell that takes clicks (a button, an input) keeps them from
+        ///     the row.
         /// </summary>
         public Action<TRow>? OnRowClick { get; init; }
 
         /// <summary>
-        ///     Called every frame the mouse is over a row, for tooltips.
+        ///     Called on every repaint while the mouse is over a row.
         /// </summary>
         public Action<Rect, TRow>? OnRowHover { get; init; }
+
+        /// <summary>The tooltip of a row; null for a row without one.</summary>
+        public Func<TRow, string?>? RowTooltip { get; init; }
 
         /// <summary>
         ///     Shown below the header when there are no rows. Unset, the list's own text.
@@ -187,8 +190,8 @@ public static partial class ComponentTable
         ///     Filtering and selection are the caller's: pass the rows that should show (<see cref="TextFilter{T}" />
         ///     remembers a filtered list), and mark selected rows in <paramref name="drawRow" />, which paints over the
         ///     stripe and under the cells, for a mark of your own (the current value, say).
-        ///     <paramref name="onRowClick" /> fires on a mouse-down on a row, and <paramref name="onRowHover" /> every frame
-        ///     the mouse is over one, for tooltips.
+        ///     <paramref name="onRowClick" /> fires when a row is clicked, <paramref name="onRowHover" /> on every repaint
+        ///     while the mouse is over one, and <paramref name="rowTooltip" /> gives a row its tooltip.
         ///     The table takes its size from <paramref name="style" />, like any other component. By default it is as tall
         ///     as its rows. Give it <see cref="TableMaxRows" /> to cap that at a number of rows, a <c>Height</c> for a
         ///     fixed size, or <c>Flex1().MinHeight(0f)</c> to take the space a parent has left: the header then takes
@@ -206,6 +209,7 @@ public static partial class ComponentTable
             Action<TRow>? onRowClick = null,
             Action<Rect, TRow>? onRowHover = null,
             string? emptyText = null,
+            Func<TRow, string?>? rowTooltip = null,
             Style? style = null,
             string? id = null,
             [CallerFilePath] string? file = null,
@@ -228,6 +232,7 @@ public static partial class ComponentTable
                 DrawRow = paint,
                 OnRowClick = onRowClick,
                 OnRowHover = onRowHover,
+                RowTooltip = rowTooltip,
                 EmptyText = emptyText
             }, AnySortable(columns), style);
         }
@@ -315,6 +320,7 @@ public static partial class ComponentTable
                 drawRow: drawRow,
                 onRowClick: onRowClick == null ? null : (_, item, _) => onRowClick(item),
                 onRowHover: onRowHover == null ? null : (r, item, _) => onRowHover(r, item),
+                rowTooltip: options.RowTooltip,
                 emptyText: options.EmptyText ?? "No results available.", overscan: TableOverscan,
                 // TODO: Use OverflowAuto?
                 style: fills ? TableListFillStyle : scrolls ? null : TableListFitsStyle);

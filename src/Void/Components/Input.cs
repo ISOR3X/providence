@@ -129,7 +129,7 @@ public static partial class Components
         ///     independent focus when their call sites differ or they are given explicit ids.
         /// </summary>
         public UINode Input(string value, Action<string> onChange, int? maxLength = null,
-            Regex? pattern = null, Action<Rect>? onHover = null, Action<Rect>? draw = null,
+            Regex? pattern = null, Action<Rect>? draw = null,
             bool disabled = false, ComponentSize size = ComponentSize.Default,
             ComponentVariant variant = ComponentVariant.Solid, string? placeholder = null, bool autoFocus = false,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
@@ -146,7 +146,6 @@ public static partial class Components
             return branch.Div(draw: r =>
             {
                 draw?.Invoke(r);
-                if (onHover != null && Mouse.IsOver(r)) onHover(r);
 
                 // Resolved before the field draws so the locked style applies on the click frame.
                 var (isFocused, effectivelyFocused) = GetFocusState(controlName, r);

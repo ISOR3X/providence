@@ -66,8 +66,8 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
                         BarTexture(skill), InspectPaneFiller.HealthTex, false),
                     variant: ComponentVariant.Ghost,
                     style: Box().Flex1().Height(RowHeight).TextColor(LevelColor(skill)));
-            },
-            onHover: r => TooltipHandler.TipRegion(r, SkillUI.GetSkillDescription(skill)));
+            })
+            .OnHover(Widgets.DrawHighlight).Tooltip(() => SkillUI.GetSkillDescription(skill));
     }
 
     private static List<FloatMenuOption> Presets(Pawn p)

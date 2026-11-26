@@ -82,6 +82,7 @@ public static partial class Components
             Action<Rect, T, int>? drawRow = null,
             Action<ClickEvent, T, int>? onRowClick = null,
             Action<Rect, T, int>? onRowHover = null,
+            Func<T, string?>? rowTooltip = null,
             string emptyText = "No results available.",
             int overscan = 2,
             Style? style = null,
@@ -149,6 +150,7 @@ public static partial class Components
                             style: i == first ? firstRowStyle : rowStyle, id: itemKey?.Invoke(item) ?? $"i{i}");
                         if (onRowClick != null) rowNode.OnClick(e => onRowClick(e, item, index));
                         if (onRowHover != null) rowNode.OnHover(r => onRowHover(r, item, index));
+                        if (rowTooltip != null) rowNode.Tooltip(() => rowTooltip(item));
                     }
                 }, style: ListContentStyles.Get((contentHeight, gapY)));
             }, style: (style ?? new Style()).Merge(ListViewportStyles.Get(contentHeight)), id: key);

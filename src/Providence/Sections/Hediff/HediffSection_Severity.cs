@@ -23,9 +23,9 @@ public class HediffSection_Severity() : HediffSection("Severity")
     {
         var edit = EditOf(h);
         var reason = !HasSeverity(h) ? "An implant, added part or missing part has no severity." : null;
-        b.LabeledSlider(SeverityLabel(h), Mathf.Clamp(edit.Value, edit.Min, edit.Max),
-            edit.Set, edit.Min, edit.Max, formatValue: v => v + edit.Suffix, disabled: reason != null,
-            onHover: Why(reason));
+        Why(b.LabeledSlider(SeverityLabel(h), Mathf.Clamp(edit.Value, edit.Min, edit.Max),
+            edit.Set, edit.Min, edit.Max, formatValue: v => v + edit.Suffix, disabled: reason != null),
+            reason);
     }
 
     /// <summary>"Level" for a level, "Tolerance" for a drug tolerance (its severity is the tolerance), else "Severity".</summary>

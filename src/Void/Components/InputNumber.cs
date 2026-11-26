@@ -57,7 +57,7 @@ public static partial class Components
         ///     <paramref name="onChange" /> fires only when the committed value actually changes.
         /// </summary>
         public UINode InputNumber(int value, Action<int> onChange, int min = 0, int max = 9999,
-            Action<Rect>? onHover = null, Action<Rect>? draw = null,
+            Action<Rect>? draw = null,
             bool disabled = false, ComponentSize size = ComponentSize.Default,
             ComponentVariant variant = ComponentVariant.Solid,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
@@ -84,7 +84,6 @@ public static partial class Components
             return branch.Div(draw: r =>
             {
                 draw?.Invoke(r);
-                if (onHover != null && Mouse.IsOver(r)) onHover(r);
 
                 var spinner = r.RightPartPixels(r.height / 2f);
                 spinner.x -= GenUI.GapTiny;

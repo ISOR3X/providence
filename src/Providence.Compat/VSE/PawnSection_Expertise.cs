@@ -70,8 +70,8 @@ public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
                 b2.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
                     style: Box().Width(20f).Padding(0f).TextColor(ColoredText.SubtleGrayColor),
                     onClick: _ => SetActive(tracker, record.def, false));
-            }, labelWidth: 120f,
-            onHover: r => TooltipHandler.TipRegion(r, record.FullDescription()));
+            }, labelWidth: 120f)
+            .OnHover(Widgets.DrawHighlight).Tooltip(() => record.FullDescription());
     }
 
     private static ExpertiseRecord? RecordOf(ExpertiseTracker tracker, ExpertiseDef def)
@@ -130,8 +130,7 @@ public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
                     "Only the expertise the pawn does not have yet.")
             ],
             searchText: d => d.LabelCap.ToString(),
-            onRowHover: (rect, d) => TooltipHandler.TipRegion(rect,
-                $"{d.LabelCap.AsTipTitle()}\n{d.description}\n\n{d.Effects(1, "  - ")}"),
+            rowTooltip: d => $"{d.LabelCap.AsTipTitle()}\n{d.description}\n\n{d.Effects(1, "  - ")}",
             onApply: d => SetActive(tracker, d, true),
             isOwned: d => RecordOf(tracker, d) != null));
     }

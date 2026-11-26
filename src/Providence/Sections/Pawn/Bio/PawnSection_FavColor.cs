@@ -47,7 +47,7 @@ public class PawnSection_FavColor() : SectionWorker<Pawn>("Favorite color", Sect
             ],
             searchText: CrumbInfo.Label,
             current: () => pawn.story.favoriteColor,
-            onRowHover: (r, c) => TooltipHandler.TipRegion(r, CrumbInfo.Label(c)),
+            rowTooltip: c => CrumbInfo.Label(c),
             onApply: c => pawn.story.favoriteColor = c,
             cellSize: 48));
     }

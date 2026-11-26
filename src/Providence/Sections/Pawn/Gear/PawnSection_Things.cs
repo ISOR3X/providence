@@ -59,8 +59,8 @@ public abstract class PawnSection_Things(string label, string addLabel)
                     onClick: _ => OpenAdd(t, ctx));
                 var damaged = things.Any(thing => thing.def.useHitPoints && thing.HitPoints < thing.MaxHitPoints);
                 b3.Button("Repair all", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                    onClick: _ => RepairAll(things), disabled: !damaged, id: "repair",
-                    onHover: r => TooltipHandler.TipRegion(r, "Sets the hit points of every item to its maximum."));
+                    onClick: _ => RepairAll(things), disabled: !damaged, id: "repair")
+                    .Tooltip(() => "Sets the hit points of every item to its maximum.");
                 DrawActions(b3, t, things, ctx);
             }, style: Row(GenUI.GapTiny));
         }, style: Column(GenUI.GapSmall));

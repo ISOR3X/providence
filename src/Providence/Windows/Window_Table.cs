@@ -31,14 +31,16 @@ public class Window_Table<T>(
     bool closeOnApply = true,
     Func<T, string>? rowLabel = null,
     Func<string>? noCurrentLabel = null,
-    Func<T, bool>? isOwned = null)
+    Func<T, bool>? isOwned = null,
+    Func<T, string?>? rowTooltip = null)
     : Window_Picker<T>(rows, owner, title, filters, searchText, current, detailsSlot, onRowHover, onPreview, onApply,
-        onRevert, closeOnApply, rowLabel, noCurrentLabel)
+        onRevert, closeOnApply, rowLabel, noCurrentLabel, rowTooltip)
 {
     protected override void DrawContent(UIBranch area, IReadOnlyList<T> view)
     {
         // Filtering and search already happened in the view, so the table only sorts.
         area.Table(view, columns, drawRow: DrawRow, onRowClick: Select, onRowHover: OnRowHover,
+            rowTooltip: RowTooltip,
             style: Box().Flex1().MinHeight(0f));
     }
 

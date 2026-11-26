@@ -50,7 +50,7 @@ public static partial class Components
     extension(UIBranch branch)
     {
         public UINode Button(string? label = null, Texture? icon = null,
-            Color? iconColor = null, Action<Rect>? onClick = null, Action<Rect>? onHover = null,
+            Color? iconColor = null, Action<Rect>? onClick = null,
             bool block = false, bool disabled = false, ComponentSize size = ComponentSize.Default,
             ComponentVariant variant = ComponentVariant.Soft,
             ComponentColor color = ComponentColor.Primary,
@@ -85,7 +85,6 @@ public static partial class Components
                 SoundDefOf.Tick_High.PlayOneShotOnCamera();
                 onClick(e.Rect);
             });
-            if (onHover != null) node.OnHover(onHover);
             return node;
         }
     }

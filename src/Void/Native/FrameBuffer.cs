@@ -35,8 +35,7 @@ internal struct HandlerSet
 {
     public Action<ClickEvent>? Click;
     public Action<Rect>? Hover;
-    public string? TipText;
-    public Func<string?>? TipFunc;
+    public Func<string?>? Tip;
 }
 
 /// <summary>

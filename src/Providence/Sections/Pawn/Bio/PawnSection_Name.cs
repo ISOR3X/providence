@@ -29,22 +29,26 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
                         b3.LabeledWidget("First name",
                             b4 => b4.Input(triple.First, v => SetName(v), 12, CharacterCardUtility.ValidNameRegex,
                                 style: InputStyle()),
-                            r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"), labelWidth: StandardComponentSize.LabelSpacing_Large);
+                            labelWidth: StandardComponentSize.LabelSpacing_Large)
+                            .OnHover(Widgets.DrawHighlight).Tooltip(() => "FirstNameDesc".Translate());
                         b3.LabeledWidget("Nickname",
                             b4 => b4.Input(triple.NickSet ? triple.Nick : "", v => SetName(nick: v), 16,
                                 CharacterCardUtility.ValidNameRegex, placeholder: triple.Nick, style: InputStyle()),
-                            r => TooltipHandler.TipRegionByKey(r, "ShortIdentifierDesc"), labelWidth: StandardComponentSize.LabelSpacing_Large);
+                            labelWidth: StandardComponentSize.LabelSpacing_Large)
+                            .OnHover(Widgets.DrawHighlight).Tooltip(() => "ShortIdentifierDesc".Translate());
                         b3.LabeledWidget("Last name",
                             b4 => b4.Input(triple.Last, v => SetName(last: v), 12, CharacterCardUtility.ValidNameRegex,
                                 style: InputStyle()),
-                            r => TooltipHandler.TipRegionByKey(r, "LastNameDesc"), labelWidth: StandardComponentSize.LabelSpacing_Large);
+                            labelWidth: StandardComponentSize.LabelSpacing_Large)
+                            .OnHover(Widgets.DrawHighlight).Tooltip(() => "LastNameDesc".Translate());
                         break;
                     }
                     case NameSingle single:
                         b3.LabeledWidget("First name",
                             b4 => b4.Input(single.Name, v => t.Name = new NameSingle(v), 12,
                                 CharacterCardUtility.ValidNameRegex, style: InputStyle()),
-                            r => TooltipHandler.TipRegionByKey(r, "FirstNameDesc"), labelWidth: StandardComponentSize.LabelSpacing_Large);
+                            labelWidth: StandardComponentSize.LabelSpacing_Large)
+                            .OnHover(Widgets.DrawHighlight).Tooltip(() => "FirstNameDesc".Translate());
                         break;
                     default:
                         b3.Text(t.Name.ToStringFull);

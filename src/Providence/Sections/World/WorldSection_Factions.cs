@@ -29,7 +29,7 @@ public class WorldSection_Factions() : SectionWorker<World>("Factions", SectionC
         }
 
         b.Table(factions, GetColumns(ctx), RowHeight, f => f.GetUniqueLoadID(),
-            onRowHover: (r, f) => TooltipHandler.TipRegion(r, Tooltip(f)),
+            rowTooltip: f => Tooltip(f),
             style: TableMaxRows(10, RowHeight));
     }
 

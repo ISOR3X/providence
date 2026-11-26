@@ -24,8 +24,8 @@ public static class ComponentChip
     private static readonly Style CloseButtonStyle = Box().PadX(GenUI.GapTiny);
     private static readonly StyleCache<Color> ChipTextStyles = new(color => Box().TextColor(color));
 
-    public static void Chip(this UIBranch b, string? label = null, Texture? icon = null,
-        Color? iconColor = null, Action<Rect>? onClick = null, Action<Rect>? onHover = null,
+    public static UINode Chip(this UIBranch b, string? label = null, Texture? icon = null,
+        Color? iconColor = null, Action<Rect>? onClick = null,
         Action<Rect>? onClose = null, ComponentSize size = ComponentSize.Default, Style? style = null)
     {
         var baseStyle = ChipStyles.Get(size);
@@ -56,7 +56,7 @@ public static class ComponentChip
                 SoundDefOf.Tick_High.PlayOneShotOnCamera();
                 onClick(e.Rect);
             });
-        if (onHover != null) chip.OnHover(onHover);
+        return chip;
     }
 
     /// <summary>

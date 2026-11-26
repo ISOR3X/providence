@@ -42,7 +42,7 @@ public class MapSection_Incidents() : SectionWorker<Map>("Incidents", SectionCat
                 new RowFilter_Property<IncidentDef>("Category", def => def.category?.LabelCap.ToString())
             ],
             CrumbInfo.Label,
-            onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.description),
+            rowTooltip: def => def.description,
             onApply: def => Fire(def, map)));
     }
 

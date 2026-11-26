@@ -125,7 +125,7 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
                     b2.PawnPortrait(pawn, rot, PortraitOffset, PortraitZoom, false, PortraitShowsClothes,
                         Box().Height(128f), id: "portrait" + rot.AsInt);
             }, style: Row().JustifyAround().WidthFull().MarginTop(GenUI.GapSmall)),
-            onRowHover: (r, d) => TooltipHandler.TipRegion(r, d.LabelCap),
+            rowTooltip: d => d.LabelCap,
             onPreview: d => Set(d, pawn),
             onRevert: () => Set(original, pawn)));
     }

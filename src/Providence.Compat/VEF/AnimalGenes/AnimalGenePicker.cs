@@ -74,7 +74,7 @@ internal static class AnimalGenePicker
                     }
                 }, style: Row(GenUI.GapTiny).ItemsCenter().Height(StandardComponentSize.ButtonHeight_Default));
             },
-            onRowHover: (r, f) => TooltipHandler.TipRegion(r, FamilyTip(f)),
+            rowTooltip: f => FamilyTip(f),
             onApply: family =>
             {
                 if (GeneOf(family) is { } gene) AnimalGeneUtility.AddGeneRespectingFamily(comp, gene);

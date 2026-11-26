@@ -22,10 +22,8 @@ public class PawnSection_Ideology() : SectionWorker<Pawn>("Ideoligion", SectionC
     {
         var ideo = t.ideo.Ideo;
         b.LabeledWidget("Ideoligion", b2 => b2.Button(ideo?.name ?? "None", ideo?.Icon ?? Widgets.PlaceholderIconTex,
-            ideo?.Color ?? Color.white, onHover: r =>
-            {
-                if (ideo != null) TooltipHandler.TipRegion(r, Tooltip(t, ideo));
-            }, onClick: _ => OpenMenu(t), style: Box().Width(180f)), labelWidth: 140f);
+            ideo?.Color ?? Color.white, onClick: _ => OpenMenu(t), style: Box().Width(180f))
+            .Tooltip(() => ideo == null ? null : Tooltip(t, ideo)), labelWidth: 140f);
     }
 
     private static void OpenMenu(Pawn pawn)

@@ -22,6 +22,8 @@ public static class ComponentLabeledWidget
         return k.disabled ? s.TextColor(ColoredText.SubtleGrayColor) : s;
     });
 
+    private static readonly Action<Rect> MouseoverSound = static r => MouseoverSounds.DoRegion(r);
+
     /// <param name="labelWidth">
     ///     The label's width, 100px by default. <see cref="Dimension.Auto" /> makes the label take all the room the
     ///     widget leaves (cut off with an ellipsis when it does not fit), so the widget ends up at the right edge.
@@ -30,7 +32,7 @@ public static class ComponentLabeledWidget
     ///     Called when the row is clicked anywhere, the label included; for a row whose widget is a toggle.
     /// </param>
     public static UINode LabeledWidget(this UIBranch b, string label, Action<UIBranch> builder,
-        Action<Rect>? onHover = null, TaffyDimension? labelWidth = null, bool disabled = false,
+        TaffyDimension? labelWidth = null, bool disabled = false,
         ComponentSize size = ComponentSize.Default,
         Style? style = null, string? id = null, Action? onClick = null,
         [CallerFilePath] string? file = null,
@@ -44,30 +46,20 @@ public static class ComponentLabeledWidget
 
         var labelStyle = LabelStyles.Get((labelWidth.Value, SizeToFont(size), disabled));
 
-        Action<Rect>? draw = onHover == null && onClick == null
-            ? null
-            : r =>
-            {
-                if (onHover != null) Widgets.DrawHighlightIfMouseover(r);
-                if (onClick != null) MouseoverSounds.DoRegion(r);
-            };
-
         var node = b.Div(b2 =>
         {
             b2.Text(label, labelStyle);
             builder(b2);
-        }, draw, id: key, style: mergedStyle);
+        }, onClick == null ? null : MouseoverSound, id: key, style: mergedStyle);
 
         if (onClick != null) node.OnClick(_ => onClick());
-        if (onHover != null) node.OnHover(onHover);
         return node;
     }
 
-    public static void LabeledSlider(this UIBranch b, string label, int value, Action<int> onChange, int min = 0,
-        int max = 9999, int step = 1, bool disabled = false, Func<int, string>? formatValue = null,
-        Action<Rect>? onHover = null)
+    public static UINode LabeledSlider(this UIBranch b, string label, int value, Action<int> onChange, int min = 0,
+        int max = 9999, int step = 1, bool disabled = false, Func<int, string>? formatValue = null)
     {
-        b.LabeledWidget(label, b2 =>
+        return b.LabeledWidget(label, b2 =>
         {
             b2.Div(b3 =>
                 {
@@ -78,17 +70,16 @@ public static class ComponentLabeledWidget
                 },
                 style: Row(GenUI.GapTiny).Width(StandardComponentSize.ButtonWidth_Default).JustifyBetween()
                     .ItemsCenter().Height(UIUtility.ButtonHeight));
-        }, onHover: onHover, disabled: disabled);
+        }, disabled: disabled);
     }
 
-    public static void LabeledCheckbox(this UIBranch b, string label, bool value, Action<bool> onChange,
-        TaffyDimension? labelWidth = null, bool disabled = false, Action<Rect>? onHover = null)
+    public static UINode LabeledCheckbox(this UIBranch b, string label, bool value, Action<bool> onChange,
+        TaffyDimension? labelWidth = null, bool disabled = false)
     {
         labelWidth ??= Dimension.Px(100f + StandardComponentSize.ButtonWidth_Default - 24f);
 
-        b.LabeledWidget(label, b2 => b2.Checkbox(value, Set, disabled: disabled), onClick: () => Set(!value),
-            labelWidth: labelWidth, disabled: disabled, onHover: onHover, style: Box().Height(StandardComponentSize.ButtonHeight_Default));
-        return;
+        return b.LabeledWidget(label, b2 => b2.Checkbox(value, Set, disabled: disabled), onClick: () => Set(!value),
+            labelWidth: labelWidth, disabled: disabled, style: Box().Height(StandardComponentSize.ButtonHeight_Default));
 
         void Set(bool newValue)
         {

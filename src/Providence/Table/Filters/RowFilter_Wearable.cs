@@ -28,9 +28,9 @@ public sealed class RowFilter_Wearable(Pawn pawn) : RowFilter<ThingDef>
     public override void DrawFilter(UIBranch b)
     {
         b.LabeledWidget("Won't replace", b2 => b2.Checkbox(_enabled, Set, size: ComponentSize.Small),
-            r => TooltipHandler.TipRegion(r, "Only apparel that can be worn together with everything already worn."),
             size: ComponentSize.Small, labelWidth: Dimension.Auto(), onClick: () => Set(!_enabled),
-            style: Box().WidthFull());
+            style: Box().WidthFull())
+            .OnHover(Widgets.DrawHighlight).Tooltip(() => "Only apparel that can be worn together with everything already worn.");
     }
 
     private void Set(bool value)

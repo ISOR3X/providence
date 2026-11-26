@@ -30,6 +30,9 @@ internal static class HandlerTests
         yield return new TestCase("handlers", "a control that took the press keeps the click", VanillaTakesPress,
             NeedsPaint: true);
         yield return new TestCase("handlers", "a chip clicks and shows hover through its node", ChipClicks, NeedsPaint: true);
+        yield return new TestCase("handlers", "a node takes one click handler", OneClickHandler);
+        yield return new TestCase("handlers", "a node takes one tooltip", OneTooltip);
+        yield return new TestCase("handlers", "tooltips are asked for only where the mouse is", Tooltips, NeedsPaint: true);
         yield return new TestCase("handlers", "a labeled checkbox toggles once, from the label or the box", LabeledCheckbox,
             NeedsPaint: true);
         yield return new TestCase("handlers", "a button clicks on release, a disabled one swallows the click", ButtonClicks,
@@ -217,6 +220,95 @@ internal static class HandlerTests
         }
     }
 
+    private static void Tooltips()
+    {
+        var log = new List<string>();
+        using var tree = new UITree();
+
+        // Two labeled widgets of 30 each: only what the mouse is over is asked for its tooltip.
+        Check(new Vector2(10f, 10f), "first");
+        Check(new Vector2(10f, 40f), "second");
+        Check(new Vector2(10f, 250f), "");
+
+        void Check(Vector2 mouse, string expected)
+        {
+            log.Clear();
+            var e = Event.current;
+            var (saved, real) = (e.type, e.mousePosition);
+            try
+            {
+                e.type = EventType.Repaint;
+                tree.Build(root =>
+                {
+                    foreach (var id in new[] { "first", "second" })
+                        root.LabeledWidget(id, _ => { }, style: Box().Height(30f).FlexNone(), id: id).Tooltip(() =>
+                        {
+                            log.Add(id);
+                            return null;
+                        });
+                }, Column().Size(400f, 300f));
+                tree.Draw(new Rect(real.x - mouse.x, real.y - mouse.y, 400f, 300f));
+            }
+            finally
+            {
+                e.type = saved;
+            }
+
+            Expect(string.Join(",", log) == expected, $"mouse {mouse}: tooltips asked of [{string.Join(",", log)}], expected [{expected}]");
+        }
+    }
+
+    private static void OneClickHandler()
+    {
+        using var tree = new UITree();
+        var threw = new List<string>();
+
+        tree.Build(root =>
+        {
+            Try("a div", root.Div(id: "div").OnClick(_ => { }));
+            // A button has its click handler already, also when it does nothing: the caller cannot take its place.
+            Try("a button", root.Button("Go", onClick: _ => { }));
+            Try("a disabled button", root.Button("No", disabled: true));
+        });
+
+        Expect(threw.SequenceEqual(["a div", "a button", "a disabled button"]),
+            $"a second click handler threw only on [{string.Join(",", threw)}]");
+
+        void Try(string what, UINode node)
+        {
+            try
+            {
+                node.OnClick(_ => { });
+            }
+            catch (InvalidOperationException)
+            {
+                threw.Add(what);
+            }
+        }
+    }
+
+    private static void OneTooltip()
+    {
+        using var tree = new UITree();
+        var threw = false;
+
+        tree.Build(root =>
+        {
+            // A tooltip goes beside a hover handler, but not beside another tooltip.
+            var node = root.Div().OnHover(_ => { }).Tooltip(() => "first");
+            try
+            {
+                node.Tooltip(() => "second");
+            }
+            catch (InvalidOperationException)
+            {
+                threw = true;
+            }
+        });
+
+        Expect(threw, "a second tooltip did not throw");
+    }
+
     private static void ChipClicks()
     {
         var log = new List<string>();
@@ -229,8 +321,8 @@ internal static class HandlerTests
             try
             {
                 e.type = type;
-                tree.Build(root => root.Chip("label", onClick: _ => log.Add("click"), onHover: _ => log.Add("hover"),
-                    onClose: _ => log.Add("close")), Column().Size(400f, 300f));
+                tree.Build(root => root.Chip("label", onClick: _ => log.Add("click"), onClose: _ => log.Add("close"))
+                    .OnHover(_ => log.Add("hover")), Column().Size(400f, 300f));
                 tree.Draw(new Rect(real.x - mouse.x, real.y - mouse.y, 400f, 300f));
             }
             finally

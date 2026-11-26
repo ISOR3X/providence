@@ -130,8 +130,8 @@ internal class Window_Editor : DevWindow, IEditorContext
 
     protected override void DrawFooter(UIBranch b)
     {
-        b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open,
-            _sidebarOpen ? "Hide the explorer" : "Show the explorer");
+        b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open)
+            .Tooltip(() => _sidebarOpen ? "Hide the explorer" : "Show the explorer");
     }
 
     private static void DrawTabs(UIBranch b, List<IGrouping<SectionCategory, SectionWorker>> categories,

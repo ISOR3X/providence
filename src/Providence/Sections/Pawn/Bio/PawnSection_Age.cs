@@ -25,11 +25,13 @@ public class PawnSection_Age() : SectionWorker<Pawn>("Age", SectionCategory.Gene
             b2.LabeledWidget("Biological age",
                 b3 => b3.InputNumber(tracker.AgeBiologicalYears, v => SetAge(v),
                     style: Box().Width(StandardComponentSize.ButtonWidth_Default)),
-                r => TooltipHandler.TipRegion(r, t.ageTracker.AgeTooltipString), labelWidth: 140f );
+                labelWidth: 140f )
+                .OnHover(Widgets.DrawHighlight).Tooltip(() => t.ageTracker.AgeTooltipString);
             b2.LabeledWidget("Chronological age",
                 b3 => b3.InputNumber(tracker.AgeChronologicalYears, v => SetAge(chrono: v),
                     style: Box().Width(StandardComponentSize.ButtonWidth_Default)),
-                r => TooltipHandler.TipRegion(r, t.ageTracker.AgeTooltipString), labelWidth: 140f);
+                labelWidth: 140f)
+                .OnHover(Widgets.DrawHighlight).Tooltip(() => t.ageTracker.AgeTooltipString);
         }, style: Column(GenUI.GapTiny));
         return;
 

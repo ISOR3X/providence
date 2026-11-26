@@ -33,9 +33,10 @@ public class Window_Grid<T>(
     bool closeOnApply = true,
     int cellSize = 67,
     Func<T, string>? rowLabel = null,
-    Func<string>? noCurrentLabel = null)
+    Func<string>? noCurrentLabel = null,
+    Func<T, string?>? rowTooltip = null)
     : Window_Picker<T>(rows, owner, title, filters, searchText, current, detailsSlot, onRowHover, onPreview, onApply,
-        onRevert, closeOnApply, rowLabel, noCurrentLabel)
+        onRevert, closeOnApply, rowLabel, noCurrentLabel, rowTooltip)
 {
     private const int MinCellSize = 32;
     private const int MaxCellSize = 128;
@@ -53,8 +54,11 @@ public class Window_Grid<T>(
         area.Div(items =>
         {
             foreach (var item in view)
-                items.Div(draw: r => DrawCell(r, item), style: Box().Width(_cellSize).Height(_cellSize))
+            {
+                var cell = items.Div(draw: r => DrawCell(r, item), style: Box().Width(_cellSize).Height(_cellSize))
                     .OnClick(_ => Select(item)).OnHover(r => OnRowHover(r, item));
+                if (RowTooltip is { } tooltip) cell.Tooltip(() => tooltip(item));
+            }
         }, style: Row().OverflowYAuto().FlexWrap().Flex1().MinHeight(0f).Gap(GenUI.GapTiny).JustifyStart()
             .ItemsStart().AlignContent(TaffyAlignContent.FlexStart));
     }

@@ -22,8 +22,8 @@ public class HediffSection_TendQuality() : HediffSection("Tend quality")
         var tend = h.TryGetComp<HediffComp_TendDuration>();
 
         var untended = !tend.IsTended;
-        b.LabeledSlider("Tend quality", Mathf.RoundToInt(untended ? 0f : tend.tendQuality * 100f),
-            v => tend.tendQuality = v / 100f, 0, 100, formatValue: v => $"{v}%", disabled: untended,
-            onHover: Why(untended ? $"{h.LabelCap} is not tended." : null));
+        Why(b.LabeledSlider("Tend quality", Mathf.RoundToInt(untended ? 0f : tend.tendQuality * 100f),
+            v => tend.tendQuality = v / 100f, 0, 100, formatValue: v => $"{v}%", disabled: untended),
+            untended ? $"{h.LabelCap} is not tended." : null);
     }
 }

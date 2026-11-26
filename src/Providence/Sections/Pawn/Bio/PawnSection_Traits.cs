@@ -57,8 +57,8 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
 
                 foreach (var trait in traits)
                     chips.Chip(trait.LabelCap, onClose: _ => pawn.story.traits.RemoveTrait(trait),
-                        onHover: r => TooltipHandler.TipRegion(r, trait.TipString(pawn)),
-                        style: Box().TextColor(TraitColor(trait)));
+                        style: Box().TextColor(TraitColor(trait)))
+                        .Tooltip(() => trait.TipString(pawn));
             }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
             draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with {a=0.4f}); });
     }
@@ -82,13 +82,10 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
                 }
 
                 foreach (var tag in tags)
-                    b2.Chip(tag.LabelTranslated().CapitalizeFirst(), onHover: r =>
-                        {
-                            TooltipHandler.TipRegion(r,
-                                CharacterCardUtility.GetWorkTypeDisabledCausedBy(pawn, tag) + "\n" +
-                                CharacterCardUtility.GetWorkTypesDisabledByWorkTag(tag));
-                        },
-                        style: Box().TextColor(CharacterCardUtility.GetDisabledWorkTagLabelColor(pawn, tag)));
+                    b2.Chip(tag.LabelTranslated().CapitalizeFirst(),
+                            style: Box().TextColor(CharacterCardUtility.GetDisabledWorkTagLabelColor(pawn, tag)))
+                        .Tooltip(() => CharacterCardUtility.GetWorkTypeDisabledCausedBy(pawn, tag) + "\n" +
+                                       CharacterCardUtility.GetWorkTypesDisabledByWorkTag(tag));
             }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
             draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with {a=0.4f}); });
     }
@@ -113,7 +110,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
                     r => r.Degree.skillGains.Select(g => g.skill.LabelCap.ToString()))
             ],
             searchText: r => r.Degree.LabelCap,
-            onRowHover: (rect, r) => TooltipHandler.TipRegion(rect, r.ToTrait().TipString(pawn)),
+            rowTooltip: r => r.ToTrait().TipString(pawn),
             onApply: r =>
             {
                 if (pawn.story.traits.HasTrait(r.Def, r.Degree.degree)) return;

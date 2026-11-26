@@ -28,7 +28,7 @@ public readonly record struct ClickEvent(
 /// <summary>
 ///     A node as seen from C#: its key, which stays the same across frames as long as the node keeps its place.
 ///     Its handlers are set on it right after it is built, and are used by the frame it was built in:
-///     <code>b.Div(...).OnClick(e => ...).Tooltip("...")</code>
+///     <code>b.Div(...).OnClick(e => ...).Tooltip(() => "...")</code>
 ///     <para>
 ///         Mouse handlers go by where the nodes are on screen, not by what is drawn first. The nodes under the mouse
 ///         are worked out once per event, topmost (drawn last) first; a node that is <see cref="Occlude" />d hides
@@ -58,9 +58,17 @@ public readonly struct UINode
     /// <param name="bubble">
     ///     The click also goes on to the next clickable node under the mouse, after this one has handled it.
     /// </param>
+    /// <exception cref="InvalidOperationException">
+    ///     The node already has a click handler. It has room for one, and replacing it silently would take away what a
+    ///     component does on a click (a button's sound, or that a disabled one does nothing).
+    /// </exception>
     public UINode OnClick(Action<ClickEvent> handler, bool bubble = false)
     {
-        Want(Interact.Click | (bubble ? Interact.Bubble : Interact.None)).Click = handler;
+        ref var handlers = ref Want(Interact.Click | (bubble ? Interact.Bubble : Interact.None));
+        if (handlers.Click != null)
+            throw new InvalidOperationException(
+                "The node already has a click handler. A component with an onClick argument sets it itself: pass the handler there.");
+        handlers.Click = handler;
         return this;
     }
 
@@ -71,17 +79,19 @@ public readonly struct UINode
         return this;
     }
 
-    /// <summary>Shows a tooltip while the mouse is over this node.</summary>
-    public UINode Tooltip(string text)
-    {
-        Want(Interact.Hover).TipText = text;
-        return this;
-    }
-
-    /// <summary>Shows a tooltip while the mouse is over this node; null shows none.</summary>
+    /// <summary>
+    ///     Shows a tooltip while the mouse is over this node; null shows none. It takes a function, not the text, so that
+    ///     the text is only made while it is shown and not on every build.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    ///     The node already has a tooltip. It has room for one, and replacing it silently would lose the other.
+    /// </exception>
     public UINode Tooltip(Func<string?> text)
     {
-        Want(Interact.Hover).TipFunc = text;
+        ref var handlers = ref Want(Interact.Hover);
+        if (handlers.Tip != null)
+            throw new InvalidOperationException("The node already has a tooltip.");
+        handlers.Tip = text;
         return this;
     }
 

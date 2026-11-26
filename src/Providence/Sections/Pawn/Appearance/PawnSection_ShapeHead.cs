@@ -32,7 +32,7 @@ public class PawnSection_ShapeHead() : SectionWorker<Pawn>("Head", SectionCatego
             d => d.defName,
             heads.IndexOf(currentHead),
             i => PawnAppearance.TrySetHeadType(heads[i], t),
-            onHover: (r, def) => TooltipHandler.TipRegion(r, def.ReadableDefName()),
+            tooltip: def => def.ReadableDefName(),
             block: true, style: Box().Height(96f));
     }
 }

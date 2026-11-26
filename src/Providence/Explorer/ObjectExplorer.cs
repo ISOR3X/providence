@@ -121,8 +121,7 @@ internal sealed class ObjectExplorer
                 bar.Input(_search, v => _search = v, placeholder: "Search", size: ComponentSize.Small,
                     style: SearchStyle);
                 bar.Button(icon: TexButton.CategorizedResourceReadout, onClick: _ => OpenFilterMenu(),
-                    onHover: r => TooltipHandler.TipRegion(r, "Filter"), variant: ComponentVariant.Soft,
-                    size: ComponentSize.Small);
+                    variant: ComponentVariant.Soft, size: ComponentSize.Small).Tooltip(() => "Filter");
             }, style: ToolbarStyle);
             b2.Div(bar =>
             {

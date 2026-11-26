@@ -23,11 +23,11 @@ public class HediffSection_Stage() : HediffSection("Stage")
     {
         // A level's stages are its levels, which the slider sets.
         var disabled = h is Hediff_Level;
-        b.LabeledWidget("Stage", w => w.Button(StageLabel(h.def, h.CurStageIndex),
+        Why(b.LabeledWidget("Stage", w => w.Button(StageLabel(h.def, h.CurStageIndex),
                 onClick: _ => OpenMenu(h), disabled: disabled,
                 style: Box().Width(StandardComponentSize.ButtonWidth_Default)),
-            labelWidth: StandardComponentSize.LabelSpacing_Default, disabled: disabled,
-            onHover: Why(disabled ? "A level's stages are its levels: set it with the level slider." : null));
+            labelWidth: StandardComponentSize.LabelSpacing_Default, disabled: disabled),
+            disabled ? "A level's stages are its levels: set it with the level slider." : null);
     }
 
     /// <summary>

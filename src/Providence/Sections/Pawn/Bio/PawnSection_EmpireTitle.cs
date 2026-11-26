@@ -21,13 +21,12 @@ public class PawnSection_EmpireTitle() : SectionWorker<Pawn>("Imperial title", S
     {
         var empire = Faction.OfEmpire;
         var title = t.royalty.GetCurrentTitle(empire);
-        b.LabeledWidget("Empire title", b2 => b2.Button(title?.GetLabelCapFor(t) ?? "None", onHover: r =>
-        {
-            if (title == null) return;
-            var tip = CharacterCardUtility.GetTitleTipString(t, empire, t.royalty.GetCurrentTitleInFaction(empire),
-                t.royalty.GetFavor(empire));
-            if (tip != null) TooltipHandler.TipRegion(r, tip);
-        }, onClick: _ => OpenMenu(t, empire), style: Box().Width(180f)), labelWidth: 140f);
+        b.LabeledWidget("Empire title", b2 => b2.Button(title?.GetLabelCapFor(t) ?? "None",
+                onClick: _ => OpenMenu(t, empire), style: Box().Width(180f))
+            .Tooltip(() => title == null
+                ? null
+                : CharacterCardUtility.GetTitleTipString(t, empire, t.royalty.GetCurrentTitleInFaction(empire),
+                    t.royalty.GetFavor(empire))), labelWidth: 140f);
     }
 
     private static void OpenMenu(Pawn pawn, Faction empire)

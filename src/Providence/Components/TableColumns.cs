@@ -128,7 +128,7 @@ public static class TableColumns
         return new TableColumn<TRow>("", (cell, row) => cell.Button(icon: TexButton.Info,
             variant: ComponentVariant.Ghost, size: ComponentSize.Small,
             onClick: _ => Find.WindowStack.Add(getCard(row)),
-            onHover: r => TooltipHandler.TipRegion(r, "DefInfoTip".Translate()), id: "info"))
+            id: "info").Tooltip(() => "DefInfoTip".Translate()))
         {
             Width = TableColumnWidth.Fixed(24f)
         };
@@ -137,9 +137,12 @@ public static class TableColumns
     /// <summary>A "×" button that calls <paramref name="onDelete" /> for the row, with an optional tooltip.</summary>
     public static TableColumn<TRow> DeleteButton<TRow>(Action<TRow> onDelete, string? tooltip = null)
     {
-        return new TableColumn<TRow>("", (cell, row) => cell.Button("×", variant: ComponentVariant.Ghost,
-            size: ComponentSize.Small, onClick: _ => onDelete(row), id: "delete",
-            onHover: tooltip == null ? null : r => TooltipHandler.TipRegion(r, tooltip)))
+        return new TableColumn<TRow>("", (cell, row) =>
+        {
+            var button = cell.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
+                onClick: _ => onDelete(row), id: "delete");
+            if (tooltip != null) button.Tooltip(() => tooltip);
+        })
         {
             Width = TableColumnWidth.Fixed(36f)
         };

@@ -34,7 +34,7 @@ public static partial class Components
         ///     A small button for showing and hiding a panel, drawn as a window with the panel's side filled in while it is
         ///     open (like the ones in an IDE's status bar). The caller owns whether the panel is <paramref name="open" />.
         /// </summary>
-        public UINode PanelToggle(PanelSide side, bool open, Action<bool> onToggle, string? tooltip = null,
+        public UINode PanelToggle(PanelSide side, bool open, Action<bool> onToggle,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {
@@ -52,7 +52,6 @@ public static partial class Components
                 (open ? SoundDefOf.Tick_High : SoundDefOf.Tick_Low).PlayOneShotOnCamera();
                 onToggle(!open);
             });
-            if (tooltip != null) node.Tooltip(tooltip);
             return node;
         }
     }

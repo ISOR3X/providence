@@ -137,7 +137,7 @@ public class Window_ColorPicker(
                 Widgets.DrawHighlightIfMouseover(r);
                 GUI.DrawTexture(r.ContractedBy(GenUI.GapTiny), ProvidenceTex.Randomize);
                 MouseoverSounds.DoRegion(r);
-            }, id: "random", style: Box().Size(SwatchSize, SwatchSize)).Tooltip("Random color")
+            }, id: "random", style: Box().Size(SwatchSize, SwatchSize)).Tooltip(() => "Random color")
                 .OnClick(_ => SetFrom(GenColor.RandomColorOpaque()));
         }, style: Row(new TaffyAxes(GenUI.GapTiny, GenUI.GapTiny)).FlexWrap().OverflowYAuto().Flex1().MinHeight(0f)
             .AlignContent(TaffyAlignContent.FlexStart));

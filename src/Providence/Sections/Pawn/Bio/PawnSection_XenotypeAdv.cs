@@ -43,7 +43,7 @@ public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCat
             b.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
         else
             b.Table(genes, Columns(t), RowHeight, g => (t.genes.IsXenogene(g) ? "x" : "e") + g.def.defName,
-                onRowHover: (r, g) => TooltipHandler.TipRegion(r, RowTip(g)),
+                rowTooltip: g => RowTip(g),
                 style: TableMaxRows(RowsVisible, RowHeight));
 
         // Under the table even when it is empty, which is when a gene is most wanted.
@@ -111,10 +111,9 @@ public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCat
         {
             Widgets.DrawLightHighlight(r);
             Widgets.DrawHighlightIfMouseover(r);
-            TooltipHandler.TipRegion(r,
-                titleKey.Translate().CapitalizeFirst().Colorize(ColoredText.TipSectionTitleColor) + "\n\n" +
-                descKey.Translate());
-        });
+        }).Tooltip(() =>
+            titleKey.Translate().CapitalizeFirst().Colorize(ColoredText.TipSectionTitleColor) + "\n\n" +
+            descKey.Translate());
     }
 
     private static IReadOnlyList<TableColumn<Gene>> Columns(Pawn pawn)
@@ -220,7 +219,7 @@ public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCat
             ],
             def => def.LabelCap,
             detailsSlot: (b, _, selected) => DrawDetails(b, pawn, fit, selected, type, t => type = t),
-            onRowHover: (r, def) => TooltipHandler.TipRegion(r, RowTip(fit, def)),
+            rowTooltip: def => RowTip(fit, def),
             onApply: def =>
             {
                 if (pawn.genes.AddGene(def, type == GeneType.Xenogene) == null)
@@ -270,8 +269,8 @@ public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCat
             SortKey = row => value(row),
             DrawHeader = (cell, header) => cell.Button(
                 header.Sorted == TableSortDirection.None ? null : header.Sorted == TableSortDirection.Descending ? "▼" : "▲",
-                icon, onClick: _ => header.ToggleSorting(true), onHover: r => TooltipHandler.TipRegion(r, tip),
-                variant: ComponentVariant.Ghost, style: header.ButtonStyle)
+                icon, onClick: _ => header.ToggleSorting(true),
+                variant: ComponentVariant.Ghost, style: header.ButtonStyle).Tooltip(() => tip)
         };
     }
 
@@ -307,9 +306,8 @@ public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCat
                 size: ComponentSize.Small, onClick: _ => Find.WindowStack.Add(new FloatMenu([
                     new FloatMenuOption("Endogene (inherited)", () => setType(GeneType.Endogene)),
                     new FloatMenuOption("Xenogene (implanted)", () => setType(GeneType.Xenogene))
-                ])), style: Box().Width(140f)),
-            onHover: r => TooltipHandler.TipRegion(r,
-                "Endogenes are inherited by children; xenogenes are implanted and are not."));
+                ])), style: Box().Width(140f)))
+            .OnHover(Widgets.DrawHighlight).Tooltip(() => "Endogenes are inherited by children; xenogenes are implanted and are not.");
 
         // Said here, not only filtered on, so a gene added with the filters off is added knowingly.
         foreach (var problem in fit.Problems(selected))

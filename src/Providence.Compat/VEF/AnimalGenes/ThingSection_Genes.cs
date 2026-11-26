@@ -61,7 +61,7 @@ public class ThingSection_Genes() : ModSectionWorker<Thing>("Animal genes")
             b.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
         else
             b.Table(genes, Columns(comp), RowHeight, g => g.defName,
-                onRowHover: (r, g) => TooltipHandler.TipRegion(r, g.DescriptionFull),
+                rowTooltip: g => g.DescriptionFull,
                 style: TableMaxRows(RowsVisible, RowHeight));
 
         // Under the table even when it is empty, which is when a gene is most wanted.
@@ -78,8 +78,7 @@ public class ThingSection_Genes() : ModSectionWorker<Thing>("Animal genes")
             {
                 Widgets.DrawLightHighlight(r);
                 Widgets.DrawHighlightIfMouseover(r);
-                TooltipHandler.TipRegion(r, "VRE_StabilityDesc".Translate());
-            });
+            }).Tooltip(() => "VRE_StabilityDesc".Translate());
             b2.Div(b3 =>
             {
                 b3.Text($"{"VRE_LifespanFactor".Translate().CapitalizeFirst()}: x{comp.LifeSpanFactor.ToStringPercent()}",
@@ -88,8 +87,7 @@ public class ThingSection_Genes() : ModSectionWorker<Thing>("Animal genes")
             {
                 Widgets.DrawLightHighlight(r);
                 Widgets.DrawHighlightIfMouseover(r);
-                TooltipHandler.TipRegion(r, "VRE_LifespanFactorDesc".Translate());
-            });
+            }).Tooltip(() => "VRE_LifespanFactorDesc".Translate());
         }, style: Row(GenUI.GapTiny).ItemsCenter());
     }
 
@@ -139,8 +137,8 @@ public class ThingSection_Genes() : ModSectionWorker<Thing>("Animal genes")
                 // A level the family has no gene for is typed through on the way to one that it has: do nothing.
                 if (AnimalGeneKit.AtLevel(gene.familyTag!, level) is { } other && other != gene)
                     AnimalGeneUtility.AddGeneRespectingFamily(comp, other);
-            }, ladder[0].GeneLevel, ladder[^1].GeneLevel, size: ComponentSize.Small, style:Box().WidthFull(),
-            onHover: r => TooltipHandler.TipRegion(r, "Rank in the family: the higher, the better the gene."));
+            }, ladder[0].GeneLevel, ladder[^1].GeneLevel, size: ComponentSize.Small, style:Box().WidthFull())
+            .Tooltip(() => "Rank in the family: the higher, the better the gene.");
     }
 
     private static void Remove(CompAnimalGenes comp, AnimalGeneDef gene)

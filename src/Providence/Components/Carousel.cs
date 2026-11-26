@@ -34,7 +34,7 @@ public static class ComponentCarousel
     ///     </para>
     ///     <para>
     ///         With <paramref name="loop" /> the buttons wrap around at either end instead of being disabled there.
-    ///         <paramref name="onHover" /> is called every frame the mouse is over an item, for tooltips.
+    ///         <paramref name="tooltip" /> gives the tooltip of an item.
     ///         With <paramref name="block" /> the carousel is as wide as its parent, as with a block button, and the list takes
     ///         the room the arrows leave instead of showing every item or <paramref name="maxItemsVisibleAtOnce" /> of
     ///         them.
@@ -50,7 +50,7 @@ public static class ComponentCarousel
         int? selected = null,
         Action<int>? onSelect = null,
         bool loop = true,
-        Action<Rect, T>? onHover = null,
+        Func<T, string?>? tooltip = null,
         bool block = false,
         Style? style = null,
         string? id = null,
@@ -114,7 +114,7 @@ public static class ComponentCarousel
             void ItemNode(UINode node, T item, int index)
             {
                 if (selecting) node.OnClick(_ => onSelect!(index));
-                if (onHover != null) node.OnHover(r => onHover(r, item));
+                if (tooltip != null) node.Tooltip(() => tooltip(item));
             }
 
             row.Button("◀", onClick: _ => Step(-1), variant: ComponentVariant.Ghost, disabled: !canBack,

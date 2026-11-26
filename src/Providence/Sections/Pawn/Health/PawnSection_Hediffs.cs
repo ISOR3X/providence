@@ -57,7 +57,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
                         if (h == selected) Widgets.DrawHighlightSelected(r);
                     },
                     onRowClick: h => _selected = h == selected ? null : new System.WeakReference<Hediff>(h),
-                    onRowHover: (r, h) => TooltipHandler.TipRegion(r, h.GetTooltip(t, false)),
+                    rowTooltip: h => h.GetTooltip(t, false),
                     style: TableMaxRows(RowsVisible, RowHeight));
 
             b2.Div(b3 =>
@@ -65,8 +65,8 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
                 b3.Button("Add hediff", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                     onClick: _ => OpenTable(t, ctx), id: "add");
                 b3.Button("Heal injuries", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                    onClick: _ => HealthUtility.HealNonPermanentInjuriesAndRestoreLegs(t), id: "heal",
-                    onHover: r => TooltipHandler.TipRegion(r, "Heals every injury that is not permanent."));
+                    onClick: _ => HealthUtility.HealNonPermanentInjuriesAndRestoreLegs(t), id: "heal")
+                    .Tooltip(() => "Heals every injury that is not permanent.");
                 b3.Button("Tend all", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                     onClick: _ => TendAll(t), id: "tend");
                 b3.Button("Remove all", variant: ComponentVariant.Soft, size: ComponentSize.Small,
@@ -203,7 +203,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
                 }
             }, style: Column(GenUI.GapTiny).MinHeight(
                 (StandardComponentSize.ButtonHeight_Default + GenUI.GapTiny) - GenUI.GapTiny)),
-            onRowHover: (r, def) => TooltipHandler.TipRegion(r, def.description),
+            rowTooltip: def => def.description,
             onApply: def =>
             {
                 var added = Draft(def);

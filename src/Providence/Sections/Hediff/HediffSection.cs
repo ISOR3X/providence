@@ -1,5 +1,6 @@
 using UnityEngine;
 using Verse;
+using Void;
 
 namespace Providence;
 
@@ -25,9 +26,9 @@ public abstract class HediffSection(string label) : SectionWorker<Hediff>(label,
         return obj is Hediff h && Applies(h);
     }
 
-    /// <summary>A tooltip saying why a widget is disabled, or none without a reason.</summary>
-    protected static Action<Rect>? Why(string? reason)
+    /// <summary>Gives a disabled widget a tooltip saying why it is; nothing without a reason.</summary>
+    protected static void Why(UINode widget, string? reason)
     {
-        return reason == null ? null : r => TooltipHandler.TipRegion(r, "Disabled: " + reason);
+        if (reason != null) widget.OnHover(Widgets.DrawHighlight).Tooltip(() => "Disabled: " + reason);
     }
 }

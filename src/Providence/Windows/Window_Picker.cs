@@ -41,7 +41,8 @@ namespace Providence;
 ///     for a picker that replaces something rather than adds.
 /// </param>
 /// <param name="noCurrentLabel">What "Current" says when <paramref name="current" /> returns nothing; "None" by default.</param>
-/// <param name="onRowHover">Called every frame the mouse is over a row, for tooltips.</param>
+/// <param name="onRowHover">Called on every repaint while the mouse is over a row.</param>
+/// <param name="rowTooltip">The tooltip of a row.</param>
 /// <param name="onPreview">Called with a row when it is clicked, to show its effect before Apply.</param>
 /// <param name="onApply">Called with the selected row when Apply is clicked, which needs a selection.</param>
 /// <param name="onRevert">
@@ -62,7 +63,8 @@ public abstract class Window_Picker<T>(
     Action? onRevert = null,
     bool closeOnApply = true,
     Func<T, string>? rowLabel = null,
-    Func<string>? noCurrentLabel = null) : OwnedWindow(owner)
+    Func<string>? noCurrentLabel = null,
+    Func<T, string?>? rowTooltip = null) : OwnedWindow(owner)
 {
     private const float FiltersWidth = 180f;
     private const float MinFiltersWidth = 120f;
@@ -129,8 +131,8 @@ public abstract class Window_Picker<T>(
     protected override void DrawFooter(UIBranch b)
     {
         if (_filters.Count == 0) return;
-        b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open,
-            _sidebarOpen ? "Hide the filters" : "Show the filters");
+        b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open)
+            .Tooltip(() => _sidebarOpen ? "Hide the filters" : "Show the filters");
     }
 
     /// <summary>
@@ -160,12 +162,12 @@ public abstract class Window_Picker<T>(
 
             b2.Text($"{"Selected:".Colorize(ColoredText.SubtleGrayColor)} {selectedText ?? "None"}",
                 Box().NoWrap());
-        }, draw: r =>
+        }, style: Column().Flex1().MinWidth(0f)).Tooltip(() =>
         {
             var tip = selectedText ?? "";
             if (currentText != null) tip = $"Current: {currentText}\nSelected: {selectedText ?? "None"}";
-            if (tip.Length > 0) TooltipHandler.TipRegion(r, tip);
-        }, style: Column().Flex1().MinWidth(0f));
+            return tip.Length > 0 ? tip : null;
+        });
     }
 
     public override void DoWindowContents(UIBranch b)
@@ -280,6 +282,9 @@ public abstract class Window_Picker<T>(
         SoundDefOf.Click.PlayOneShotOnCamera();
         onPreview?.Invoke(row);
     }
+
+    /// <summary>The tooltip of a row, for the table or grid to put on it.</summary>
+    protected Func<T, string?>? RowTooltip => rowTooltip;
 
     protected void OnRowHover(Rect rect, T row)
     {

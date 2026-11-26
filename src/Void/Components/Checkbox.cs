@@ -37,7 +37,7 @@ public static partial class Components
         /// </code>
         ///     It has no label of its own: put it in a <c>LabeledWidget</c>, or next to a <c>Text</c>.
         /// </summary>
-        public UINode Checkbox(bool value, Action<bool> onChange, Action<Rect>? onHover = null, bool disabled = false,
+        public UINode Checkbox(bool value, Action<bool> onChange, bool disabled = false,
             ComponentSize size = ComponentSize.Default, Style? style = null, string? id = null,
             [CallerFilePath] string? file = null, [CallerLineNumber] int line = 0)
         {
@@ -54,7 +54,6 @@ public static partial class Components
                 if (!disabled) MouseoverSounds.DoRegion(r);
             }, style: mergedStyle, id: key);
 
-            if (onHover != null) node.OnHover(onHover);
             if (!disabled)
                 node.OnClick(_ =>
                 {

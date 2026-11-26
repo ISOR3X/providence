@@ -32,8 +32,8 @@ public class ThingSection_PersonaTraits() : ThingSection("Persona weapon traits"
                 if (link.TraitsListForReading.Count == 0)
                     chips.Text("No traits", Box().TextColor(ColoredText.SubtleGrayColor));
                 foreach (var trait in link.TraitsListForReading.ToList())
-                    chips.Chip(trait.LabelCap, onClose: _ => link.TraitsListForReading.Remove(trait),
-                        onHover: r => TooltipHandler.TipRegion(r, trait.description));
+                    chips.Chip(trait.LabelCap, onClose: _ => link.TraitsListForReading.Remove(trait))
+                        .Tooltip(() => trait.description);
             }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
                 draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with { a = 0.4f }); });
             b2.Button("Add trait...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
