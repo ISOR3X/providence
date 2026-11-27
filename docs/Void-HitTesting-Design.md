@@ -406,7 +406,7 @@ Built as designed in 4 and 5, with these differences from the text above:
 ## 9c. Tooltip sweep (2026-11-26)
 
 Tooltips go through `UINode.Tooltip`, which takes only a function, so the text is made while it is shown and not on every
-build; a second tooltip on a node throws. Components take no `onHover` or `tooltip` argument for their own node: they return
+build; a second tooltip on a node throws, as does a second `OnHover`. Components take no `onHover` or `tooltip` argument for their own node: they return
 it, and callers chain on it. Only per-row and per-item arguments remain (`rowTooltip`, `onRowHover`, the `tooltip` of
 `Carousel`), since those nodes are made inside the component. `LabeledWidget` no longer paints a hover highlight; a
 caller that wants one chains `.OnHover(Widgets.DrawHighlight)`. A second `OnClick` on a node throws, so a caller cannot

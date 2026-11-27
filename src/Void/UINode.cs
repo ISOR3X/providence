@@ -73,9 +73,16 @@ public readonly struct UINode
     }
 
     /// <summary>Runs on every repaint while the mouse is over this node and nothing drawn after it hides the mouse.</summary>
+    /// <exception cref="InvalidOperationException">
+    ///     The node already has a hover handler. It has room for one, and replacing it silently would lose the other; do
+    ///     both in one handler.
+    /// </exception>
     public UINode OnHover(Action<Rect> handler)
     {
-        Want(Interact.Hover).Hover = handler;
+        ref var handlers = ref Want(Interact.Hover);
+        if (handlers.Hover != null)
+            throw new InvalidOperationException("The node already has a hover handler: do both in one.");
+        handlers.Hover = handler;
         return this;
     }
 

@@ -32,6 +32,7 @@ internal static class HandlerTests
         yield return new TestCase("handlers", "a chip clicks and shows hover through its node", ChipClicks, NeedsPaint: true);
         yield return new TestCase("handlers", "a node takes one click handler", OneClickHandler);
         yield return new TestCase("handlers", "a node takes one tooltip", OneTooltip);
+        yield return new TestCase("handlers", "a node takes one hover handler", OneHoverHandler);
         yield return new TestCase("handlers", "tooltips are asked for only where the mouse is", Tooltips, NeedsPaint: true);
         yield return new TestCase("handlers", "a labeled checkbox toggles once, from the label or the box", LabeledCheckbox,
             NeedsPaint: true);
@@ -307,6 +308,27 @@ internal static class HandlerTests
         });
 
         Expect(threw, "a second tooltip did not throw");
+    }
+
+    private static void OneHoverHandler()
+    {
+        using var tree = new UITree();
+        var threw = false;
+
+        tree.Build(root =>
+        {
+            var node = root.Div().Tooltip(() => "tip").OnHover(_ => { });
+            try
+            {
+                node.OnHover(_ => { });
+            }
+            catch (InvalidOperationException)
+            {
+                threw = true;
+            }
+        });
+
+        Expect(threw, "a second hover handler did not throw");
     }
 
     private static void ChipClicks()
