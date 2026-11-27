@@ -185,7 +185,7 @@ public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCat
                 // TableColumns.DefLabel<GeneDef>("Gene", TableColumnWidth.Fill(3f)),
                 // Coloured when it does not fit; the reasons are in the row's tooltip and the details.
                 TableColumn<GeneDef>.Text("Gene",
-                    def => CrumbInfo.Label(def).Colorize(LabelColor(fit, def)),
+                    def => CrumbInfo.Label(def).Colorize(FitReasons.LabelColor(fit, def)),
                     TableColumnWidth.Fill(2f), comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true,
                     sortText: CrumbInfo.Label),
                 TableColumn<GeneDef>.Text("Category", def => def.displayCategory?.LabelCap ?? "",
@@ -219,7 +219,7 @@ public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCat
             ],
             def => def.LabelCap,
             detailsSlot: (b, _, selected) => DrawDetails(b, pawn, fit, selected, type, t => type = t),
-            rowTooltip: def => RowTip(fit, def),
+            rowTooltip: def => FitReasons.Tooltip(fit, def, def.DescriptionFull),
             onApply: def =>
             {
                 if (pawn.genes.AddGene(def, type == GeneType.Xenogene) == null)
@@ -227,28 +227,6 @@ public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCat
                         MessageTypeDefOf.RejectInput, false);
             },
             isOwned: def => fit.Has(def) != null));
-    }
-
-    /// <summary>The gene's description, with under it what is wrong with adding it to this pawn.</summary>
-    private static string RowTip(GeneFit fit, GeneDef def)
-    {
-        var tip = def.DescriptionFull;
-        var problems = fit.Problems(def);
-        var limits = fit.Limits(def);
-        if (problems.Count == 0 && limits.Count == 0) return tip;
-        return tip + "\n\n" + string.Join("\n",
-            problems.Select(p => p.Colorize(ComponentColor.Error.Text()))
-                .Concat(limits.Select(l => l.Colorize(ComponentColor.Warning.Text()))));
-    }
-
-    /// <summary>
-    ///     The colour of a gene's name: a problem with adding it wins over a broken restriction, which wins over
-    ///     neither. The same colours as the tooltip and the details.
-    /// </summary>
-    private static Color LabelColor(GeneFit fit, GeneDef def)
-    {
-        if (!fit.Compatible(def)) return ComponentColor.Error.Text();
-        return fit.WithinLimits(def) ? Color.white : ComponentColor.Warning.Text();
     }
 
     /// <summary>
@@ -309,10 +287,6 @@ public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCat
                 ])), style: Box().Width(140f)))
             .OnHover(Widgets.DrawHighlight).Tooltip(() => "Endogenes are inherited by children; xenogenes are implanted and are not.");
 
-        // Said here, not only filtered on, so a gene added with the filters off is added knowingly.
-        foreach (var problem in fit.Problems(selected))
-            b.Text(problem, Box().TextColor(ComponentColor.Error.Text()));
-        foreach (var limit in fit.Limits(selected))
-            b.Text(limit, Box().TextColor(ComponentColor.Warning.Text()));
+        FitReasons.Draw(b, fit, selected);
     }
 }

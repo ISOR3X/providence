@@ -15,7 +15,8 @@ namespace Providence.Tests;
 internal static class TestRunner
 {
     private static readonly Func<IEnumerable<TestCase>>[] Suites =
-        [PersistenceTests.Cases, PlacementTests.Cases, ExplorerTests.Cases, SectionTests.Cases, MaskingTests.Cases, HandlerTests.Cases];
+        [PersistenceTests.Cases, PlacementTests.Cases, ExplorerTests.Cases, SectionTests.Cases, MaskingTests.Cases, HandlerTests.Cases,
+            FitTests.Cases];
 
     private static readonly StringBuilder Report = new();
     private static GameHarness.SaveLoader _loader = null!;

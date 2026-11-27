@@ -92,11 +92,16 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
 
     private static void OpenTable(Pawn pawn, IEditorContext ctx)
     {
+        var fit = new TraitFit(pawn);
+
         Find.WindowStack.Add(new Window_Table<TraitRecord>(
             [.. DefDatabase<TraitDef>.AllDefs.SelectMany(d => d.degreeDatas.Select(g => new TraitRecord(d, g)))],
             [
-                TableColumn<TraitRecord>.Text("Trait", r => r.Degree.LabelCap,
-                    comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true),
+                // Coloured when it does not fit; the reasons are in the row's tooltip and the details.
+                TableColumn<TraitRecord>.Text("Trait",
+                    r => r.Degree.LabelCap.Colorize(FitReasons.LabelColor(fit, r)),
+                    comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true,
+                    sortText: r => r.Degree.LabelCap),
                 TableColumns.Source<TraitRecord>(r => r.Def)
             ],
             ctx.Window,
@@ -107,23 +112,35 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
                     r => CharacterCardUtility.WorkTagsFrom(r.Def.disabledWorkTags)
                         .Select(t => t.LabelTranslated().CapitalizeFirst())),
                 new RowFilter_Property<TraitRecord>("Skill gains",
-                    r => r.Degree.skillGains.Select(g => g.skill.LabelCap.ToString()))
+                    r => r.Degree.skillGains.Select(g => g.skill.LabelCap.ToString())),
+                new RowFilter_Toggle<TraitRecord>("Compatible", fit.Compatible,
+                    "Only traits that can be added and will work: the pawn has no degree of it yet, and no gene " +
+                    "suppresses it.", true),
+                new RowFilter_Toggle<TraitRecord>("Within limits", fit.WithinLimits,
+                    "The rules the game keeps to when it gives out traits: no conflicting trait or passion, allowed " +
+                    "by the backstories, and the work it needs is not disabled. Leave off to ignore them.")
             ],
             searchText: r => r.Degree.LabelCap,
-            rowTooltip: r => r.ToTrait().TipString(pawn),
+            detailsSlot: (b, _, selected) => DrawDetails(b, fit, selected),
+            rowTooltip: r => FitReasons.Tooltip(fit, r, r.ToTrait().TipString(pawn)),
             onApply: r =>
             {
-                if (pawn.story.traits.HasTrait(r.Def, r.Degree.degree)) return;
-                pawn.story.traits.GainTrait(r.ToTrait());
-            }));
+                if (!TraitFit.TryAdd(pawn, r))
+                    Messages.Message($"{pawn.LabelShortCap} already has this trait, or another degree of it.",
+                        MessageTypeDefOf.RejectInput, false);
+            },
+            isOwned: r => TraitFit.Has(pawn, r)));
     }
 
-    /// <summary>A trait def holds several degrees, each of which is a trait of its own to pick.</summary>
-    private sealed record TraitRecord(TraitDef Def, TraitDegreeData Degree)
+    private static void DrawDetails(UIBranch b, TraitFit fit, TraitRecord? selected)
     {
-        public Trait ToTrait()
+        if (selected == null)
         {
-            return new Trait(Def, Degree.degree);
+            b.Text("No trait selected",
+                Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
+            return;
         }
+
+        FitReasons.Draw(b, fit, selected);
     }
 }
