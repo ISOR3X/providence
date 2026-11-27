@@ -19,28 +19,3 @@ public abstract class SectionWorker_Links<T, K>(string header)
         }, style: Styles.Column());
     }
 }
-
-internal class GameSection_Maps() : SectionWorker_Links<Game, Map>("Maps")
-{
-    protected override IEnumerable<Map> GetLinks(Game g)
-    {
-        return g.Maps;
-    }
-}
-
-internal class GameSection_Worlds() : SectionWorker_Links<Game, World>("Worlds")
-{
-    protected override IEnumerable<World> GetLinks(Game g)
-    {
-        return [g.World];
-    }
-}
-
-internal class MapSection_Pawns() : SectionWorker_Links<Map, Pawn>("Pawns")
-{
-    protected override IEnumerable<Pawn> GetLinks(Map m)
-    {
-        return m.mapPawns.AllHumanlike;
-    }
-}
-

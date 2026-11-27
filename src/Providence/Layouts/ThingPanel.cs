@@ -13,7 +13,8 @@ namespace Providence;
 /// </summary>
 public static class ThingPanel
 {
-    public static void Draw(UIBranch b, Thing thing, IEditorContext ctx)
+    /// <param name="countRow">Draws in the place of the stack count, for a caller that asks how many itself.</param>
+    public static void Draw(UIBranch b, Thing thing, IEditorContext ctx, Action<UIBranch>? countRow = null)
     {
         var sections = SectionWorker.For(thing).OfType<ThingSection>().ToList();
         var scope = new LayoutScope(thing, ctx, SectionCategory.General, sections);
@@ -28,7 +29,8 @@ public static class ThingPanel
                 scope.Section<ThingSection_HitPoints>(b3);
                 scope.Section<ThingSection_Quality>(b3);
                 scope.Section<ThingSection_Material>(b3);
-                scope.Section<ThingSection_StackCount>(b3);
+                if (countRow != null) countRow(b3);
+                else scope.Section<ThingSection_StackCount>(b3);
                 scope.Section<ThingSection_Style>(b3);
                 scope.Section<ThingSection_Tainted>(b3);
             }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)

@@ -19,6 +19,7 @@ public static class CrumbInfo
             Map m => m.info.parent.LabelShortCap,
             World w => w.info.name,
             Faction f => f.Name,
+            WorldObject wo => wo.LabelCap,
             Pawn p => p.LabelShortCap,
             Thing t => t.LabelShortCap,
             // The part tells apart the same hediff on several (an injury on each arm).
