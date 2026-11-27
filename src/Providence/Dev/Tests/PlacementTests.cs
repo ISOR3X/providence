@@ -12,6 +12,8 @@ internal static class PlacementTests
     {
         yield return new TestCase("placement", "a pawn moves between map, world pawns and caravan", () => Placement(Colonist, Dir));
         yield return new TestCase("placement", "starting pawns: halves, colony pawns only, page never left short", () => StartingPawns(Colonist, Dir));
+        yield return new TestCase("placement", "starting pawns: possessions made, generation requests follow their pawns",
+            () => StartingPawnBookkeeping(Colonist, Dir));
     }
 
     private static void Placement(Pawn colonist, string dir)
@@ -91,4 +93,70 @@ internal static class PlacementTests
         }
     }
 
+    // What the Create character page and the game start keep beside the list: possessions by pawn, which both look up
+    // without checking, and a generation request per place in the list, which "Randomize" uses.
+    private static void StartingPawnBookkeeping(Pawn colonist, string dir)
+    {
+        var game = Current.Game;
+        var before = game.InitData;
+        var requests = StartingPawnUtility.StartingAndOptionalPawnGenerationRequests;
+        var requestsBefore = requests.ToList();
+        game.InitData = new GameInitData { startingPawnCount = 2 };
+        requests.Clear();
+        try
+        {
+            var init = game.InitData;
+            var list = init.startingAndOptionalPawns;
+            Pawn[] pawns = [.. Enumerable.Range(1, 4).Select(i => SaveAndLoad(colonist, $"book{i}", dir))];
+            var (a, b, c, d) = (pawns[0], pawns[1], pawns[2], pawns[3]);
+
+            foreach (var pawn in new[] { a, b, c })
+            {
+                PawnPlacement.MakeStartingPawn(pawn, false);
+                Expect(init.startingPossessions.ContainsKey(pawn), $"no possessions entry for {pawn.LabelShort}");
+            }
+
+            // Tell the requests apart by marking each with its pawn.
+            foreach (var pawn in list) Mark(pawn, pawn.ThingID);
+            var possessions = init.startingPossessions[c];
+
+            // Between the halves: the request moves with the pawn, and what it had stays what it had.
+            PawnPlacement.MakeStartingPawn(c, true);
+            ExpectRequestsFollow("after a move");
+            Expect(ReferenceEquals(init.startingPossessions[c], possessions), "possessions replaced by a move");
+
+            // A new pawn in the middle gets a request of its own, and pushes the others' along with them.
+            PawnPlacement.MakeStartingPawn(d, true);
+            Expect(Request(d).FixedLastName == null, "a new pawn took another's request");
+            Mark(d, d.ThingID);
+            ExpectRequestsFollow("after an insert");
+
+            PawnPlacement.TakeOut(a);
+            ExpectRequestsFollow("after a removal");
+
+            PawnGenerationRequest Request(Pawn pawn)
+            {
+                return StartingPawnUtility.GetGenerationRequest(list.IndexOf(pawn));
+            }
+
+            void Mark(Pawn pawn, string mark)
+            {
+                var request = Request(pawn);
+                request.FixedLastName = mark;
+                StartingPawnUtility.SetGenerationRequest(list.IndexOf(pawn), request);
+            }
+
+            void ExpectRequestsFollow(string when)
+            {
+                foreach (var pawn in list)
+                    Expect(Request(pawn).FixedLastName == pawn.ThingID, $"{pawn.LabelShort} lost its request {when}");
+            }
+        }
+        finally
+        {
+            game.InitData = before;
+            requests.Clear();
+            requests.AddRange(requestsBefore);
+        }
+    }
 }

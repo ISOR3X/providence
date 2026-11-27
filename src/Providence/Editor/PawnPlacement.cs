@@ -13,7 +13,9 @@ public static class PawnPlacement
 {
     // The Create character page has one list, startingAndOptionalPawns, and the scenario's fixed number of starting
     // pawns: the first that many are "selected" and go to the map, the rest are "left behind" and become world pawns.
-    // There is no flag on the pawn; its place in the list is all there is.
+    // There is no flag on the pawn; its place in the list is all there is. Beside the list the game keeps each pawn's
+    // possessions, which the page and the game start look up without checking, and a generation request per place in the
+    // list, which "Randomize" uses: whatever changes the list has to keep both in step.
 
     /// <summary>How many of the list's first pawns are the selected ones (all of them before the page has set it).</summary>
     public static int SelectedCount(GameInitData init)
@@ -87,10 +89,21 @@ public static class PawnPlacement
     public static void MakeStartingPawn(Pawn pawn, bool selected)
     {
         var init = Find.GameInitData;
-        TakeOut(pawn);
         var list = init.startingAndOptionalPawns;
-        if (selected) list.Insert(Math.Clamp(SelectedCount(init) - 1, 0, list.Count), pawn);
-        else list.Add(pawn);
+        // A pawn moving between the halves keeps its request; a new one gets the one the page would make.
+        var from = list.IndexOf(pawn);
+        var request = from < 0
+            ? StartingPawnUtility.DefaultStartingPawnRequest
+            : StartingPawnUtility.GetGenerationRequest(from);
+        TakeOut(pawn);
+
+        var to = selected ? Math.Clamp(SelectedCount(init) - 1, 0, list.Count) : list.Count;
+        // The requests are only made as far as they have been asked for: fill up to here, so this one lands in place.
+        if (to > 0) StartingPawnUtility.EnsureGenerationRequestInRangeOf(to - 1);
+        list.Insert(to, pawn);
+        StartingPawnUtility.StartingAndOptionalPawnGenerationRequests.Insert(to, request);
+
+        if (!init.startingPossessions.ContainsKey(pawn)) StartingPawnUtility.GeneratePossessions(pawn);
     }
 
     public static void JoinCaravan(Pawn pawn, Caravan caravan)
@@ -101,13 +114,25 @@ public static class PawnPlacement
         caravan.AddPawn(pawn, true);
     }
 
+    /// <summary>Takes the pawn off the list along with its request. Its possessions are kept, in case it comes back.</summary>
+    private static void RemoveStartingPawn(Pawn pawn)
+    {
+        var list = Find.GameInitData?.startingAndOptionalPawns;
+        var index = list?.IndexOf(pawn) ?? -1;
+        if (index < 0) return;
+
+        list!.RemoveAt(index);
+        var requests = StartingPawnUtility.StartingAndOptionalPawnGenerationRequests;
+        if (index < requests.Count) requests.RemoveAt(index);
+    }
+
     /// <summary>Takes the pawn out of the map, caravan, world pawns or starting pawns it is in.</summary>
     public static void TakeOut(Pawn pawn, bool keepInWorldPawns = false)
     {
         if (pawn.Spawned) pawn.DeSpawn();
         pawn.GetCaravan()?.RemovePawn(pawn);
         pawn.holdingOwner?.Remove(pawn);
-        Find.GameInitData?.startingAndOptionalPawns.Remove(pawn);
+        RemoveStartingPawn(pawn);
         if (!keepInWorldPawns && Find.WorldPawns?.Contains(pawn) == true) Find.WorldPawns.RemovePawn(pawn);
     }
 }
