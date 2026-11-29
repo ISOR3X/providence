@@ -16,12 +16,6 @@ namespace Void;
 /// </summary>
 public unsafe class Style : IEquatable<Style>, IStyleable
 {
-    /// <summary>
-    ///     Width a scroll container keeps free for its scrollbar while it scrolls: the scrollbar and a small margin, so
-    ///     the content does not touch it. A table header leaves the same width free, so its columns line up.
-    /// </summary>
-    public const float ScrollbarGutter = UIUtility.ScrollBarWidth + GenUI.GapTiny;
-
     private Color? _backgroundColor;
     private Color? _color;
     private GameFont? _fontSize;

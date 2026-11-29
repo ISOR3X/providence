@@ -21,18 +21,14 @@ public static partial class ComponentTable
 
     private static readonly Style TableRootStyle = Column().WidthFull().Shrink(0f);
 
-    // The header sits outside the scrolling list, so while the list shows a scrollbar the header leaves the same
-    // gutter free and the columns line up.
-    private static readonly StyleCache<bool> TableHeaderStyles = new(scrolls =>
-        Box().Flex().Height(TableHeaderHeight).Shrink(0f).PadRight(scrolls ? Style.ScrollbarGutter : 0f));
+    private static readonly Style TableHeaderStyle = Box().Flex().Height(TableHeaderHeight).Shrink(0f);
 
-    // A list scrolls by default. A table whose rows all fit does not, so it has no empty scrollbar gutter.
+    // A list scrolls by default. A table whose rows all fit does not.
     private static readonly Style TableListFitsStyle = Box().OverflowYHidden();
 
     // A table sized by its caller (a height, or a flex grow): its list takes what the header leaves, instead of the
     // height of its rows. It starts from a zero basis and may shrink: with an automatic basis it would be as tall as
     // its content, all of the rows.
-    // Scroll rather than the list's Auto: the header reserves the gutter (see TableHeaderStyles), so the rows must too.
     private static readonly Style TableListFillStyle =
         Box().Height(Dimension.Auto()).Flex1().MinHeight(0f).OverflowYScroll();
 
@@ -286,7 +282,7 @@ public static partial class ComponentTable
                        (AnySortable(columns) ? table.UpsertState("sort", () => new TableSortState<TRow>()) : null);
             var view = sort?.GetView(rows, columns) ?? rows;
 
-            // A table that fills a space does not know how many rows fit, so it always has room for the scrollbar.
+            // A table that fills a space does not know how many rows fit, so it can always scroll.
             var scrolls = fills ||
                           maxHeight is { } max && Components.ListHeight(view.Count, options.RowHeight) >
                           max - TableHeaderHeight;
@@ -304,7 +300,7 @@ public static partial class ComponentTable
                         header.Div(cell => column.DrawHeader(cell, info), style: cellStyles[c], id: TableCellId(c));
                     }
                 }, r => Widgets.DrawLineHorizontal(r.x, r.yMax, r.width, PawnTable.BorderColor),
-                style: TableHeaderStyles.Get(scrolls));
+                style: TableHeaderStyle);
 
             var drawRow = options.DrawRow;
             var paintRows = options.PaintRows;

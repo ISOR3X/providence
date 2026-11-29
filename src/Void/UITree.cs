@@ -7,12 +7,6 @@ using static Void.Native.NativeMethods;
 
 namespace Void;
 
-public class ScrollState
-{
-    public Rect VisibleRect;
-    public Vector2 pos;
-}
-
 /// <summary>
 ///     A tree of UI nodes, laid out by <c>void_native</c>.
 ///     <para>
@@ -318,7 +312,7 @@ public unsafe class UITree : IDisposable
                 mask.Lift();
 
                 // Close the scroll views and clips whose content ended before this node.
-                while (_scopes.Count > 0 && i >= _scopes[^1].End) CloseScope(pass.MaskType);
+                while (_scopes.Count > 0 && i >= _scopes[^1].End) CloseScope();
 
                 var inner = _scopes.Count > 0 ? _scopes[^1] : default;
                 var nodeShift = _scopes.Count > 0 ? inner.Shift : shift;
@@ -371,13 +365,15 @@ public unsafe class UITree : IDisposable
                 if ((layout.flags & (NODE_SCROLL_X | NODE_SCROLL_Y)) != 0)
                 {
                     mask.Lift();
-                    var nested = InScrollView();
-                    var state = BeginScrollView(Frame.Records[i].key, rect, layout, nested, masked && pass.MaskType,
-                        out var guard);
+                    var state = Nodes.Upsert(Frame.Records[i].key, "scroll", () => new ScrollState());
+                    var view = ScrollView.Begin(rect, state,
+                        new Vector2(layout.content_width, layout.content_height),
+                        (layout.flags & NODE_SCROLL_X) != 0, (layout.flags & NODE_SCROLL_Y) != 0, InScrollView(),
+                        !masked);
                     // The children are in the content's coordinates, which start where the view is, less the scrolling.
                     var origin = rect.position - state.pos;
                     var seen = new Rect(visible.position - origin, visible.size);
-                    _scopes.Add(new Scope(subtreeEnd, true, guard, masked, Intersect(state.VisibleRect, seen),
+                    _scopes.Add(new Scope(subtreeEnd, view, Intersect(state.VisibleRect, seen),
                         Vector2.zero, layout.x + windowOffset.x - state.pos.x, layout.y + windowOffset.y - state.pos.y));
                 }
                 else if ((layout.flags & (NODE_CLIP_X | NODE_CLIP_Y)) != 0 && subtreeEnd > i + 1)
@@ -386,18 +382,18 @@ public unsafe class UITree : IDisposable
                     var clip = ClipRect(rect, layout.flags);
                     // Clipped without moving the coordinates: the children stay where they were laid out.
                     GUI.BeginClip(clip, -clip.position, Vector2.zero, false);
-                    _scopes.Add(new Scope(subtreeEnd, false, default, masked, Intersect(visible, clip), nodeShift,
+                    _scopes.Add(new Scope(subtreeEnd, null, Intersect(visible, clip), nodeShift,
                         windowOffset.x, windowOffset.y));
                 }
             }
 
             mask.Lift();
-            while (_scopes.Count > 0) CloseScope(pass.MaskType);
+            while (_scopes.Count > 0) CloseScope();
         }
         finally
         {
             mask.Lift();
-            while (_scopes.Count > 0) CloseScope(false);
+            while (_scopes.Count > 0) CloseScope();
         }
     }
 
@@ -429,17 +425,17 @@ public unsafe class UITree : IDisposable
     private bool InScrollView()
     {
         foreach (var scope in _scopes)
-            if (scope.IsScrollView)
+            if (scope.ScrollView != null)
                 return true;
         return false;
     }
 
     /// <summary>Closes the innermost scroll view or clip. The mouse is not hidden when this is called.</summary>
-    private void CloseScope(bool maskType)
+    private void CloseScope()
     {
         var scope = _scopes[^1];
         _scopes.RemoveAt(_scopes.Count - 1);
-        if (scope.IsScrollView) EndScrollView(scope.Guard, scope.Masked && maskType);
+        if (scope.ScrollView is { } view) ScrollView.End(view);
         else GUI.EndClip();
     }
 
@@ -513,7 +509,7 @@ public unsafe class UITree : IDisposable
         // minus how far it is scrolled, and only the part inside the view is on screen. Other nodes move nothing.
         var stack = _hitStack;
         stack.Clear();
-        stack.Add(new HitScope(int.MaxValue, Vector2.zero, Vector2.zero, Everywhere, false, 0));
+        stack.Add(new HitScope(int.MaxValue, Vector2.zero, Vector2.zero, Everywhere, false, false, 0));
 
         _candidates.Clear();
         for (var i = 0; i <= last; i++)
@@ -526,12 +522,16 @@ public unsafe class UITree : IDisposable
 
             if ((flags & Interact.Overlay) != 0 && i > 0)
                 // Drawn outside every scroll view and clip it is in, at the place it has there.
-                scope = scope with { Shift = scope.Offset, Clip = Everywhere, Depth = scope.Depth + 1 };
+                scope = scope with
+                {
+                    Shift = scope.Offset, Clip = Everywhere, Covered = false, Depth = scope.Depth + 1
+                };
             // A node out of sight is not drawn, and neither is anything in it, overlays included.
             else if (!scope.Hidden && scope.Clip != Everywhere && !scope.Clip.Overlaps(screen))
                 scope = scope with { Hidden = true };
 
-            if (flags != Interact.None && i > 0 && !scope.Hidden && scope.Clip.Contains(mouse) && screen.Contains(mouse))
+            if (flags != Interact.None && i > 0 && !scope.Hidden && !scope.Covered && scope.Clip.Contains(mouse) &&
+                screen.Contains(mouse))
                 _candidates.Add(new Candidate(i, scope.Depth, screen,
                     new Rect(l.x + scope.Shift.x, l.y + scope.Shift.y, l.width, l.height)));
 
@@ -540,13 +540,16 @@ public unsafe class UITree : IDisposable
 
             if ((l.flags & (NODE_SCROLL_X | NODE_SCROLL_Y)) != 0)
             {
-                var pos = Nodes.Get<ScrollState>(Frame.Records[i].key, "scroll")?.pos ?? Vector2.zero;
-                var view = new Rect(screen.x, screen.y, screen.width - l.scrollbar_width,
-                    screen.height - l.scrollbar_height);
+                var state = Nodes.Get<ScrollState>(Frame.Records[i].key, "scroll");
+                var pos = state?.pos ?? Vector2.zero;
+                var max = ScrollView.Max(screen, new Vector2(l.content_width, l.content_height),
+                    (l.flags & NODE_SCROLL_X) != 0, (l.flags & NODE_SCROLL_Y) != 0);
+                // With the mouse on a thumb, nothing in the view is under it.
+                var covered = state != null && ScrollView.TakesMouse(screen, max, state, mouse);
                 scope = scope with
                 {
                     Offset = new Vector2(screen.x - pos.x, screen.y - pos.y), Shift = Vector2.zero,
-                    Clip = Intersect(scope.Clip, view)
+                    Clip = Intersect(scope.Clip, screen), Covered = scope.Covered || covered
                 };
             }
             else if ((l.flags & (NODE_CLIP_X | NODE_CLIP_Y)) != 0)
@@ -661,67 +664,6 @@ public unsafe class UITree : IDisposable
     }
 
     /// <summary>
-    ///     Opens a scroll view for a scrolling node. Its children were laid out relative to its content, which is the
-    ///     coordinate space inside the scroll view.
-    /// </summary>
-    private ScrollState BeginScrollView(ulong key, Rect rect, NodeOut layout, bool nested, bool hideEvent,
-        out WheelGuard guard)
-    {
-        var scrollX = (layout.flags & NODE_SCROLL_X) != 0;
-        var scrollY = (layout.flags & NODE_SCROLL_Y) != 0;
-        var state = Nodes.Upsert(key, "scroll", () => new ScrollState());
-
-        var viewRect = new Rect(0f, 0f,
-            scrollX ? layout.content_width : layout.width - layout.scrollbar_width,
-            scrollY ? layout.content_height : layout.height - layout.scrollbar_height);
-        var visibleWidth = rect.width - layout.scrollbar_width;
-        var visibleHeight = rect.height - layout.scrollbar_height;
-
-        // IMGUI scroll views take the wheel whenever the cursor is over them, even at the end of their range, which
-        // traps the wheel inside a nested view. A nested view that cannot move that way, or that is crossed in the
-        // middle of the outer view's scroll gesture, hides the event (as Used) until it is closed, so it reaches the
-        // enclosing view instead. The outermost view takes the wheel and starts the gesture latch.
-        guard = default;
-        var current = Event.current;
-        // A scroll view that is under a blocker still has to begin, but without taking the event.
-        var typeBefore = current.type;
-        hideEvent &= CanHide(typeBefore);
-        if (hideEvent) current.type = EventType.Used;
-        if (current.type == EventType.ScrollWheel && rect.Contains(current.mousePosition))
-        {
-            var canScroll = CanScroll(current.delta, scrollX, scrollY, state.pos, viewRect, visibleWidth, visibleHeight);
-            if (nested && (WheelLatch.Active || !canScroll))
-            {
-                guard = new WheelGuard { Restore = EventType.ScrollWheel, Masked = true };
-                current.type = EventType.Used;
-            }
-            else if (!nested)
-            {
-                guard = new WheelGuard { Restore = EventType.ScrollWheel, Latch = true };
-            }
-        }
-
-        Widgets.BeginScrollView(rect, ref state.pos, viewRect);
-        if (hideEvent) current.type = typeBefore;
-        state.VisibleRect = new Rect(state.pos.x, state.pos.y, visibleWidth, visibleHeight);
-        return state;
-    }
-
-    private static void EndScrollView(WheelGuard guard, bool hideEvent)
-    {
-        var current = Event.current;
-        var typeBefore = current.type;
-        hideEvent &= CanHide(typeBefore);
-        if (hideEvent) current.type = EventType.Used;
-
-        // Still unused here means no nested view took it, so this outermost view is about to.
-        if (guard.Latch && current.type == EventType.ScrollWheel) WheelLatch.Touch();
-        Widgets.EndScrollView();
-        if (guard.Masked) current.type = guard.Restore;
-        else if (hideEvent) current.type = typeBefore;
-    }
-
-    /// <summary>
     ///     Whether an event of this type is hidden from a control by marking it as used: one that clicks, drags or
     ///     scrolls. Nothing else is touched. In particular not Ignore, which is what an event reads as inside a clip that
     ///     does not hold the mouse: writing that back would lose it for everything outside the clip.
@@ -729,18 +671,6 @@ public unsafe class UITree : IDisposable
     private static bool CanHide(EventType type)
     {
         return type is EventType.MouseDown or EventType.MouseUp or EventType.MouseDrag or EventType.ScrollWheel;
-    }
-
-    private static bool CanScroll(Vector2 delta, bool scrollX, bool scrollY, Vector2 pos, Rect viewRect, float visibleWidth,
-        float visibleHeight)
-    {
-        const float epsilon = 0.5f;
-        // A positive wheel delta scrolls toward the end.
-        var y = scrollY && delta.y != 0f &&
-                (delta.y < 0f ? pos.y > epsilon : pos.y < viewRect.height - visibleHeight - epsilon);
-        var x = scrollX && delta.x != 0f &&
-                (delta.x < 0f ? pos.x > epsilon : pos.x < viewRect.width - visibleWidth - epsilon);
-        return x || y;
     }
 
     /// <summary>What every part of drawing one event shares.</summary>
@@ -752,9 +682,7 @@ public unsafe class UITree : IDisposable
     /// <param name="Shift">What to add to a child's layout to get the rect to draw it with.</param>
     private readonly record struct Scope(
         int End,
-        bool IsScrollView,
-        WheelGuard Guard,
-        bool Masked,
+        ScrollView.Opened? ScrollView,
         Rect Visible,
         Vector2 Shift,
         float WindowX,
@@ -768,23 +696,16 @@ public unsafe class UITree : IDisposable
     /// <param name="Shift">What to add to a child's layout to get the rect it is drawn with.</param>
     /// <param name="Clip">The part of the window its children can be seen in.</param>
     /// <param name="Hidden">Whether it is out of sight, so none of it is drawn.</param>
+    /// <param name="Covered">Whether a scroll view's thumb is between the mouse and its children.</param>
     /// <param name="Depth">How many overlays its children are in.</param>
-    private readonly record struct HitScope(int End, Vector2 Offset, Vector2 Shift, Rect Clip, bool Hidden, int Depth);
+    private readonly record struct HitScope(
+        int End,
+        Vector2 Offset,
+        Vector2 Shift,
+        Rect Clip,
+        bool Hidden,
+        bool Covered,
+        int Depth);
 
     private readonly record struct Candidate(int Node, int Depth, Rect Screen, Rect Draw);
-
-    private struct WheelGuard
-    {
-        /// <summary>
-        ///     The event type to put back once a view that hid the wheel is closed.
-        /// </summary>
-        public EventType Restore;
-
-        public bool Masked;
-
-        /// <summary>
-        ///     This is an outermost view the wheel is over; it starts the latch if it ends up taking the event.
-        /// </summary>
-        public bool Latch;
-    }
 }

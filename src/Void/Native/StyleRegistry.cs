@@ -39,15 +39,6 @@ internal static unsafe class StyleRegistry
     {
         var d = style.desc;
 
-        // RimWorld scrollbars have one width, so it is only reserved when the style can scroll. For Auto the native
-        // tree reserves it only while the content overflows.
-        if (style.overflowX is TaffyOverflow.Scroll or TaffyOverflow.Auto ||
-            style.overflowY is TaffyOverflow.Scroll or TaffyOverflow.Auto)
-        {
-            d.set_mask |= STYLE_SET_SCROLLBAR_WIDTH;
-            d.scrollbar_width = Style.ScrollbarGutter;
-        }
-
         uint handle;
         fixed (TaffyTrackSizingFunction* templateColumns = style.gridTemplateColumns)
         fixed (TaffyTrackSizingFunction* templateRows = style.gridTemplateRows)

@@ -781,9 +781,8 @@ public static class StyleBuilder
         return s;
     }
 
-    // Auto: scrolls, and reserves room for the scrollbar, only while the content does not fit (CSS `overflow: auto`).
-    // Scroll always reserves it, even when there is nothing to scroll. Prefer Auto unless something has to line up
-    // with the gutter, like a table header over its rows.
+    // Auto: a scroll view only while the content does not fit (CSS `overflow: auto`). Scroll is one even when there is
+    // nothing to scroll. Neither keeps room for a scrollbar: see ScrollView.
 
     public static T OverflowAuto<T>(this T s) where T : IStyleable
     {
