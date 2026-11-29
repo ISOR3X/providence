@@ -24,5 +24,5 @@
         <li>Ludeon.RimWorld.Odyssey</li>
         <li>brrainz.harmony</li>
     </loadAfter>
-    <description>Development build of the Providence UI library. Debug actions menu: Void > Open dev window.</description>
+    <description>Development build of the Providence UI library. Debug actions menu: Void > Open component showcase.</description>
 </ModMetaData>
