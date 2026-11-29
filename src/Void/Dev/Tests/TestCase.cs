@@ -1,0 +1,22 @@
+namespace Void.Dev.Tests;
+
+/// <summary>One test: the suite it belongs to, its name, and what it does.</summary>
+public sealed record TestCase(string Suite, string Name, Action Run, bool NeedsPaint = false);
+
+/// <summary>
+///     How a test says what is wrong. A test fails on anything it <see cref="Expect" />s that is not so, on an
+///     exception, and on any error the game logs while it runs (see <see cref="Errors" />).
+/// </summary>
+public static class TestAssert
+{
+    /// <summary>What the running test has found wrong so far.</summary>
+    public static readonly List<string> Problems = [];
+
+    /// <summary>The errors the game logged since the running test started.</summary>
+    public static readonly List<string> Errors = [];
+
+    public static void Expect(bool ok, string problem)
+    {
+        if (!ok) Problems.Add(problem);
+    }
+}

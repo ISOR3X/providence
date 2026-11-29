@@ -133,6 +133,12 @@ internal class Window_ComponentShowcase : Window
         else Find.WindowStack.Add(new Window_ComponentShowcase());
     }
 
+    /// <summary>Shows a tab with its popovers open, for the test that draws them all.</summary>
+    internal void ShowEverything(Tab tab)
+    {
+        (_tab, _popover, _menuRow) = (tab, true, 1);
+    }
+
     public override void DoWindowContents(Rect inRect)
     {
         _tree.Build(b =>
@@ -636,7 +642,7 @@ internal class Window_ComponentShowcase : Window
         _tree.Dispose();
     }
 
-    private enum Tab
+    internal enum Tab
     {
         Text,
         Button,

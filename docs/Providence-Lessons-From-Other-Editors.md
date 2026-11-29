@@ -21,7 +21,7 @@ Locations (all under `Documents\Projects\CSharp\`): `PawnStudio`, `Prepare Caref
 | Extension | XML Defs plus public API | Reflection-found `SectionWorker` and `ObjectLayout` | Defs | None | None |
 | Persistence | Hand-rolled XML per section | Vanilla Scribe, isolated load | Own system | Versioned records (V3 to V5) | `*`-delimited string |
 | Translate() calls | ~1000 | ~12 | yes | ~326 | ~156 |
-| Tests | In-game `SelfTest` (~2k lines) | Headless, via `-ProvidenceTests` | none seen | none found | none found |
+| Tests | In-game `SelfTest` (~2k lines) | Headless, via `-VoidTests` | none seen | none found | none found |
 
 ## Where Providence is already strong
 

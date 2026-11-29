@@ -1,33 +1,32 @@
+// The runner, what a test is and how it says what is wrong are Void's.
+global using Void.Dev.Tests;
+global using static Void.Dev.Tests.TestAssert;
 using Verse;
 
 namespace Providence.Tests;
 
-/// <summary>One test: the suite it belongs to, its name, and what it does.</summary>
-internal sealed record TestCase(string Suite, string Name, Action Run, bool NeedsPaint = false);
-
-/// <summary>
-///     What the tests share: a pawn to work on, a folder to write to, and the way a test says what is wrong. A test
-///     fails on anything it <see cref="Expect" />s that is not so, on an exception, and on any error the game logs
-///     while it runs (see <see cref="Errors" />).
-/// </summary>
+/// <summary>What Providence's tests share: its suites, a pawn to work on and a folder to write to.</summary>
 internal static class TestFixture
 {
-    /// <summary>What the running test has found wrong so far.</summary>
-    public static readonly List<string> Problems = [];
-
-    /// <summary>The errors the game logged since the running test started.</summary>
-    public static readonly List<string> Errors = [];
+    /// <summary>Adds Providence's suites to the run, which starts with an empty preset folder.</summary>
+    public static void Register()
+    {
+        TestRunner.Register(
+            [
+                PersistenceTests.Cases, PlacementTests.Cases, ExplorerTests.Cases, SectionTests.Cases,
+                ComponentTests.Cases, FitTests.Cases
+            ],
+            () =>
+            {
+                if (Directory.Exists(Dir)) Directory.Delete(Dir, true);
+            });
+    }
 
     /// <summary>A colonist of the loaded save; always the same one.</summary>
     public static Pawn Colonist => Find.CurrentMap.mapPawns.FreeColonists.First();
 
     /// <summary>Where the tests write their preset files; emptied before a run.</summary>
     public static string Dir => Path.Combine(GenFilePaths.SaveDataFolderPath, "Providence", "Tests");
-
-    public static void Expect(bool ok, string problem)
-    {
-        if (!ok) Problems.Add(problem);
-    }
 
     public static Pawn SaveAndLoad(Pawn pawn, string name, string dir)
     {

@@ -1,22 +1,29 @@
 using System.Text;
-using Providence.Harness;
 using UnityEngine;
 using Verse;
-using static Providence.Tests.TestFixture;
+using static Void.Dev.Tests.TestAssert;
 
-namespace Providence.Tests;
+namespace Void.Dev.Tests;
 
 /// <summary>
-///     Unattended tests, run in a loaded game: <c>RimWorld.exe -NoWindow -ProvidenceTests</c> (see
-///     <c>scripts/run_tests.py</c>). <c>-ProvidenceTestsSave=Name</c> picks the save, <c>-ProvidenceTestsFilter=text</c>
-///     runs only the suites or tests whose name has that text in it. The game is always muted. The results go to
-///     ProvidenceTests.txt in the save data folder, and the game quits.
+///     Unattended tests, run in a loaded game: <c>RimWorld.exe -NoWindow -VoidTests</c> (see
+///     <c>scripts/run_tests.py</c>). <c>-VoidTestsSave=Name</c> picks the save, <c>-VoidTestsFilter=text</c> runs only
+///     the suites or tests whose name has that text in it. The game is always muted. The results go to VoidTests.txt in
+///     the save data folder, and the game quits.
+///     <para>
+///         Void's own suites are always there; a mod built on Void adds its own with <see cref="Register" />, from its
+///         constructor.
+///     </para>
 /// </summary>
-internal static class TestRunner
+public static class TestRunner
 {
-    private static readonly Func<IEnumerable<TestCase>>[] Suites =
-        [PersistenceTests.Cases, PlacementTests.Cases, ExplorerTests.Cases, SectionTests.Cases, MaskingTests.Cases, HandlerTests.Cases,
-            FitTests.Cases];
+    private static readonly List<Func<IEnumerable<TestCase>>> Suites =
+    [
+        HandlerTests.Cases, MaskingTests.Cases, LayerTests.Cases, StateTests.Cases, StyleTests.Cases,
+        ShowcaseTests.Cases
+    ];
+
+    private static readonly List<Action> Setups = [];
 
     private static readonly StringBuilder Report = new();
     private static GameHarness.SaveLoader _loader = null!;
@@ -25,11 +32,19 @@ internal static class TestRunner
     private static List<TestCase>? _paintCases;
     private static int _failures;
 
-    public static bool Requested => GameHarness.Flag("ProvidenceTests");
+    public static bool Requested => GameHarness.Flag("VoidTests");
 
-    public static void Install()
+    /// <summary>Adds a suite to the run.</summary>
+    /// <param name="setup">Runs once, before any test, when the save is loaded.</param>
+    public static void Register(IEnumerable<Func<IEnumerable<TestCase>>> suites, Action? setup = null)
     {
-        _loader = new GameHarness.SaveLoader(GameHarness.Arg("ProvidenceTestsSave", "New Arrivals2"));
+        Suites.AddRange(suites);
+        if (setup != null) Setups.Add(setup);
+    }
+
+    internal static void Install()
+    {
+        _loader = new GameHarness.SaveLoader(GameHarness.Arg("VoidTestsSave", "New Arrivals2"));
         GameHarness.EveryGuiEvent(Step);
         Application.logMessageReceived += (message, _, type) =>
         {
@@ -74,9 +89,9 @@ internal static class TestRunner
 
     private static void RunAll()
     {
-        if (Directory.Exists(Dir)) Directory.Delete(Dir, true);
+        foreach (var setup in Setups) setup();
 
-        var filter = GameHarness.Arg("ProvidenceTestsFilter", "");
+        var filter = GameHarness.Arg("VoidTestsFilter", "");
         var cases = Suites.SelectMany(s => s()).Where(c => Matches(c, filter)).ToList();
         if (cases.Count == 0) Fail("harness", $"no test matches the filter '{filter}'");
         foreach (var testCase in cases.Where(c => !c.NeedsPaint)) Run(testCase);
@@ -137,6 +152,6 @@ internal static class TestRunner
         _done = true;
         if (harnessFailure != null) Fail("harness", harnessFailure);
         Report.AppendLine(_failures == 0 ? "ALL PASSED" : $"{_failures} FAILED");
-        GameHarness.Quit("ProvidenceTests.txt", Report.ToString());
+        GameHarness.Quit("VoidTests.txt", Report.ToString());
     }
 }

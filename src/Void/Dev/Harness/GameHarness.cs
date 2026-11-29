@@ -2,14 +2,14 @@ using HarmonyLib;
 using UnityEngine;
 using Verse;
 
-namespace Providence.Harness;
+namespace Void.Dev;
 
 /// <summary>
 ///     What every unattended run of the game needs, whether it is a benchmark or the tests: a hook into the game's GUI
 ///     loop to step a state machine from, muting the game, loading a save, and writing the result file before quitting.
 ///     Run the game with <c>-NoWindow</c>: <c>-Headless</c> fires no GUI events at all.
 /// </summary>
-internal static class GameHarness
+public static class GameHarness
 {
     private static readonly List<Action<EventType>> Steps = [];
     private static float? _originalVolume;
@@ -32,7 +32,7 @@ internal static class GameHarness
     public static void EveryGuiEvent(Action<EventType> step)
     {
         if (Steps.Count == 0)
-            new Harmony("providence.harness").Patch(AccessTools.Method(typeof(Root), nameof(Root.OnGUI)),
+            new Harmony("void.harness").Patch(AccessTools.Method(typeof(Root), nameof(Root.OnGUI)),
                 postfix: new HarmonyMethod(typeof(GameHarness), nameof(AfterOnGui)));
         Steps.Add(step);
     }
@@ -64,7 +64,7 @@ internal static class GameHarness
         if (_originalVolume is { } volume) Prefs.VolumeMaster = volume;
         var path = Path.Combine(GenFilePaths.SaveDataFolderPath, fileName);
         File.WriteAllText(path, text);
-        Log.Message($"[Providence.Harness] Done, wrote {path}");
+        Log.Message($"[Void.Harness] Done, wrote {path}");
         Root.Shutdown();
     }
 
@@ -89,7 +89,7 @@ internal static class GameHarness
                 if (Current.ProgramState != ProgramState.Entry || LongEventHandler.AnyEventNowOrWaiting) return false;
                 _requested = true;
                 _frames = 0;
-                Log.Message($"[Providence.Harness] Loading {save}.");
+                Log.Message($"[Void.Harness] Loading {save}.");
                 GameDataSaveLoader.LoadGame(save);
                 return false;
             }

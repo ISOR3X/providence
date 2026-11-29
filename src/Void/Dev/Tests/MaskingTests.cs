@@ -1,10 +1,9 @@
 using UnityEngine;
 using Verse;
-using Void;
-using static Providence.Tests.TestFixture;
+using static Void.Dev.Tests.TestAssert;
 using static Void.Styles;
 
-namespace Providence.Tests;
+namespace Void.Dev.Tests;
 
 /// <summary>
 ///     Whether a node that blocks input hides the mouse from what is drawn before it, also inside a scroll view.

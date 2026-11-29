@@ -10,6 +10,6 @@ public class ProvidenceMod : Mod
         var harmony = new Harmony("com.isorex.providence");
         harmony.PatchAll();
         if (Bench.BenchRunner.Requested) Bench.BenchRunner.Install();
-        if (Tests.TestRunner.Requested) Tests.TestRunner.Install();
+        if (Void.Dev.Tests.TestRunner.Requested) Tests.TestFixture.Register();
     }
 }

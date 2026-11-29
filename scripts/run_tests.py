@@ -2,8 +2,8 @@
 
     uv run scripts/run_tests.py [--filter TEXT] [--save NAME] [--timeout SECONDS] [--no-build]
 
---filter     Only the suites or tests with this text in their name (persistence, placement, explorer, or part of a
-             test name).
+--filter     Only the suites or tests with this text in their name (persistence, handlers, style, or part of a test
+             name).
 --save       The save to load; the tests need a map with colonists, animals and items. Spaces are fine.
 --timeout    Kills the game if it has not finished by then.
 --no-build   Skips the build, to run what is already deployed.
@@ -32,7 +32,7 @@ def main() -> int:
     repo = Path(__file__).resolve().parent.parent
     mods = Path(os.environ.get("RIMWORLD_MODS_PATH") or DEFAULT_MODS)
     exe = mods.parent / "RimWorld.exe"
-    result = Path.home() / "AppData/LocalLow/Ludeon Studios/RimWorld by Ludeon Studios/ProvidenceTests.txt"
+    result = Path.home() / "AppData/LocalLow/Ludeon Studios/RimWorld by Ludeon Studios/VoidTests.txt"
 
     if not args.no_build:
         # The solution, not just Providence: the compat assembly is deployed beside it and has to build too.
@@ -48,9 +48,9 @@ def main() -> int:
 
     # -NoWindow fires the GUI events the tests step from; -Headless fires none. subprocess quotes the save name's
     # space itself.
-    game_args = [str(exe), "-NoWindow", "-ProvidenceTests", f"-ProvidenceTestsSave={args.save}"]
+    game_args = [str(exe), "-NoWindow", "-VoidTests", f"-VoidTestsSave={args.save}"]
     if args.filter:
-        game_args.append(f"-ProvidenceTestsFilter={args.filter}")
+        game_args.append(f"-VoidTestsFilter={args.filter}")
 
     game = subprocess.Popen(game_args)
     try:

@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using Verse;
 using Void.Native;
 
@@ -15,6 +15,7 @@ public class VoidMod : Mod
         if (LoadNativeLibrary(content.RootDir, "void_native")) InitializeVoidNative();
 
         Settings = GetSettings<VoidSettings>();
+        if (Dev.Tests.TestRunner.Requested) Dev.Tests.TestRunner.Install();
     }
 
     private static bool LoadNativeLibrary(string modRoot, string name)
