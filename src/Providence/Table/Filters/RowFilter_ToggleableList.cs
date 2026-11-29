@@ -102,7 +102,7 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
         }
 
         // Clicking the label toggles too. The row handles the click, so the checkbox only shows the state.
-        b.LabeledWidget(category != null ? _searchProjection(category) : "None",
+        b.FormField(category != null ? _searchProjection(category) : "None",
             b2 => b2.Checkbox(selected, Set, size: ComponentSize.Small), size: ComponentSize.Small,
             labelWidth: Dimension.Auto(), onClick: () => Set(!selected),
             // A list row is a flex row, so without this the labeled widget only grows to its content.

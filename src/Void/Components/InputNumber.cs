@@ -54,44 +54,39 @@ public static partial class Components
         ///     Adds a numeric input with incrementing buttons and scroll-to-increment.
         ///     Only numbers are accepted while typing and <paramref name="min" />/<paramref name="max" /> clamping is
         ///     applied on blur, so an intermediate value can be typed through.
+        ///     The buttons and the wheel move by <paramref name="step" />, and the wheel by five of them with Shift held.
         ///     <paramref name="onChange" /> fires only when the committed value actually changes.
         /// </summary>
-        public UINode InputNumber(int value, Action<int> onChange, int min = 0, int max = 9999,
-            Action<Rect>? draw = null,
+        public UINode InputNumber(int value, Action<int> onChange, int min = 0, int max = 9999, int step = 1,
             bool disabled = false, ComponentSize size = ComponentSize.Default,
             ComponentVariant variant = ComponentVariant.Solid,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {
             var key = UIBranch.ResolveKey(id, file, line);
-            var controlName = $"VoidInputNumber_{key}";
-            var state = branch.UpsertState(key, () => new InputNumberState { Seen = value, Buffer = value.ToString() });
-
-            // Follow the value when it changed from outside. Comparing it to the buffer instead would wipe whatever is
-            // being typed at the next build, since a typed number is only committed on blur.
-            if (state.Seen != value)
-            {
-                state.Seen = value;
-                state.Buffer = value.ToString();
-            }
+            // Both belong to the node, so they are filled in once it exists; the draw callback only runs after that.
+            var controlName = "";
+            InputNumberState state = null!;
 
             var baseStyle = InputStyles.Get(size);
             var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
             // The spinner keeps its own color: a style color (an aptitude tint, say) is for the number only.
-            var textColor = mergedStyle.color ?? Color.white;
             var color = Color.white;
 
-            return branch.Div(draw: r =>
+            UINode node = default;
+            node = branch.Div(draw: r =>
             {
-                draw?.Invoke(r);
-
+                var textColor = node.Style?.color ?? Color.white;
                 var spinner = r.RightPartPixels(r.height / 2f);
                 spinner.x -= GenUI.GapTiny;
 
                 var (isFocused, effectivelyFocused) = GetFocusState(controlName, r);
                 UnfocusOnTab(isFocused);
 
-                var scrolled = disabled ? value : UIUtility.IncrementWithScroll(r, value, isFocused, 5);
+                // The wheel counts in steps of one, so what it moved by is the number of steps.
+                var scrolled = disabled
+                    ? value
+                    : value + (UIUtility.IncrementWithScroll(r, value, isFocused, 5) - value) * step;
                 var scrollFired = scrolled != value;
                 if (scrollFired) PlayStepSound(Commit(scrolled), SoundDefOf.DragSlider, true);
 
@@ -102,13 +97,13 @@ public static partial class Components
                 var buttonFired = false;
                 if (upFired)
                 {
-                    PlayStepSound(Commit(value + 1), state.Up.Repeated ? SoundDefOf.DragSlider : SoundDefOf.Tick_High,
+                    PlayStepSound(Commit(value + step), state.Up.Repeated ? SoundDefOf.DragSlider : SoundDefOf.Tick_High,
                         state.Up.Repeated);
                     buttonFired = true;
                 }
                 else if (downFired)
                 {
-                    PlayStepSound(Commit(value - 1), state.Down.Repeated ? SoundDefOf.DragSlider : SoundDefOf.Tick_Low,
+                    PlayStepSound(Commit(value - step), state.Down.Repeated ? SoundDefOf.DragSlider : SoundDefOf.Tick_Low,
                         state.Down.Repeated);
                     buttonFired = true;
                 }
@@ -152,6 +147,19 @@ public static partial class Components
                 // On blur: parse and clamp, or fall back to the last committed value.
                 Commit(int.TryParse(buf, out var parsed) ? parsed : value);
             }, style: mergedStyle, id: key);
+
+            controlName = node.ControlName("VoidInputNumber");
+            state = node.UpsertState("input", () => new InputNumberState { Seen = value, Buffer = value.ToString() });
+
+            // Follow the value when it changed from outside. Comparing it to the buffer instead would wipe whatever is
+            // being typed at the next build, since a typed number is only committed on blur.
+            if (state.Seen != value)
+            {
+                state.Seen = value;
+                state.Buffer = value.ToString();
+            }
+
+            return node;
 
             // Returns whether the value changed, so a step against min/max can be told apart from a real one.
             bool Commit(int newValue)

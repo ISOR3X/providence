@@ -24,7 +24,7 @@ public class PawnSection_FavColor() : SectionWorker<Pawn>("Favorite color", Sect
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var color = t.story.favoriteColor;
-        b.LabeledWidget("Favorite color", b2 =>
+        b.FormField("Favorite color", b2 =>
         {
             b2.Button("Change...", onClick: _ => OpenGrid(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
             b2.ColorSwatch(color.color, style: Box().Height(StandardComponentSize.ButtonHeight_Default).Width(StandardComponentSize.ButtonHeight_Default));

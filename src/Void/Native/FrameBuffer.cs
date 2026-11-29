@@ -66,11 +66,18 @@ internal sealed class FrameBuffer
 
     public NodeRecord[] Records = new NodeRecord[InitialCapacity];
 
+    /// <summary>The style of each node, which can still change until the build is over.</summary>
+    public Style?[] Styles = new Style?[InitialCapacity];
+
+    /// <summary>How each node's text looks, worked out from the styles once the build is over.</summary>
+    public TextStyle[] Text = new TextStyle[InitialCapacity];
+
     public void Clear()
     {
         // Release the previous frame's callbacks and contents so whatever they captured can be collected.
         Array.Clear(Draws, 0, Count);
         Array.Clear(Contexts, 0, Count);
+        Array.Clear(Styles, 0, Count);
         Array.Clear(Inputs, 0, Count);
         Array.Clear(HandlerSets, 0, HandlerCount);
         HandlerCount = 0;
@@ -82,7 +89,7 @@ internal sealed class FrameBuffer
     ///     Appends a node and returns its index. Its children are the nodes appended until the matching
     ///     <see cref="Close" />.
     /// </summary>
-    public int Open(ulong key, Action<Rect>? draw, uint style, LeafContext? context, ulong measureHash)
+    public int Open(ulong key, Action<Rect>? draw, Style? style, LeafContext? context)
     {
         if (Count == Records.Length)
         {
@@ -91,10 +98,14 @@ internal sealed class FrameBuffer
             Array.Resize(ref Draws, Count * 2);
             Array.Resize(ref Layouts, Count * 2);
             Array.Resize(ref Inputs, Count * 2);
+            Array.Resize(ref Styles, Count * 2);
+            Array.Resize(ref Text, Count * 2);
         }
 
-        Records[Count] = new NodeRecord { key = key, style = style, measure_hash = measureHash };
-        Contexts[Count] = measureHash != 0 ? context : null;
+        // The style handle and measure hash are filled in once the build is over: see UITree.Resolve.
+        Records[Count] = new NodeRecord { key = key };
+        Styles[Count] = style;
+        Contexts[Count] = context;
         Draws[Count] = draw;
         return Count++;
     }

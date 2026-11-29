@@ -66,10 +66,9 @@ public static partial class Components
         ///         without one is as tall as all of them, and builds all of them.
         ///     </para>
         ///     <para>
-        ///         <paramref name="drawRow" /> gives a row something to paint behind its content, for rows that want a
-        ///         background of their own (zebra, hover, selection). It gets the row's rect, the item and its index.
-        ///         <paramref name="onRowClick" /> is called when a row is clicked, and <paramref name="onRowHover" /> on every
-        ///         repaint while the mouse is over one. A button or other clickable in the row takes its own clicks first.
+        ///         <paramref name="rowNode" /> gets each row's node, its item and index, to give it a background
+        ///         (<c>Paint</c>: zebra, hover, selection), a click or hover handler, or a tooltip. A button or other
+        ///         clickable in the row takes its own clicks first.
         ///     </para>
         ///     <paramref name="emptyText" /> is shown instead of the rows when there are none.
         ///     TODO: Sounds on row hover
@@ -79,10 +78,7 @@ public static partial class Components
             Action<UIBranch, T> drawItem,
             float itemHeight = UIUtility.ButtonHeight,
             Func<T, string>? itemKey = null,
-            Action<Rect, T, int>? drawRow = null,
-            Action<ClickEvent, T, int>? onRowClick = null,
-            Action<Rect, T, int>? onRowHover = null,
-            Func<T, string?>? rowTooltip = null,
+            Action<UINode, T, int>? rowNode = null,
             string emptyText = "No results available.",
             int overscan = 2,
             Style? style = null,
@@ -145,12 +141,9 @@ public static partial class Components
                     {
                         var item = items[i];
                         var index = i;
-                        var rowNode = content.Div(row => drawItem(row, item),
-                            drawRow == null ? null : r => drawRow(r, item, index),
+                        var node = content.Div(row => drawItem(row, item),
                             style: i == first ? firstRowStyle : rowStyle, id: itemKey?.Invoke(item) ?? $"i{i}");
-                        if (onRowClick != null) rowNode.OnClick(e => onRowClick(e, item, index));
-                        if (onRowHover != null) rowNode.OnHover(r => onRowHover(r, item, index));
-                        if (rowTooltip != null) rowNode.Tooltip(() => rowTooltip(item));
+                        rowNode?.Invoke(node, item, index);
                     }
                 }, style: ListContentStyles.Get((contentHeight, gapY)));
             }, style: (style ?? new Style()).Merge(ListViewportStyles.Get(contentHeight)), id: key);

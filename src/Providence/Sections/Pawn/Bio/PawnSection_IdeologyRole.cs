@@ -21,7 +21,7 @@ public class PawnSection_IdeologyRole() : SectionWorker<Pawn>("Role", SectionCat
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var role = t.Ideo.GetRole(t);
-        b.LabeledWidget("Ideology role", b2 => b2.Button(role?.Label ?? "None", role?.Icon ?? Widgets.PlaceholderIconTex,
+        b.FormField("Ideology role", b2 => b2.Button(role?.Label ?? "None", role?.Icon ?? Widgets.PlaceholderIconTex,
             role != null ? t.Ideo.Color : Color.white, onClick: _ => OpenMenu(t, role), style: Box().Width(180f))
             .Tooltip(() => role?.GetTip()), labelWidth: 140f);
     }

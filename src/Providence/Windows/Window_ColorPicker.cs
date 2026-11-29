@@ -112,11 +112,11 @@ public class Window_ColorPicker(
         }, style: Row(GenUI.GapSmall).Size(SquareSize + HueWidth + GenUI.GapSmall, SquareSize).FlexNone());
 
         var (h, s, l) = ToHsl(_h, _s, _v);
-        b.LabeledWidget("Hue", b2 => b2.InputNumber(Mathf.RoundToInt(h * 360f),
+        b.FormField("Hue", b2 => b2.InputNumber(Mathf.RoundToInt(h * 360f),
             x => _h = Mathf.Min(x / 360f, 359f / 360f), 0, 360, id: "h"), labelWidth: 80f);
-        b.LabeledWidget("Saturation", b2 => b2.InputNumber(Mathf.RoundToInt(s * 100f),
+        b.FormField("Saturation", b2 => b2.InputNumber(Mathf.RoundToInt(s * 100f),
             x => (_s, _v) = FromHsl(h, x / 100f, l), 0, 100, id: "s"), labelWidth: 80f);
-        b.LabeledWidget("Lightness", b2 => b2.InputNumber(Mathf.RoundToInt(l * 100f),
+        b.FormField("Lightness", b2 => b2.InputNumber(Mathf.RoundToInt(l * 100f),
             x => (_s, _v) = FromHsl(h, s, x / 100f), 0, 100, id: "l"), labelWidth: 80f);
     }
 

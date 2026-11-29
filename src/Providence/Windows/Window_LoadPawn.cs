@@ -68,14 +68,13 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
     protected override void DrawContent(UIBranch area, IReadOnlyList<PresetEntry> view)
     {
         area.List(view, DrawRow, RowHeight, itemKey: e => e.Path,
-            drawRow: (r, e, i) =>
+            rowNode: (node, e, i) => node.Paint(r =>
             {
                 if (i % 2 == 1) Widgets.DrawLightHighlight(r);
                 if (IsHighlighted(e)) Widgets.DrawHighlightSelected(r);
                 Widgets.DrawHighlightIfMouseover(r);
                 MouseoverSounds.DoRegion(r);
-            },
-            onRowClick: (_, e, _) => Select(e),
+            }).OnClick(_ => Select(e)),
             style: Box().Flex1().MinHeight(0f));
     }
 
@@ -92,7 +91,7 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
 
             b.Div(b2 =>
             {
-                b.Text(entry.Name, Box().NoWrap().Flex1());
+                b2.Text(entry.Name, Box().NoWrap().Flex1());
                 b2.Text(Describe(entry.Summary).Colorize(ColoredText.SubtleGrayColor),
                     Box().NoWrap().Font(GameFont.Tiny));
             }, style: Column().Flex1().MinWidth(0f).JustifyCenter());

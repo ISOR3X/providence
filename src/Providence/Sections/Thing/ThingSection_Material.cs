@@ -20,7 +20,7 @@ public class ThingSection_Material() : ThingSection("Material")
     public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var stuff = t.Stuff;
-        b.LabeledWidget("Material", b2 => b2.Button(stuff != null ? CrumbInfo.Label(stuff) : "None",
+        b.FormField("Material", b2 => b2.Button(stuff != null ? CrumbInfo.Label(stuff) : "None",
             stuff != null ? Widgets.GetIconFor(stuff) : null, stuff?.uiIconColor,
             onClick: _ => OpenStuffChangeMenuFor(t), style: Box().Width(180f)));
     }

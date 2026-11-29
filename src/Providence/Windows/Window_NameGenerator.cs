@@ -67,7 +67,7 @@ public class Window_NameGenerator(Pawn pawn, Window owner) : OwnedWindow(owner)
 
     private void DrawWidgets(UIBranch b)
     {
-        b.LabeledWidget("Culture",
+        b.FormField("Culture",
             b3 => b3.Button(_selectedCulture?.LabelCap ?? "None",
                 onClick: r =>
                 {
@@ -77,7 +77,7 @@ public class Window_NameGenerator(Pawn pawn, Window owner) : OwnedWindow(owner)
                 }, style: Box().Flex1()));
 
         if (ModsConfig.BiotechActive)
-            b.LabeledWidget("Xenotype", b3 => b3.Button(_selectedXenotype?.LabelCap ?? "None", onClick: r =>
+            b.FormField("Xenotype", b3 => b3.Button(_selectedXenotype?.LabelCap ?? "None", onClick: r =>
             {
                 Find.WindowStack.Add(new FloatMenu(
                 [
@@ -86,7 +86,7 @@ public class Window_NameGenerator(Pawn pawn, Window owner) : OwnedWindow(owner)
                 ]));
             }, style: Box().Flex1()));
 
-        b.LabeledWidget("Gender",
+        b.FormField("Gender",
             b3 => b3.Button(_selectedGender.GetLabel().CapitalizeFirst(),
                 onClick: r =>
                 {
@@ -96,10 +96,10 @@ public class Window_NameGenerator(Pawn pawn, Window owner) : OwnedWindow(owner)
                     ]));
                 }, style: Box().Flex1()));
 
-        b.LabeledWidget("Keep last name",
+        b.FormField("Keep last name",
             b3 => b3.Checkbox(_keepLastName, v => _keepLastName = v, style: Box().MarginLeft(Dimension.Auto())),
             labelWidth: 150f);
-        b.LabeledWidget("Force no nickname",
+        b.FormField("Force no nickname",
             b3 => b3.Checkbox(_forceNoNick, v => _forceNoNick = v, style: Box().MarginLeft(Dimension.Auto())),
             labelWidth: 150f);
     }

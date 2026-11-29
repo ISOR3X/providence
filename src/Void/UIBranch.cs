@@ -6,8 +6,13 @@ namespace Void;
 
 /// <summary>
 ///     Builder for creating a branch in a tree.
+///     <para>
+///         A <c>ref struct</c>: it only lives as long as the builder it was handed to. It cannot be stored, and a lambda
+///         or local function cannot capture it, so a node cannot be added through the branch of an outer builder, which
+///         would give it that branch's identity while it sits somewhere else in the tree.
+///     </para>
 /// </summary>
-public class UIBranch
+public readonly ref struct UIBranch
 {
     private static readonly Dictionary<(string file, int line), string> CallerKeys = new(new CallerComparer());
     private readonly ulong _key;
@@ -75,8 +80,7 @@ public class UIBranch
         [CallerFilePath] string? file = null, [CallerLineNumber] int line = 0)
     {
         var key = _tree.Nodes.Child(_key, ResolveKey(id, file, line));
-        var index = _tree.Frame.Open(key, draw, _tree.Nodes.Style(key, style), context,
-            _tree.Nodes.Measure(key, context));
+        var index = _tree.Frame.Open(key, draw, style, context);
         if (blocksInput) _tree.Frame.Want(index, Interact.Occlude);
 
         // Children append themselves after this node; Close records where its subtree ends.

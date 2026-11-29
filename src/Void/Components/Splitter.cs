@@ -38,9 +38,10 @@ public static partial class Components
         [CallerLineNumber] int line = 0)
     {
         var key = UIBranch.ResolveKey(id, file, line);
-        var state = branch.UpsertState(key, () => new SplitterState());
+        // Belongs to the node, so it is filled in once that exists; the draw callback only runs after that.
+        SplitterState state = null!;
 
-        return branch.Div(draw: r =>
+        var node = branch.Div(draw: r =>
         {
             var e = Event.current;
             var controlId = GUIUtility.GetControlID(FocusType.Passive);
@@ -71,6 +72,9 @@ public static partial class Components
                     break;
             }
         }, style: style == null ? SplitterStyle : style.Merge(SplitterStyle), id: key);
+
+        state = node.UpsertState("drag", () => new SplitterState());
+        return node;
     }
 
     private sealed class SplitterState

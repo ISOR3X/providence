@@ -69,10 +69,10 @@ public abstract class ConditionsSection<T>() : SectionWorker<T>("Conditions", Se
             rowTooltip: def => def.description,
             detailsSlot: (b, _, selected) => b.Div(row =>
             {
-                row.LabeledWidget("Days", b2 => b2.InputNumber(days, v => days = v, 1, 60,
+                row.FormField("Days", b2 => b2.InputNumber(days, v => days = v, 1, 60,
                     disabled: permanent), labelWidth: 50f);
                 if (selected is { canBePermanent: true })
-                    row.LabeledWidget("Permanent", b2 => b2.Checkbox(permanent, v => permanent = v),
+                    row.FormField("Permanent", b2 => b2.Checkbox(permanent, v => permanent = v),
                         labelWidth: 80f);
                 else permanent = false;
             }, style: Row(GenUI.Gap).MarginTop(GenUI.GapSmall)),

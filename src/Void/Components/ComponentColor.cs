@@ -40,7 +40,7 @@ public static class ComponentColorExtension
         return color switch
         {
             ComponentColor.Success =>new Color(0, 220f/255f, 130f/255f),
-            ComponentColor.Info => new Color(81f/255f, 162f/255f, 255f),
+            ComponentColor.Info => new Color(81f/255f, 162f/255f, 255f/255f),
             ComponentColor.Warning => new Color(253f/255f, 199/255f, 0),
             ComponentColor.Error => new Color(255f/255f, 100f/255f, 103f/255f),
             _ => color.Foreground()

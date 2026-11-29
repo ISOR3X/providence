@@ -15,7 +15,7 @@ public static class ComponentColorSwatch
     private static readonly Style SwatchStyle = Box().Size(Size, Size).FlexNone();
 
     /// <summary>A small square showing a color, with a border so dark and light colors both stand out.</summary>
-    public static UINode ColorSwatch(this UIBranch b, Color color, Action<Rect>? onClick = null,
+    public static UINode ColorSwatch(this UIBranch b, Color color, Action<ClickEvent>? onClick = null,
         Style? style = null, string? id = null, [CallerFilePath] string? file = null,
         [CallerLineNumber] int line = 0)
     {
@@ -29,7 +29,7 @@ public static class ComponentColorSwatch
             MouseoverSounds.DoRegion(r);
         }, style: style == null ? SwatchStyle : style.Merge(SwatchStyle), id: key);
 
-        if (onClick != null) node.OnClick(e => onClick(e.Rect));
+        if (onClick != null) node.OnClick(onClick);
         return node;
     }
 }

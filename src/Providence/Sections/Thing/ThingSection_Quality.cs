@@ -20,7 +20,7 @@ public class ThingSection_Quality() : ThingSection("Quality")
     public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var comp = t.TryGetComp<CompQuality>();
-        b.LabeledWidget("Quality", b2 => b2.Button(comp.Quality.GetLabel().CapitalizeFirst(),
+        b.FormField("Quality", b2 => b2.Button(comp.Quality.GetLabel().CapitalizeFirst(),
             onClick: _ => OpenQualityChangeMenuFor(t),
             style: Box().Width(180f)));
     }

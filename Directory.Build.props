@@ -7,4 +7,11 @@
         <RimWorldModsPath Condition="'$(RIMWORLD_MODS_PATH)' != ''">$(RIMWORLD_MODS_PATH)</RimWorldModsPath>
         <RimWorldModsPath Condition="'$(RimWorldModsPath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods</RimWorldModsPath>
     </PropertyGroup>
+    <!--
+        [CallerFilePath] compiles source paths into the assemblies, which would ship the builder's folders, user name
+        included. Release only: Debug keeps real paths for the debugger and hot reload.
+    -->
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    </PropertyGroup>
 </Project>

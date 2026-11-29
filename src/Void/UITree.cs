@@ -46,8 +46,13 @@ public unsafe class UITree : IDisposable
     private int[] _hoverMark = new int[64];
     private int _hoverStamp;
 
+    /// <summary>Scratch stack of <see cref="Resolve" />: where each open ancestor's subtree ends, and its text style.</summary>
+    private readonly List<(int end, TextStyle text)> _textStack = [];
+
     /// <summary>The node a click began on, until the mouse is released: a click is a press and a release on the same node.</summary>
-    private (ulong key, MouseButton button)? _pressed;
+    private (ulong key, uint generation, MouseButton button)? _pressed;
+
+    private static int _created;
 
     /// <summary>How many times the tree was built, so a rebuild within a frame is not mistaken for the same build.</summary>
     private int _buildCount;
@@ -70,6 +75,9 @@ public unsafe class UITree : IDisposable
     private VoidTree* _native = void_tree_new();
 
     private float _rootHeight;
+
+    /// <summary>Tells trees apart where their nodes would otherwise share a name, such as IMGUI control names.</summary>
+    internal int Id { get; } = ++_created;
 
     /// <summary>How many times the tree was built so far, so a caller can tell whether a call to Build did anything.</summary>
     internal int BuildCount => _buildCount;
@@ -96,7 +104,7 @@ public unsafe class UITree : IDisposable
         Frame.Clear();
         Nodes.BeginFrame();
 
-        var root = Frame.Open(NodeTable.Root, null, Nodes.Style(NodeTable.Root, style), null, 0);
+        var root = Frame.Open(NodeTable.Root, null, style, null);
         try
         {
             builder(new UIBranch(this, NodeTable.Root));
@@ -109,6 +117,7 @@ public unsafe class UITree : IDisposable
         }
 
         Frame.Close(root);
+        Resolve();
 
         // Nodes this build did not describe are gone, along with what was kept for them. The native side notices
         // the same by itself when it gets this frame.
@@ -117,6 +126,37 @@ public unsafe class UITree : IDisposable
         _builtFrame = Time.frameCount;
         _buildCount++;
         _inputSinceBuild = false;
+    }
+
+    /// <summary>
+    ///     Finishes the nodes of a built frame, whose styles can change until then: works out each one's text style from
+    ///     its parent's, registers its layout style and hashes what it measures.
+    /// </summary>
+    private void Resolve()
+    {
+        _textStack.Clear();
+        for (var i = 0; i < Frame.Count; i++)
+        {
+            while (_textStack.Count > 0 && _textStack[^1].end <= i) _textStack.RemoveAt(_textStack.Count - 1);
+
+            ref var record = ref Frame.Records[i];
+            var style = Frame.Styles[i];
+            var text = (_textStack.Count > 0 ? _textStack[^1].text : TextStyle.Default).With(style);
+            Frame.Text[i] = text;
+            record.style = Nodes.Style(record.key, style);
+
+            if (Frame.Contexts[i] is { } context)
+            {
+                var resolved = context with
+                {
+                    fontSize = context.fontSize ?? text.Font, textWrap = context.textWrap ?? text.Wrap
+                };
+                Frame.Contexts[i] = resolved;
+                record.measure_hash = Nodes.Measure(record.key, resolved);
+            }
+
+            if (record.subtree_end > i + 1) _textStack.Add(((int)record.subtree_end, text));
+        }
     }
 
     public void Draw(Rect rect)
@@ -376,8 +416,14 @@ public unsafe class UITree : IDisposable
 
         var set = Frame.HandlerSets[handler - 1];
         set.Hover?.Invoke(rect);
-        var tip = set.Tip?.Invoke();
-        if (tip != null) TooltipHandler.TipRegion(rect, tip);
+        if (set.Tip == null) return;
+
+        // Invoking the delegate itself would only give the last function's text.
+        foreach (var tip in Delegate.EnumerateInvocationList(set.Tip))
+        {
+            var text = tip();
+            if (text != null) TooltipHandler.TipRegion(rect, text);
+        }
     }
 
     /// <summary>
@@ -400,7 +446,8 @@ public unsafe class UITree : IDisposable
             foreach (var node in _hits)
             {
                 if ((Frame.Inputs[node].Flags & Interact.Click) == 0) continue;
-                _pressed = (Frame.Records[node].key, button);
+                var key = Frame.Records[node].key;
+                _pressed = (key, Nodes.Generation(key), button);
                 current.Use();
                 return;
             }
@@ -423,8 +470,13 @@ public unsafe class UITree : IDisposable
 
             // The topmost clickable node has to be the one the press began on, or there is no click. A node the click
             // goes on to (see Bubble) was not pressed.
-            if (first && (Frame.Records[node].key != pressed.Value.key || button != pressed.Value.button)) return;
-            first = false;
+            if (first)
+            {
+                var key = Frame.Records[node].key;
+                if ((key, Nodes.Generation(key), button) != pressed.Value) return;
+                first = false;
+            }
+
 
             var l = Frame.Layouts[node];
             var click = new ClickEvent(new Rect(l.x, l.y, l.width, l.height), _hitRects[k], button, modifiers, clickCount);

@@ -4,6 +4,13 @@ using Void.Native;
 
 namespace Void;
 
+/// <summary>Something the <see cref="StyleBuilder" /> methods work on: a style, or a node.</summary>
+public interface IStyleable
+{
+    /// <summary>The style to change.</summary>
+    Style EditStyle();
+}
+
 /// <summary>
 ///     Starting points for a fluent <see cref="Style" />, meant to be used with <c>using static Void.Styles;</c>:
 ///     <code>
@@ -42,7 +49,7 @@ public static class Styles
 }
 
 /// <summary>
-///     Chainable setters for <see cref="Style" />, named after Tailwind and GPUI (<c>flex-1</c>, <c>items-center</c>,
+///     Chainable setters for <see cref="Style" /> and for a <see cref="UINode" /> (see <see cref="UINode.EditStyle" />), named after Tailwind and GPUI (<c>flex-1</c>, <c>items-center</c>,
 ///     <c>justify-between</c>, <c>size-full</c>) wherever those have a name for the idiom. Spacing takes lengths, not a
 ///     scale: pass the <c>GenUI.Gap*</c> constants.
 ///     <para>
@@ -55,161 +62,212 @@ public static class Styles
 /// </summary>
 public static class StyleBuilder
 {
-    // Display.
-    public static Style Display(this Style s, TaffyDisplay display)
+    // Containers, as on <see cref="Styles" />: for a node, which is styled after it is built. An unset gap is left as it
+    // was.
+    public static T Row<T>(this T s, TaffyAxes? gap = null) where T : IStyleable
     {
-        s.display = display;
+        var style = s.EditStyle();
+        style.display = TaffyDisplay.Flex;
+        style.flexDirection = TaffyFlexDirection.Row;
+        if (gap != null) style.gap = gap;
+        return s;
+    }
+
+    public static T Column<T>(this T s, TaffyAxes? gap = null) where T : IStyleable
+    {
+        var style = s.EditStyle();
+        style.display = TaffyDisplay.Flex;
+        style.flexDirection = TaffyFlexDirection.Column;
+        if (gap != null) style.gap = gap;
+        return s;
+    }
+
+    public static T Grid<T>(this T s, TaffyAxes? gap = null) where T : IStyleable
+    {
+        var style = s.EditStyle();
+        style.display = TaffyDisplay.Grid;
+        if (gap != null) style.gap = gap;
+        return s;
+    }
+
+    // Display.
+    public static T Display<T>(this T s, TaffyDisplay display) where T : IStyleable
+    {
+        var style = s.EditStyle();
+        style.display = display;
         return s;
     }
 
     /// <summary>Flex layout without choosing a direction, for a style that is merged over another one.</summary>
-    public static Style Flex(this Style s)
+    public static T Flex<T>(this T s) where T : IStyleable
     {
-        s.display = TaffyDisplay.Flex;
+        var style = s.EditStyle();
+        style.display = TaffyDisplay.Flex;
         return s;
     }
 
     /// <summary>Block layout: the children are stacked, and flex properties of the node do not apply to them.</summary>
-    public static Style Block(this Style s)
+    public static T Block<T>(this T s) where T : IStyleable
     {
-        s.display = TaffyDisplay.Block;
+        var style = s.EditStyle();
+        style.display = TaffyDisplay.Block;
         return s;
     }
 
     // Size.
-    public static Style Width(this Style s, TaffyDimension width)
+    public static T Width<T>(this T s, TaffyDimension width) where T : IStyleable
     {
-        s.width = width;
+        var style = s.EditStyle();
+        style.width = width;
         return s;
     }
 
-    public static Style Height(this Style s, TaffyDimension height)
+    public static T Height<T>(this T s, TaffyDimension height) where T : IStyleable
     {
-        s.height = height;
+        var style = s.EditStyle();
+        style.height = height;
         return s;
     }
 
-    public static Style Size(this Style s, TaffyDimension width, TaffyDimension height)
+    public static T Size<T>(this T s, TaffyDimension width, TaffyDimension height) where T : IStyleable
     {
-        s.width = width;
-        s.height = height;
+        var style = s.EditStyle();
+        style.width = width;
+        style.height = height;
         return s;
     }
 
-    public static Style WidthFull(this Style s)
+    public static T WidthFull<T>(this T s) where T : IStyleable
     {
-        s.width = Dimension.Percent(1f);
+        var style = s.EditStyle();
+        style.width = Dimension.Percent(1f);
         return s;
     }
 
-    public static Style HeightFull(this Style s)
+    public static T HeightFull<T>(this T s) where T : IStyleable
     {
-        s.height = Dimension.Percent(1f);
+        var style = s.EditStyle();
+        style.height = Dimension.Percent(1f);
         return s;
     }
 
-    public static Style SizeFull(this Style s)
+    public static T SizeFull<T>(this T s) where T : IStyleable
     {
-        s.width = Dimension.Percent(1f);
-        s.height = Dimension.Percent(1f);
+        var style = s.EditStyle();
+        style.width = Dimension.Percent(1f);
+        style.height = Dimension.Percent(1f);
         return s;
     }
 
-    public static Style MinWidth(this Style s, TaffyDimension width)
+    public static T MinWidth<T>(this T s, TaffyDimension width) where T : IStyleable
     {
-        s.minWidth = width;
+        var style = s.EditStyle();
+        style.minWidth = width;
         return s;
     }
 
-    public static Style MinHeight(this Style s, TaffyDimension height)
+    public static T MinHeight<T>(this T s, TaffyDimension height) where T : IStyleable
     {
-        s.minHeight = height;
+        var style = s.EditStyle();
+        style.minHeight = height;
         return s;
     }
 
-    public static Style MaxWidth(this Style s, TaffyDimension width)
+    public static T MaxWidth<T>(this T s, TaffyDimension width) where T : IStyleable
     {
-        s.maxWidth = width;
+        var style = s.EditStyle();
+        style.maxWidth = width;
         return s;
     }
 
-    public static Style MaxHeight(this Style s, TaffyDimension height)
+    public static T MaxHeight<T>(this T s, TaffyDimension height) where T : IStyleable
     {
-        s.maxHeight = height;
+        var style = s.EditStyle();
+        style.maxHeight = height;
         return s;
     }
 
     /// <summary>Minimum width and height, usually 0 so a flex child can shrink below its content.</summary>
-    public static Style MinSize(this Style s, TaffyDimension size)
+    public static T MinSize<T>(this T s, TaffyDimension size) where T : IStyleable
     {
-        s.minWidth = size;
-        s.minHeight = size;
+        var style = s.EditStyle();
+        style.minWidth = size;
+        style.minHeight = size;
         return s;
     }
 
     // Flex item.
 
     /// <summary>Takes the space that is left, and gives it up when there is not enough: grow 1, shrink 1, basis 0.</summary>
-    public static Style Flex1(this Style s)
+    public static T Flex1<T>(this T s) where T : IStyleable
     {
-        s.flexGrow = 1f;
-        s.flexShrink = 1f;
-        s.flexBasis = 0f;
+        var style = s.EditStyle();
+        style.flexGrow = 1f;
+        style.flexShrink = 1f;
+        style.flexBasis = 0f;
         return s;
     }
 
     /// <summary>Grows and shrinks from its own size: grow 1, shrink 1, basis auto.</summary>
-    public static Style FlexAuto(this Style s)
+    public static T FlexAuto<T>(this T s) where T : IStyleable
     {
-        s.flexGrow = 1f;
-        s.flexShrink = 1f;
-        s.flexBasis = Dimension.Auto();
+        var style = s.EditStyle();
+        style.flexGrow = 1f;
+        style.flexShrink = 1f;
+        style.flexBasis = Dimension.Auto();
         return s;
     }
 
     /// <summary>Keeps its own size: grow 0, shrink 0.</summary>
-    public static Style FlexNone(this Style s)
+    public static T FlexNone<T>(this T s) where T : IStyleable
     {
-        s.flexGrow = 0f;
-        s.flexShrink = 0f;
+        var style = s.EditStyle();
+        style.flexGrow = 0f;
+        style.flexShrink = 0f;
         return s;
     }
 
-    public static Style Grow(this Style s, float grow = 1f)
+    public static T Grow<T>(this T s, float grow = 1f) where T : IStyleable
     {
-        s.flexGrow = grow;
+        var style = s.EditStyle();
+        style.flexGrow = grow;
         return s;
     }
 
-    public static Style Shrink(this Style s, float shrink = 1f)
+    public static T Shrink<T>(this T s, float shrink = 1f) where T : IStyleable
     {
-        s.flexShrink = shrink;
+        var style = s.EditStyle();
+        style.flexShrink = shrink;
         return s;
     }
 
-    public static Style FlexBasis(this Style s, TaffyDimension basis)
+    public static T FlexBasis<T>(this T s, TaffyDimension basis) where T : IStyleable
     {
-        s.flexBasis = basis;
+        var style = s.EditStyle();
+        style.flexBasis = basis;
         return s;
     }
 
-    public static Style FlexWrap(this Style s)
+    public static T FlexWrap<T>(this T s) where T : IStyleable
     {
-        s.flexWrap = TaffyFlexWrap.Wrap;
+        var style = s.EditStyle();
+        style.flexWrap = TaffyFlexWrap.Wrap;
         return s;
     }
 
     // Grid. Tracks come from <see cref="TrackSizingFunction" />: GridCols(Fr(1), Fr(2)), GridCols(AutoTrack(), Px(120f)).
     // The arrays are kept by the style, so do not change them afterwards.
-    public static Style GridCols(this Style s, params TaffyTrackSizingFunction[] columns)
+    public static T GridCols<T>(this T s, params TaffyTrackSizingFunction[] columns) where T : IStyleable
     {
-        s.gridTemplateColumns = columns;
+        var style = s.EditStyle();
+        style.gridTemplateColumns = columns;
         return s;
     }
 
-    public static Style GridRows(this Style s, params TaffyTrackSizingFunction[] rows)
+    public static T GridRows<T>(this T s, params TaffyTrackSizingFunction[] rows) where T : IStyleable
     {
-        s.gridTemplateRows = rows;
+        var style = s.EditStyle();
+        style.gridTemplateRows = rows;
         return s;
     }
 
@@ -217,9 +275,10 @@ public static class StyleBuilder
     // automatically and takes up more than one cell.
 
     /// <summary>Spans <paramref name="span" /> columns, like CSS <c>grid-column: span N</c>.</summary>
-    public static Style ColSpan(this Style s, int span)
+    public static T ColSpan<T>(this T s, int span) where T : IStyleable
     {
-        s.gridColumn = new TaffyGridPlacement(span: ToSpan(span));
+        var style = s.EditStyle();
+        style.gridColumn = new TaffyGridPlacement(span: ToSpan(span));
         return s;
     }
 
@@ -227,16 +286,18 @@ public static class StyleBuilder
     ///     Spans every column of the explicit grid, like Tailwind's <c>col-span-full</c> (<c>grid-column: 1 / -1</c>). The
     ///     parent needs <see cref="GridCols" />: columns that grid makes up by itself are not counted.
     /// </summary>
-    public static Style ColSpanFull(this Style s)
+    public static T ColSpanFull<T>(this T s) where T : IStyleable
     {
-        s.gridColumn = new TaffyGridPlacement(1, -1);
+        var style = s.EditStyle();
+        style.gridColumn = new TaffyGridPlacement(1, -1);
         return s;
     }
 
     /// <summary>Spans <paramref name="span" /> rows, like CSS <c>grid-row: span N</c>.</summary>
-    public static Style RowSpan(this Style s, int span)
+    public static T RowSpan<T>(this T s, int span) where T : IStyleable
     {
-        s.gridRow = new TaffyGridPlacement(span: ToSpan(span));
+        var style = s.EditStyle();
+        style.gridRow = new TaffyGridPlacement(span: ToSpan(span));
         return s;
     }
 
@@ -244,9 +305,10 @@ public static class StyleBuilder
     ///     Spans every row of the explicit grid, like Tailwind's <c>row-span-full</c>. The parent needs
     ///     <see cref="GridRows" />.
     /// </summary>
-    public static Style RowSpanFull(this Style s)
+    public static T RowSpanFull<T>(this T s) where T : IStyleable
     {
-        s.gridRow = new TaffyGridPlacement(1, -1);
+        var style = s.EditStyle();
+        style.gridRow = new TaffyGridPlacement(1, -1);
         return s;
     }
 
@@ -258,171 +320,193 @@ public static class StyleBuilder
     }
 
     // Alignment of the children inside their grid cells on the inline axis (the cross axis is ItemsStart and the like).
-    public static Style JustifyItems(this Style s, TaffyAlignItems align)
+    public static T JustifyItems<T>(this T s, TaffyAlignItems align) where T : IStyleable
     {
-        s.justifyItems = align;
+        var style = s.EditStyle();
+        style.justifyItems = align;
         return s;
     }
 
-    public static Style JustifyItemsStart(this Style s)
+    public static T JustifyItemsStart<T>(this T s) where T : IStyleable
     {
-        s.justifyItems = TaffyAlignItems.FlexStart;
+        var style = s.EditStyle();
+        style.justifyItems = TaffyAlignItems.FlexStart;
         return s;
     }
 
-    public static Style JustifyItemsCenter(this Style s)
+    public static T JustifyItemsCenter<T>(this T s) where T : IStyleable
     {
-        s.justifyItems = TaffyAlignItems.Center;
+        var style = s.EditStyle();
+        style.justifyItems = TaffyAlignItems.Center;
         return s;
     }
 
-    public static Style JustifyItemsEnd(this Style s)
+    public static T JustifyItemsEnd<T>(this T s) where T : IStyleable
     {
-        s.justifyItems = TaffyAlignItems.FlexEnd;
+        var style = s.EditStyle();
+        style.justifyItems = TaffyAlignItems.FlexEnd;
         return s;
     }
 
     // Gap.
-    public static Style Gap(this Style s, TaffyAxes gap)
+    public static T Gap<T>(this T s, TaffyAxes gap) where T : IStyleable
     {
-        s.gap = gap;
+        var style = s.EditStyle();
+        style.gap = gap;
         return s;
     }
 
     /// <summary>The gap between columns.</summary>
-    public static Style GapX(this Style s, TaffyDimension gap)
+    public static T GapX<T>(this T s, TaffyDimension gap) where T : IStyleable
     {
-        var g = s.gap ?? default;
+        var style = s.EditStyle();
+        var g = style.gap ?? default;
         g.Width = gap;
-        s.gap = g;
+        style.gap = g;
         return s;
     }
 
-    public static Style GridFlow(this Style s, TaffyGridAutoFlow flow)
+    public static T GridFlow<T>(this T s, TaffyGridAutoFlow flow) where T : IStyleable
     {
-        s.gridAutoFlow = flow;
+        var style = s.EditStyle();
+        style.gridAutoFlow = flow;
         return s;
     }
 
     /// <summary>The gap between rows.</summary>
-    public static Style GapY(this Style s, TaffyDimension gap)
+    public static T GapY<T>(this T s, TaffyDimension gap) where T : IStyleable
     {
-        var g = s.gap ?? default;
+        var style = s.EditStyle();
+        var g = style.gap ?? default;
         g.Height = gap;
-        s.gap = g;
+        style.gap = g;
         return s;
     }
 
     // Padding and margin. An edge that was not set keeps the default.
-    public static Style Padding(this Style s, TaffyEdges padding)
+    public static T Padding<T>(this T s, TaffyEdges padding) where T : IStyleable
     {
-        s.padding = padding;
+        var style = s.EditStyle();
+        style.padding = padding;
         return s;
     }
 
-    public static Style PadX(this Style s, TaffyDimension p)
+    public static T PadX<T>(this T s, TaffyDimension p) where T : IStyleable
     {
-        var e = s.padding ?? default;
+        var style = s.EditStyle();
+        var e = style.padding ?? default;
         e.Left = p;
         e.Right = p;
-        s.padding = e;
+        style.padding = e;
         return s;
     }
 
-    public static Style PadY(this Style s, TaffyDimension p)
+    public static T PadY<T>(this T s, TaffyDimension p) where T : IStyleable
     {
-        var e = s.padding ?? default;
+        var style = s.EditStyle();
+        var e = style.padding ?? default;
         e.Top = p;
         e.Bottom = p;
-        s.padding = e;
+        style.padding = e;
         return s;
     }
 
-    public static Style PadTop(this Style s, TaffyDimension p)
+    public static T PadTop<T>(this T s, TaffyDimension p) where T : IStyleable
     {
-        var e = s.padding ?? default;
+        var style = s.EditStyle();
+        var e = style.padding ?? default;
         e.Top = p;
-        s.padding = e;
+        style.padding = e;
         return s;
     }
 
-    public static Style PadRight(this Style s, TaffyDimension p)
+    public static T PadRight<T>(this T s, TaffyDimension p) where T : IStyleable
     {
-        var e = s.padding ?? default;
+        var style = s.EditStyle();
+        var e = style.padding ?? default;
         e.Right = p;
-        s.padding = e;
+        style.padding = e;
         return s;
     }
 
-    public static Style PadBottom(this Style s, TaffyDimension p)
+    public static T PadBottom<T>(this T s, TaffyDimension p) where T : IStyleable
     {
-        var e = s.padding ?? default;
+        var style = s.EditStyle();
+        var e = style.padding ?? default;
         e.Bottom = p;
-        s.padding = e;
+        style.padding = e;
         return s;
     }
 
-    public static Style PadLeft(this Style s, TaffyDimension p)
+    public static T PadLeft<T>(this T s, TaffyDimension p) where T : IStyleable
     {
-        var e = s.padding ?? default;
+        var style = s.EditStyle();
+        var e = style.padding ?? default;
         e.Left = p;
-        s.padding = e;
+        style.padding = e;
         return s;
     }
 
-    public static Style Margin(this Style s, TaffyEdges margin)
+    public static T Margin<T>(this T s, TaffyEdges margin) where T : IStyleable
     {
-        s.margin = margin;
+        var style = s.EditStyle();
+        style.margin = margin;
         return s;
     }
 
-    public static Style MarginX(this Style s, TaffyDimension m)
+    public static T MarginX<T>(this T s, TaffyDimension m) where T : IStyleable
     {
-        var e = s.margin ?? default;
+        var style = s.EditStyle();
+        var e = style.margin ?? default;
         e.Left = m;
         e.Right = m;
-        s.margin = e;
+        style.margin = e;
         return s;
     }
 
-    public static Style MarginY(this Style s, TaffyDimension m)
+    public static T MarginY<T>(this T s, TaffyDimension m) where T : IStyleable
     {
-        var e = s.margin ?? default;
+        var style = s.EditStyle();
+        var e = style.margin ?? default;
         e.Top = m;
         e.Bottom = m;
-        s.margin = e;
+        style.margin = e;
         return s;
     }
 
-    public static Style MarginTop(this Style s, TaffyDimension m)
+    public static T MarginTop<T>(this T s, TaffyDimension m) where T : IStyleable
     {
-        var e = s.margin ?? default;
+        var style = s.EditStyle();
+        var e = style.margin ?? default;
         e.Top = m;
-        s.margin = e;
+        style.margin = e;
         return s;
     }
 
-    public static Style MarginRight(this Style s, TaffyDimension m)
+    public static T MarginRight<T>(this T s, TaffyDimension m) where T : IStyleable
     {
-        var e = s.margin ?? default;
+        var style = s.EditStyle();
+        var e = style.margin ?? default;
         e.Right = m;
-        s.margin = e;
+        style.margin = e;
         return s;
     }
 
-    public static Style MarginBottom(this Style s, TaffyDimension m)
+    public static T MarginBottom<T>(this T s, TaffyDimension m) where T : IStyleable
     {
-        var e = s.margin ?? default;
+        var style = s.EditStyle();
+        var e = style.margin ?? default;
         e.Bottom = m;
-        s.margin = e;
+        style.margin = e;
         return s;
     }
 
-    public static Style MarginLeft(this Style s, TaffyDimension m)
+    public static T MarginLeft<T>(this T s, TaffyDimension m) where T : IStyleable
     {
-        var e = s.margin ?? default;
+        var style = s.EditStyle();
+        var e = style.margin ?? default;
         e.Left = m;
-        s.margin = e;
+        style.margin = e;
         return s;
     }
 
@@ -430,234 +514,270 @@ public static class StyleBuilder
     // can overlay the parent's other children. Keep it outside scroll containers, or it scrolls with them.
 
     /// <summary>Takes the node out of its parent's flow; place it with <see cref="Inset" /> and friends.</summary>
-    public static Style Absolute(this Style s)
+    public static T Absolute<T>(this T s) where T : IStyleable
     {
-        s.position = TaffyPosition.Absolute;
+        var style = s.EditStyle();
+        style.position = TaffyPosition.Absolute;
         return s;
     }
 
-    public static Style Relative(this Style s)
+    public static T Relative<T>(this T s) where T : IStyleable
     {
-        s.position = TaffyPosition.Relative;
+        var style = s.EditStyle();
+        style.position = TaffyPosition.Relative;
         return s;
     }
 
     /// <summary>Like Tailwind's <c>inset-0</c>: pins all four edges, so an absolute node fills its parent.</summary>
-    public static Style Inset(this Style s, TaffyDimension all)
+    public static T Inset<T>(this T s, TaffyDimension all) where T : IStyleable
     {
-        s.inset = new TaffyEdges(all);
+        var style = s.EditStyle();
+        style.inset = new TaffyEdges(all);
         return s;
     }
 
-    public static Style Inset(this Style s, TaffyEdges inset)
+    public static T Inset<T>(this T s, TaffyEdges inset) where T : IStyleable
     {
-        s.inset = inset;
+        var style = s.EditStyle();
+        style.inset = inset;
         return s;
     }
 
-    public static Style InsetTop(this Style s, TaffyDimension d)
+    public static T InsetTop<T>(this T s, TaffyDimension d) where T : IStyleable
     {
-        var e = s.inset ?? default;
+        var style = s.EditStyle();
+        var e = style.inset ?? default;
         e.Top = d;
-        s.inset = e;
+        style.inset = e;
         return s;
     }
 
-    public static Style InsetRight(this Style s, TaffyDimension d)
+    public static T InsetRight<T>(this T s, TaffyDimension d) where T : IStyleable
     {
-        var e = s.inset ?? default;
+        var style = s.EditStyle();
+        var e = style.inset ?? default;
         e.Right = d;
-        s.inset = e;
+        style.inset = e;
         return s;
     }
 
-    public static Style InsetBottom(this Style s, TaffyDimension d)
+    public static T InsetBottom<T>(this T s, TaffyDimension d) where T : IStyleable
     {
-        var e = s.inset ?? default;
+        var style = s.EditStyle();
+        var e = style.inset ?? default;
         e.Bottom = d;
-        s.inset = e;
+        style.inset = e;
         return s;
     }
 
-    public static Style InsetLeft(this Style s, TaffyDimension d)
+    public static T InsetLeft<T>(this T s, TaffyDimension d) where T : IStyleable
     {
-        var e = s.inset ?? default;
+        var style = s.EditStyle();
+        var e = style.inset ?? default;
         e.Left = d;
-        s.inset = e;
+        style.inset = e;
         return s;
     }
 
     // Alignment of the children on the cross axis.
-    public static Style AlignItems(this Style s, TaffyAlignItems align)
+    public static T AlignItems<T>(this T s, TaffyAlignItems align) where T : IStyleable
     {
-        s.alignItems = align;
+        var style = s.EditStyle();
+        style.alignItems = align;
         return s;
     }
 
-    public static Style ItemsStart(this Style s)
+    public static T ItemsStart<T>(this T s) where T : IStyleable
     {
-        s.alignItems = TaffyAlignItems.FlexStart;
+        var style = s.EditStyle();
+        style.alignItems = TaffyAlignItems.FlexStart;
         return s;
     }
 
-    public static Style ItemsCenter(this Style s)
+    public static T ItemsCenter<T>(this T s) where T : IStyleable
     {
-        s.alignItems = TaffyAlignItems.Center;
+        var style = s.EditStyle();
+        style.alignItems = TaffyAlignItems.Center;
         return s;
     }
 
-    public static Style ItemsEnd(this Style s)
+    public static T ItemsEnd<T>(this T s) where T : IStyleable
     {
-        s.alignItems = TaffyAlignItems.FlexEnd;
+        var style = s.EditStyle();
+        style.alignItems = TaffyAlignItems.FlexEnd;
         return s;
     }
 
-    public static Style ItemsStretch(this Style s)
+    public static T ItemsStretch<T>(this T s) where T : IStyleable
     {
-        s.alignItems = TaffyAlignItems.Stretch;
+        var style = s.EditStyle();
+        style.alignItems = TaffyAlignItems.Stretch;
         return s;
     }
 
-    public static Style ItemsBaseline(this Style s)
+    public static T ItemsBaseline<T>(this T s) where T : IStyleable
     {
-        s.alignItems = TaffyAlignItems.Baseline;
+        var style = s.EditStyle();
+        style.alignItems = TaffyAlignItems.Baseline;
         return s;
     }
 
     // Alignment of the node itself on its parent's cross axis.
-    public static Style AlignSelf(this Style s, TaffyAlignItems align)
+    public static T AlignSelf<T>(this T s, TaffyAlignItems align) where T : IStyleable
     {
-        s.alignSelf = align;
+        var style = s.EditStyle();
+        style.alignSelf = align;
         return s;
     }
 
-    public static Style SelfStart(this Style s)
+    public static T SelfStart<T>(this T s) where T : IStyleable
     {
-        s.alignSelf = TaffyAlignItems.FlexStart;
+        var style = s.EditStyle();
+        style.alignSelf = TaffyAlignItems.FlexStart;
         return s;
     }
 
-    public static Style SelfCenter(this Style s)
+    public static T SelfCenter<T>(this T s) where T : IStyleable
     {
-        s.alignSelf = TaffyAlignItems.Center;
+        var style = s.EditStyle();
+        style.alignSelf = TaffyAlignItems.Center;
         return s;
     }
 
-    public static Style SelfEnd(this Style s)
+    public static T SelfEnd<T>(this T s) where T : IStyleable
     {
-        s.alignSelf = TaffyAlignItems.FlexEnd;
+        var style = s.EditStyle();
+        style.alignSelf = TaffyAlignItems.FlexEnd;
         return s;
     }
 
-    public static Style SelfStretch(this Style s)
+    public static T SelfStretch<T>(this T s) where T : IStyleable
     {
-        s.alignSelf = TaffyAlignItems.Stretch;
+        var style = s.EditStyle();
+        style.alignSelf = TaffyAlignItems.Stretch;
         return s;
     }
 
     // Distribution of the children on the main axis.
-    public static Style JustifyContent(this Style s, TaffyAlignContent justify)
+    public static T JustifyContent<T>(this T s, TaffyAlignContent justify) where T : IStyleable
     {
-        s.justifyContent = justify;
+        var style = s.EditStyle();
+        style.justifyContent = justify;
         return s;
     }
 
-    public static Style JustifyStart(this Style s)
+    public static T JustifyStart<T>(this T s) where T : IStyleable
     {
-        s.justifyContent = TaffyAlignContent.FlexStart;
+        var style = s.EditStyle();
+        style.justifyContent = TaffyAlignContent.FlexStart;
         return s;
     }
 
-    public static Style JustifyCenter(this Style s)
+    public static T JustifyCenter<T>(this T s) where T : IStyleable
     {
-        s.justifyContent = TaffyAlignContent.Center;
+        var style = s.EditStyle();
+        style.justifyContent = TaffyAlignContent.Center;
         return s;
     }
 
-    public static Style JustifyEnd(this Style s)
+    public static T JustifyEnd<T>(this T s) where T : IStyleable
     {
-        s.justifyContent = TaffyAlignContent.FlexEnd;
+        var style = s.EditStyle();
+        style.justifyContent = TaffyAlignContent.FlexEnd;
         return s;
     }
 
-    public static Style JustifyBetween(this Style s)
+    public static T JustifyBetween<T>(this T s) where T : IStyleable
     {
-        s.justifyContent = TaffyAlignContent.SpaceBetween;
+        var style = s.EditStyle();
+        style.justifyContent = TaffyAlignContent.SpaceBetween;
         return s;
     }
 
-    public static Style JustifyAround(this Style s)
+    public static T JustifyAround<T>(this T s) where T : IStyleable
     {
-        s.justifyContent = TaffyAlignContent.SpaceAround;
+        var style = s.EditStyle();
+        style.justifyContent = TaffyAlignContent.SpaceAround;
         return s;
     }
 
-    public static Style JustifyEvenly(this Style s)
+    public static T JustifyEvenly<T>(this T s) where T : IStyleable
     {
-        s.justifyContent = TaffyAlignContent.SpaceEvenly;
+        var style = s.EditStyle();
+        style.justifyContent = TaffyAlignContent.SpaceEvenly;
         return s;
     }
     
-    public static Style JustifyStretch(this Style s)
+    public static T JustifyStretch<T>(this T s) where T : IStyleable
     {
-        s.justifyContent = TaffyAlignContent.Stretch;
+        var style = s.EditStyle();
+        style.justifyContent = TaffyAlignContent.Stretch;
         return s;
     }
 
-    public static Style AlignContent(this Style s, TaffyAlignContent align)
+    public static T AlignContent<T>(this T s, TaffyAlignContent align) where T : IStyleable
     {
-        s.alignContent = align;
+        var style = s.EditStyle();
+        style.alignContent = align;
         return s;
     }
 
     // Overflow.
-    public static Style OverflowX(this Style s, TaffyOverflow overflow)
+    public static T OverflowX<T>(this T s, TaffyOverflow overflow) where T : IStyleable
     {
-        s.overflowX = overflow;
+        var style = s.EditStyle();
+        style.overflowX = overflow;
         return s;
     }
 
-    public static Style OverflowY(this Style s, TaffyOverflow overflow)
+    public static T OverflowY<T>(this T s, TaffyOverflow overflow) where T : IStyleable
     {
-        s.overflowY = overflow;
+        var style = s.EditStyle();
+        style.overflowY = overflow;
         return s;
     }
 
-    public static Style OverflowHidden(this Style s)
+    public static T OverflowHidden<T>(this T s) where T : IStyleable
     {
-        s.overflowX = TaffyOverflow.Hidden;
-        s.overflowY = TaffyOverflow.Hidden;
+        var style = s.EditStyle();
+        style.overflowX = TaffyOverflow.Hidden;
+        style.overflowY = TaffyOverflow.Hidden;
         return s;
     }
 
-    public static Style OverflowScroll(this Style s)
+    public static T OverflowScroll<T>(this T s) where T : IStyleable
     {
-        s.overflowX = TaffyOverflow.Scroll;
-        s.overflowY = TaffyOverflow.Scroll;
+        var style = s.EditStyle();
+        style.overflowX = TaffyOverflow.Scroll;
+        style.overflowY = TaffyOverflow.Scroll;
         return s;
     }
 
-    public static Style OverflowXHidden(this Style s)
+    public static T OverflowXHidden<T>(this T s) where T : IStyleable
     {
-        s.overflowX = TaffyOverflow.Hidden;
+        var style = s.EditStyle();
+        style.overflowX = TaffyOverflow.Hidden;
         return s;
     }
 
-    public static Style OverflowYHidden(this Style s)
+    public static T OverflowYHidden<T>(this T s) where T : IStyleable
     {
-        s.overflowY = TaffyOverflow.Hidden;
+        var style = s.EditStyle();
+        style.overflowY = TaffyOverflow.Hidden;
         return s;
     }
 
-    public static Style OverflowXScroll(this Style s)
+    public static T OverflowXScroll<T>(this T s) where T : IStyleable
     {
-        s.overflowX = TaffyOverflow.Scroll;
+        var style = s.EditStyle();
+        style.overflowX = TaffyOverflow.Scroll;
         return s;
     }
 
-    public static Style OverflowYScroll(this Style s)
+    public static T OverflowYScroll<T>(this T s) where T : IStyleable
     {
-        s.overflowY = TaffyOverflow.Scroll;
+        var style = s.EditStyle();
+        style.overflowY = TaffyOverflow.Scroll;
         return s;
     }
 
@@ -665,58 +785,66 @@ public static class StyleBuilder
     // Scroll always reserves it, even when there is nothing to scroll. Prefer Auto unless something has to line up
     // with the gutter, like a table header over its rows.
 
-    public static Style OverflowAuto(this Style s)
+    public static T OverflowAuto<T>(this T s) where T : IStyleable
     {
-        s.overflowX = TaffyOverflow.Auto;
-        s.overflowY = TaffyOverflow.Auto;
+        var style = s.EditStyle();
+        style.overflowX = TaffyOverflow.Auto;
+        style.overflowY = TaffyOverflow.Auto;
         return s;
     }
 
-    public static Style OverflowXAuto(this Style s)
+    public static T OverflowXAuto<T>(this T s) where T : IStyleable
     {
-        s.overflowX = TaffyOverflow.Auto;
+        var style = s.EditStyle();
+        style.overflowX = TaffyOverflow.Auto;
         return s;
     }
 
-    public static Style OverflowYAuto(this Style s)
+    public static T OverflowYAuto<T>(this T s) where T : IStyleable
     {
-        s.overflowY = TaffyOverflow.Auto;
+        var style = s.EditStyle();
+        style.overflowY = TaffyOverflow.Auto;
         return s;
     }
 
     // Text and colors, which the components read.
-    public static Style TextColor(this Style s, Color? color)
+    public static T TextColor<T>(this T s, Color? color) where T : IStyleable
     {
-        s.color = color;
+        var style = s.EditStyle();
+        style.color = color;
         return s;
     }
 
-    public static Style Background(this Style s, Color color)
+    public static T Background<T>(this T s, Color color) where T : IStyleable
     {
-        s.backgroundColor = color;
+        var style = s.EditStyle();
+        style.backgroundColor = color;
         return s;
     }
 
-    public static Style Font(this Style s, GameFont font)
+    public static T Font<T>(this T s, GameFont font) where T : IStyleable
     {
-        s.fontSize = font;
+        var style = s.EditStyle();
+        style.fontSize = font;
         return s;
     }
 
-    public static Style Anchor(this Style s, TextAnchor anchor)
+    public static T Anchor<T>(this T s, TextAnchor anchor) where T : IStyleable
     {
-        s.textAnchor = anchor;
+        var style = s.EditStyle();
+        style.textAnchor = anchor;
         return s;
     }
 
-    public static Style NoWrap(this Style s)
+    public static T NoWrap<T>(this T s) where T : IStyleable
     {
-        s.wordWrap = false;
+        var style = s.EditStyle();
+        style.wordWrap = false;
         return s;
     }
 
     /// <summary>Applies <paramref name="apply" /> when <paramref name="condition" /> holds.</summary>
-    public static Style When(this Style s, bool condition, Func<Style, Style> apply)
+    public static T When<T>(this T s, bool condition, Func<T, T> apply) where T : IStyleable
     {
         return condition ? apply(s) : s;
     }

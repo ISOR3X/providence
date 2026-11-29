@@ -11,13 +11,13 @@ public static partial class Components
 {
     // Cache base styles to that they are not created newly on every button call.
     // Note that these return mutable values and should therefore not be modified.
-    private static readonly StyleCache<(ComponentSize size, bool block, bool iconOnly)> ButtonStyles = new(k =>
+    private static readonly StyleCache<(ComponentSize size, bool block, bool iconOnly, Color color)> ButtonStyles = new(k =>
     {
         var m = ButtonMetrics.For(k.size);
         // No padding if we only have an icon; the button is square instead.
         var paddingInline = k.iconOnly ? 0f : m.Padding;
         var s = Box().Flex().Height(m.Height).ItemsCenter().JustifyCenter().GapX(m.IconGap).GapY(0f)
-            .PadX(paddingInline);
+            .PadX(paddingInline).Font(m.Font).TextColor(k.color);
         // By default, the button has a fixed size. Setting it to block makes it width: 100%.
         // This is inspired by the API for https://ui.nuxt.com/docs/components/button
         if (k.block) s.WidthFull();
@@ -25,8 +25,8 @@ public static partial class Components
         return s;
     });
 
-    private static readonly StyleCache<(ComponentSize size, Color? color)> ButtonLabelStyles = new(k =>
-        Box().Shrink().MinWidth(0f).NoWrap().Font(ButtonMetrics.For(k.size).Font).TextColor(k.color));
+    // The label takes its font and color from the button.
+    private static readonly Style ButtonLabelStyle = Box().Shrink().MinWidth(0f).NoWrap();
 
     /// <summary>
     ///     Like <see cref="Verse.Widgets.DrawButtonGraphic" />, but the hover state is passed in so that a disabled
@@ -49,41 +49,45 @@ public static partial class Components
 
     extension(UIBranch branch)
     {
+        /// <summary>
+        ///     A button with an icon, a label or both. With <paramref name="content" /> it holds that instead, and
+        ///     <paramref name="label" /> and <paramref name="icon" /> are not shown. Text in it inherits the button's font
+        ///     and color, which follows the variant and whether it is disabled; icons keep their own color.
+        /// </summary>
         public UINode Button(string? label = null, Texture? icon = null,
-            Color? iconColor = null, Action<Rect>? onClick = null,
-            bool block = false, bool disabled = false, ComponentSize size = ComponentSize.Default,
+            Color? iconColor = null, Action<ClickEvent>? onClick = null,
+            bool block = false, Action<UIBranch>? content = null, bool disabled = false,
+            ComponentSize size = ComponentSize.Default,
             ComponentVariant variant = ComponentVariant.Soft,
             ComponentColor color = ComponentColor.Primary,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {
             var key = UIBranch.ResolveKey(id, file, line);
-            var iconOnly = label == null && icon != null;
+            var iconOnly = content == null && label == null && icon != null;
 
-            var baseStyle = ButtonStyles.Get((size, block, iconOnly));
+            var baseStyle = ButtonStyles.Get((size, block, iconOnly, variant.TextColor(color, disabled)));
             var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
-
-            var textColor = mergedStyle.color ?? variant.TextColor(color, disabled);
 
             var node = branch.Div(draw: r =>
             {
                 // What Widgets.ButtonInvisible did besides the click: the sound of the mouse coming over a button.
                 MouseoverSounds.DoRegion(r);
                 variant.Draw(r, color, disabled, DrawSolidButton);
-            }, builder: b =>
+            }, builder: content ?? (b =>
             {
                 if (icon != null)
                     b.Icon(icon, iconColor ?? Color.white, size);
                 if (label != null)
-                    b.Text(label, ButtonLabelStyles.Get((size, textColor)));
-            }, style: mergedStyle, id: key);
+                    b.Text(label, ButtonLabelStyle);
+            }), style: mergedStyle, id: key);
 
             // A button takes a click also when it does nothing (disabled, or no handler), so it does not go on to
             // whatever is under it.
             node.OnClick(disabled || onClick == null ? SwallowClick : e =>
             {
                 SoundDefOf.Tick_High.PlayOneShotOnCamera();
-                onClick(e.Rect);
+                onClick(e);
             });
             return node;
         }

@@ -131,8 +131,8 @@ internal sealed class ObjectExplorer
                     size: ComponentSize.Small, style: ToolbarButtonStyle);
             }, style: ToolbarStyle);
             b2.List(_rows, DrawRow, RowHeight,
-                drawRow: (rect, row, _) => PaintRow(rect, row, current),
-                onRowClick: (_, row, _) => ClickRow(row, current, navigate), style: ListStyle);
+                rowNode: (node, row, _) => node.Paint(rect => PaintRow(rect, row, current))
+                    .OnClick(_ => ClickRow(row, current, navigate)), style: ListStyle);
         }, style: RootStyles.Get(Mathf.RoundToInt(_width)));
 
         b.Splitter(_width, w => _width = w, MinWidth, MaxWidth);

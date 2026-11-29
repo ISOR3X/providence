@@ -28,7 +28,7 @@ public class ThingSection_Style() : ThingSection("Style")
     public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var current = t.GetStyleDef();
-        b.LabeledWidget("Style", b2 => b2.Button(Name(current), onClick: _ => OpenMenu(t),
+        b.FormField("Style", b2 => b2.Button(Name(current), onClick: _ => OpenMenu(t),
             style: Box().Width(180f)));
     }
 

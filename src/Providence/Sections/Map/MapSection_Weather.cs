@@ -20,7 +20,7 @@ public class MapSection_Weather() : SectionWorker<Map>("Weather", SectionCategor
     public override void DrawSectionContents(UIBranch b, Map t, IEditorContext ctx)
     {
         var manager = t.weatherManager;
-        b.LabeledWidget("Weather", b2 => b2.Button(CrumbInfo.Label(manager.curWeather),
+        b.FormField("Weather", b2 => b2.Button(CrumbInfo.Label(manager.curWeather),
             onClick: _ => Find.WindowStack.Add(new FloatMenu(DefDatabase<WeatherDef>.AllDefs
                 .OrderBy(def => def.label).Select(def => new FloatMenuOption(CrumbInfo.Label(def),
                     () => manager.TransitionTo(def))).ToList())),

@@ -33,7 +33,7 @@ internal static class ItemPicker
         var amount = 1;
 
         Open(ctx, title, defs, extraFilters, thing => give(thing, amount),
-            b => b.LabeledWidget("Amount", b2 => b2.InputNumber(amount, v => amount = v, 1, maxAmount)));
+            b => b.FormField("Amount", b2 => b2.InputNumber(amount, v => amount = v, 1, maxAmount)));
     }
 
     public static void DrawDefIcon(Rect r, ThingDef def)
@@ -79,7 +79,7 @@ internal static class ItemPicker
             detailsSlot: (b, _, selected) => b.Div(row =>
             {
                 if (selected == null)
-                    b.Text("No item selected", Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
+                    row.Text("No item selected", Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
                 else ThingPanel.Draw(row, Draft(selected), ctx, countRow);
             }, style: Column(GenUI.GapTiny).MinHeight(
                 (StandardComponentSize.ButtonHeight_Default + GenUI.GapTiny) * 3 - GenUI.GapTiny)),

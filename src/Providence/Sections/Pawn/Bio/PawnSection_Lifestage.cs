@@ -23,7 +23,7 @@ public class PawnSection_Lifestage() : SectionWorker<Pawn>("Life stage", Section
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var stage = t.DevelopmentalStage;
-        b.LabeledWidget("Life stage",
+        b.FormField("Life stage",
             b2 =>
             {
                 b2.Button(stage.ToString().ReadableCamelCase(), stage.Icon().Texture, disabled: true,

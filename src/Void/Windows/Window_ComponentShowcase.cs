@@ -323,11 +323,11 @@ internal class Window_ComponentShowcase : Window
             r.Text($"Picked: {(_lastPicked < 0 ? "none" : _listItems[_lastPicked])}");
         });
         Section(page, "Empty", "", r => r.List(Array.Empty<string>(), (row, item) => row.Text(item), id: "empty"));
-        Section(page, "Row background", "drawRow paints zebra stripes behind the rows.", r =>
+        Section(page, "Row background", "rowNode paints zebra stripes behind the rows.", r =>
             r.List(_listItems.Take(6).ToList(), (row, item) => row.Text(item, ItemTextStyle), 24f,
-                item => item, drawRow: (rect, _, i) =>
+                item => item, rowNode: (node, _, i) =>
                 {
-                    if (i % 2 == 1) Widgets.DrawLightHighlight(rect);
+                    if (i % 2 == 1) node.Paint(Widgets.DrawLightHighlight);
                 },
                 style: ListBoxStyle, id: "zebra"));
     }
@@ -342,6 +342,7 @@ internal class Window_ComponentShowcase : Window
                 {
                     RowKey = p => p.Name,
                     Sort = _sort,
+                    PaintRows = false,
                     DrawRow = (rect, p, index) => ComponentTable.TableRows.Paint(rect, index, _selected.Contains(p)),
                     OnRowClick = p =>
                     {

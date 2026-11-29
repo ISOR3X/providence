@@ -31,13 +31,182 @@ internal static class HandlerTests
             NeedsPaint: true);
         yield return new TestCase("handlers", "a chip clicks and shows hover through its node", ChipClicks, NeedsPaint: true);
         yield return new TestCase("handlers", "a node takes one click handler", OneClickHandler);
-        yield return new TestCase("handlers", "a node takes one tooltip", OneTooltip);
-        yield return new TestCase("handlers", "a node takes one hover handler", OneHoverHandler);
+        yield return new TestCase("handlers", "hover handlers and tooltips stack", HandlersStack, NeedsPaint: true);
         yield return new TestCase("handlers", "tooltips are asked for only where the mouse is", Tooltips, NeedsPaint: true);
         yield return new TestCase("handlers", "a labeled checkbox toggles once, from the label or the box", LabeledCheckbox,
             NeedsPaint: true);
         yield return new TestCase("handlers", "a button clicks on release, a disabled one swallows the click", ButtonClicks,
             NeedsPaint: true);
+        yield return new TestCase("handlers", "a node that takes over a pressed node's key is not clicked",
+            ReusedKeyNotClicked, NeedsPaint: true);
+        yield return new TestCase("state", "nodes from one call site have their own state", StatePerNode);
+        yield return new TestCase("state", "collapsibles from one call site open on their own", CollapsiblesApart,
+            NeedsPaint: true);
+        yield return new TestCase("style", "merging keeps the edges that are not overridden", MergeKeepsEdges);
+        yield return new TestCase("style", "text style is inherited until a node sets its own", TextInherits);
+        yield return new TestCase("style", "styling a node changes it and not the shared style", NodeStyling,
+            NeedsPaint: true);
+    }
+
+    private static void TextInherits()
+    {
+        using var tree = new UITree();
+        UINode plain = default, own = default, outside = default, label = default;
+
+        tree.Build(root =>
+        {
+            root.Div(b =>
+            {
+                plain = b.Text("plain");
+                own = b.Text("own").Font(GameFont.Medium);
+            }).Font(GameFont.Tiny).TextColor(Color.red);
+            outside = root.Text("outside");
+            root.Button(content: b => label = b.Text("content"), disabled: true);
+        });
+
+        Expect(plain.TextStyle is { Font: GameFont.Tiny } p && p.Color == Color.red,
+            $"a child did not inherit from its parent: {plain.TextStyle}");
+        Expect(own.TextStyle is { Font: GameFont.Medium } o && o.Color == Color.red,
+            $"a child's own font did not replace only the font: {own.TextStyle}");
+        Expect(outside.TextStyle == TextStyle.Default, $"a sibling of the parent got {outside.TextStyle}");
+        Expect(label.TextStyle.Color == ComponentVariant.Soft.TextColor(ComponentColor.Primary, true),
+            $"a button's content did not get its color: {label.TextStyle}");
+    }
+
+    private static void NodeStyling()
+    {
+        var shared = Box().Size(100f, 20f);
+        var rects = new Dictionary<string, Rect>();
+        using var tree = new UITree();
+        var e = Event.current;
+        var saved = e.type;
+        try
+        {
+            e.type = EventType.Repaint;
+            tree.Build(root =>
+            {
+                root.Div(draw: r => rects["wide"] = r, style: shared).Width(150f);
+                root.Div(draw: r => rects["shared"] = r, style: shared);
+                root.Div(draw: r => rects["bare"] = r).Height(30f).Width(40f);
+                // A font set on the parent after its text was added still decides how tall that is.
+                root.Div(b => b.Text("text").Paint(r => rects["tiny"] = r)).Font(GameFont.Tiny);
+                root.Div(b => b.Text("text").Paint(r => rects["medium"] = r)).Font(GameFont.Medium);
+            }, Column().Size(400f, 300f).ItemsStart());
+            tree.Draw(new Rect(0f, 0f, 400f, 300f));
+        }
+        finally
+        {
+            e.type = saved;
+        }
+
+        Expect(rects["wide"].width == 150f && rects["wide"].height == 20f, $"the styled node is {rects["wide"]}");
+        Expect(rects["shared"].width == 100f && shared.width!.Value.value == 100f,
+            $"the shared style changed: {rects["shared"]}");
+        Expect(rects["bare"].width == 40f && rects["bare"].height == 30f, $"the node without a style is {rects["bare"]}");
+        Expect(rects["tiny"].height < rects["medium"].height,
+            $"text heights {rects["tiny"].height} (tiny) and {rects["medium"].height} (medium)");
+    }
+
+    private static void ReusedKeyNotClicked()
+    {
+        var log = new List<string>();
+        using var tree = new UITree();
+
+        // The first node goes away between press and release, and a later one gets its key.
+        var first = Step(EventType.MouseDown, "first");
+        Step(EventType.MouseDrag, null);
+        var second = Step(EventType.MouseUp, "second");
+
+        Expect(first == second, $"the key was not reused ({first}, then {second}), so this tests nothing");
+        Expect(log.Count == 0, $"a node that was never pressed was clicked: [{string.Join(",", log)}]");
+
+        ulong Step(EventType type, string? id)
+        {
+            var key = 0UL;
+            var e = Event.current;
+            var (saved, real) = (e.type, e.mousePosition);
+            try
+            {
+                e.type = type;
+                tree.Build(root =>
+                {
+                    if (id == null) return;
+                    var node = root.Div(style: Box().Size(100f, 40f), id: id).OnClick(_ => log.Add(id));
+                    key = node.Key;
+                }, Column().Size(400f, 300f));
+                tree.Draw(new Rect(real.x - 50f, real.y - 20f, 400f, 300f));
+            }
+            finally
+            {
+                e.type = saved;
+                GUIUtility.hotControl = 0;
+            }
+
+            return key;
+        }
+    }
+
+    private static void StatePerNode()
+    {
+        using var tree = new UITree();
+        var states = new List<List<int>>();
+        tree.Build(root =>
+        {
+            for (var i = 0; i < 2; i++) states.Add(root.Div().UpsertState("list", () => new List<int>()));
+        });
+
+        Expect(!ReferenceEquals(states[0], states[1]), "two nodes from one call site share their state");
+    }
+
+    private static void CollapsiblesApart()
+    {
+        using var tree = new UITree();
+        var built = new List<int>();
+
+        // A click on the first header (the top of the tree), then one build more to see what is open.
+        foreach (var type in new[] { EventType.MouseDown, EventType.MouseUp, EventType.Repaint })
+        {
+            var e = Event.current;
+            var (saved, real) = (e.type, e.mousePosition);
+            try
+            {
+                e.type = type;
+                built.Clear();
+                tree.Build(root =>
+                {
+                    for (var i = 0; i < 2; i++)
+                    {
+                        var index = i;
+                        root.Collapsible($"Section {index}", c =>
+                        {
+                            built.Add(index);
+                            c.Div(style: Box().Height(20f));
+                        });
+                    }
+                }, Column().Size(400f, 300f));
+                tree.Draw(new Rect(real.x - 50f, real.y - 5f, 400f, 300f));
+            }
+            finally
+            {
+                e.type = saved;
+                GUIUtility.hotControl = 0;
+            }
+        }
+
+        Expect(built.SequenceEqual([0]), $"after opening the first, [{string.Join(",", built)}] were open, expected [0]");
+    }
+
+    private static void MergeKeepsEdges()
+    {
+        var merged = Box().PadTop(1f).GapX(2f).Merge(Box().Padding(5f).Gap(7f));
+        var padding = merged.padding!.Value;
+        var gap = merged.gap!.Value;
+
+        Expect(padding.Top.value == 1f && padding.Left.value == 5f && padding.Right.value == 5f &&
+               padding.Bottom.value == 5f,
+            $"padding merged to {padding.Top.value}, {padding.Right.value}, {padding.Bottom.value}, {padding.Left.value}");
+        Expect(gap.Width.value == 2f && gap.Height.value == 7f,
+            $"gap merged to {gap.Width.value}, {gap.Height.value}");
     }
 
     private static void TopmostGetsClick()
@@ -242,7 +411,7 @@ internal static class HandlerTests
                 tree.Build(root =>
                 {
                     foreach (var id in new[] { "first", "second" })
-                        root.LabeledWidget(id, _ => { }, style: Box().Height(30f).FlexNone(), id: id).Tooltip(() =>
+                        root.FormField(id, _ => { }, style: Box().Height(30f).FlexNone(), id: id).Tooltip(() =>
                         {
                             log.Add(id);
                             return null;
@@ -288,47 +457,37 @@ internal static class HandlerTests
         }
     }
 
-    private static void OneTooltip()
+    private static void HandlersStack()
     {
+        var log = new List<string>();
         using var tree = new UITree();
-        var threw = false;
-
-        tree.Build(root =>
+        var e = Event.current;
+        var (saved, real) = (e.type, e.mousePosition);
+        try
         {
-            // A tooltip goes beside a hover handler, but not beside another tooltip.
-            var node = root.Div().OnHover(_ => { }).Tooltip(() => "first");
-            try
-            {
-                node.Tooltip(() => "second");
-            }
-            catch (InvalidOperationException)
-            {
-                threw = true;
-            }
-        });
-
-        Expect(threw, "a second tooltip did not throw");
-    }
-
-    private static void OneHoverHandler()
-    {
-        using var tree = new UITree();
-        var threw = false;
-
-        tree.Build(root =>
+            e.type = EventType.Repaint;
+            tree.Build(root => root.Div(draw: _ => log.Add("draw"), style: Box().Size(100f, 40f))
+                .Paint(_ => log.Add("paint")).Paint(_ => log.Add("under"))
+                .OnHover(_ => log.Add("hover 1")).OnHover(_ => log.Add("hover 2"))
+                .Tooltip(() =>
+                {
+                    log.Add("tip 1");
+                    return null;
+                })
+                .Tooltip(() =>
+                {
+                    log.Add("tip 2");
+                    return null;
+                }), Column().Size(400f, 300f));
+            tree.Draw(new Rect(real.x - 50f, real.y - 20f, 400f, 300f));
+        }
+        finally
         {
-            var node = root.Div().Tooltip(() => "tip").OnHover(_ => { });
-            try
-            {
-                node.OnHover(_ => { });
-            }
-            catch (InvalidOperationException)
-            {
-                threw = true;
-            }
-        });
+            e.type = saved;
+        }
 
-        Expect(threw, "a second hover handler did not throw");
+        var got = string.Join(",", log);
+        Expect(got == "under,paint,draw,hover 1,hover 2,tip 1,tip 2", $"ran [{got}]");
     }
 
     private static void ChipClicks()

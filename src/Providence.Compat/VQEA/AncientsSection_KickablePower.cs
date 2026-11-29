@@ -35,11 +35,11 @@ public class AncientsSection_KickablePower() : ModSectionWorker<Thing>("Kickable
                 if (v) comp.FlickOn();
             })
             .OnHover(Widgets.DrawHighlight).Tooltip(() => "Whether it gives power. It stops by itself when the time is up.");
-        b.LabeledWidget("Extra power", b2 => b2.InputNumber(comp.extraJuice, v => comp.extraJuice = v,
+        b.FormField("Extra power", b2 => b2.InputNumber(comp.extraJuice, v => comp.extraJuice = v,
                 0, 10000, style: Box().Flex1()),
             labelWidth: StandardComponentSize.LabelSpacing_Large)
             .OnHover(Widgets.DrawHighlight).Tooltip(() => "Power it gives on top of what it usually does, in W.");
-        b.LabeledWidget("Ticks left", b2 => b2.InputNumber(comp.countDown, v => comp.countDown = v,
+        b.FormField("Ticks left", b2 => b2.InputNumber(comp.countDown, v => comp.countDown = v,
                 0, 600000, style: Box().Flex1()),
             labelWidth: StandardComponentSize.LabelSpacing_Large)
             .OnHover(Widgets.DrawHighlight).Tooltip(() => "Ticks until it stops and needs another kick.");

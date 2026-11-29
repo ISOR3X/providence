@@ -45,7 +45,7 @@ public class Window_Grid<T>(
 
     protected override void DrawSettings(UIBranch b)
     {
-        b.LabeledWidget("Grid scale", b2 => b2.InputNumber(_cellSize, v => _cellSize = v, MinCellSize, MaxCellSize));
+        b.FormField("Grid scale", b2 => b2.InputNumber(_cellSize, v => _cellSize = v, MinCellSize, MaxCellSize));
     }
 
     protected override void DrawContent(UIBranch area, IReadOnlyList<T> view)

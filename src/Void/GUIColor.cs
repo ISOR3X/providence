@@ -6,7 +6,7 @@ namespace Void;
 ///     Allows setting <see cref="GUI.color" /> through the `using` keyword, automatically restoring the old color when
 ///     exiting scope.
 /// </summary>
-public class GUIColor : IDisposable
+public readonly struct GUIColor : IDisposable
 {
     private readonly Color _oldColor;
 

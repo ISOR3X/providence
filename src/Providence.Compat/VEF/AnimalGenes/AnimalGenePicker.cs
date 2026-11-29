@@ -70,7 +70,7 @@ internal static class AnimalGenePicker
                     else
                     {
                         var ladder = AnimalGeneKit.Ladder(family);
-                        b2.LabeledWidget("Level", b3 => { b3.InputNumber(LevelOf(family), l => chosen[family] = l, ladder[0].GeneLevel, ladder[^1].GeneLevel); });
+                        b2.FormField("Level", b3 => { b3.InputNumber(LevelOf(family), l => chosen[family] = l, ladder[0].GeneLevel, ladder[^1].GeneLevel); });
                     }
                 }, style: Row(GenUI.GapTiny).ItemsCenter().Height(StandardComponentSize.ButtonHeight_Default));
             },

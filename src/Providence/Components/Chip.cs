@@ -19,14 +19,12 @@ public static class ComponentChip
         return Row(GenUI.GapTiny).ItemsCenter().Height(m.Height).PadX(GenUI.GapTiny).Font(m.Font);
     });
 
-    private static readonly Style NoStyle = Box();
     private static readonly Style ChipRowStyle = Row(GenUI.GapTiny).ItemsCenter();
     private static readonly Style CloseButtonStyle = Box().PadX(GenUI.GapTiny);
-    private static readonly StyleCache<Color> ChipTextStyles = new(color => Box().TextColor(color));
 
     public static UINode Chip(this UIBranch b, string? label = null, Texture? icon = null,
-        Color? iconColor = null, Action<Rect>? onClick = null,
-        Action<Rect>? onClose = null, ComponentSize size = ComponentSize.Default, Style? style = null)
+        Color? iconColor = null, Action<ClickEvent>? onClick = null,
+        Action<ClickEvent>? onClose = null, ComponentSize size = ComponentSize.Default, Style? style = null)
     {
         var baseStyle = ChipStyles.Get(size);
         var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
@@ -36,7 +34,7 @@ public static class ComponentChip
             b2.Div(b3 =>
             {
                 if (icon != null) b3.Icon(icon, iconColor, size: size);
-                if (label != null) b3.Text(label, style: mergedStyle.color is { } textColor ? ChipTextStyles.Get(textColor) : NoStyle);
+                if (label != null) b3.Text(label);
             }, style: ChipRowStyle);
 
             if (onClose != null)
@@ -54,7 +52,7 @@ public static class ComponentChip
             chip.OnClick(e =>
             {
                 SoundDefOf.Tick_High.PlayOneShotOnCamera();
-                onClick(e.Rect);
+                onClick(e);
             });
         return chip;
     }

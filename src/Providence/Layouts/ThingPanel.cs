@@ -21,7 +21,7 @@ public static class ThingPanel
 
         b.Div(b2 =>
         {
-            scope.Section<ThingSection_Preview>(b);
+            scope.Section<ThingSection_Preview>(b2);
 
             // Only the sections that have no label of their own get a heading: the others are one labeled row.
             b2.Div(b3 =>

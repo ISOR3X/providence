@@ -194,7 +194,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
             detailsSlot: (b, _, selected) => b.Div(row =>
             {
                 if (selected == null)
-                    b.Text("No item selected", Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
+                    row.Text("No item selected", Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
                 else
                 {
                     var h = Draft(selected);

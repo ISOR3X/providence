@@ -138,7 +138,8 @@ internal class Window_Editor : DevWindow, IEditorContext
         IGrouping<SectionCategory, SectionWorker>? current)
     {
         b.Tabs([.. categories.Select(g => g.Key)], current?.Key, c => c.Label, c => _tabId = c.Id,
-            style: Box().PadBottom(1f), draw: r => { ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider); });
+            style: Box().PadBottom(1f))
+            .Paint(r => ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider));
     }
 
     /// <summary>The open tab, drawn by the object's <see cref="ObjectLayout" />.</summary>

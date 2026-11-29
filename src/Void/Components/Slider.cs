@@ -30,7 +30,7 @@ public static partial class Components
     ///     <code>
     /// row.Slider(settings.Scale, v => settings.Scale = v, min: 32, max: 128, step: 4);
     /// </code>
-    ///     It has no label of its own: put it in a <c>LabeledWidget</c>, or next to a <c>Text</c>.
+    ///     It has no label of its own: put it in a <c>FormField</c>, or next to a <c>Text</c>.
     /// </summary>
     public static UINode Slider(this UIBranch branch, int value, Action<int> onChange, int min = 0, int max = 9999, int step = 1,
         bool disabled = false, ComponentSize size = ComponentSize.Default, Style? style = null,

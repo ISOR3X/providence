@@ -24,7 +24,7 @@ public class ThingSection_GeneratedName() : ThingSection("Persona weapon name")
 
 
         if (names != null)
-            b.LabeledWidget("Name", row =>
+            b.FormField("Name", row =>
             {
                 row.Input(names.name ?? "", v => names.name = v, style: Box().Width(180f));
                 row.Button(icon: ProvidenceTex.Randomize, variant: ComponentVariant.Soft,

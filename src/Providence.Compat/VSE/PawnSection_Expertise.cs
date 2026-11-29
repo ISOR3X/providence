@@ -60,13 +60,13 @@ public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
 
     private static void DrawExpertise(UIBranch b, ExpertiseTracker tracker, ExpertiseRecord record)
     {
-        b.LabeledWidget(record.def.LabelCap, b2 =>
+        b.FormField(record.def.LabelCap, b2 =>
             {
                 b2.InputNumber(record.Level, v => SetLevel(record, v), 0, MaxLevel,
-                    draw: r => Widgets.FillableBar(r, record.Level / (float)MaxLevel,
-                        SkillUI.SkillBarFillTex, InspectPaneFiller.HealthTex, false),
                     variant: ComponentVariant.Ghost,
-                    style: Box().Flex1().Height(RowHeight));
+                    style: Box().Flex1().Height(RowHeight))
+                    .Paint(r => Widgets.FillableBar(r, record.Level / (float)MaxLevel,
+                        SkillUI.SkillBarFillTex, InspectPaneFiller.HealthTex, false));
                 b2.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
                     style: Box().Width(20f).Padding(0f).TextColor(ColoredText.SubtleGrayColor),
                     onClick: _ => SetActive(tracker, record.def, false));

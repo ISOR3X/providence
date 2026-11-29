@@ -41,7 +41,7 @@ public class HediffSection_Immunity() : HediffSection("Immunity")
             : handler.AnyGeneMakesFullyImmuneTo(h.def) ? "A gene" : null;
         if (cause == null) return;
 
-        b.LabeledWidget("Immune via", b2 => b2.Text(cause))
+        b.FormField("Immune via", b2 => b2.Text(cause))
             .OnHover(Widgets.DrawHighlight).Tooltip(() =>
             $"{cause} makes {h.pawn.LabelShortCap} immune to {h.def.label} (at least 65%), whatever the slider says.");
     }

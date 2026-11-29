@@ -14,7 +14,7 @@ public class HediffSection_Part() : HediffSection("Body part")
 
     public override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
-        b.LabeledWidget("Body part", w => w.Button(h.Part?.LabelCap ?? HediffParts.NoPartLabel(h.def),
+        b.FormField("Body part", w => w.Button(h.Part?.LabelCap ?? HediffParts.NoPartLabel(h.def),
                 onClick: _ => OpenMenu(h), style: Box().Width(StandardComponentSize.ButtonWidth_Default)),
             labelWidth: StandardComponentSize.LabelSpacing_Default);
     }

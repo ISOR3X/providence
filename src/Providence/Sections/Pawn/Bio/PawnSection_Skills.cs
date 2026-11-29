@@ -49,7 +49,7 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
     {
         var skill = pawn.skills.GetSkill(def);
 
-        b.LabeledWidget(def.LabelCap, b2 =>
+        b.FormField(def.LabelCap, b2 =>
             {
                 b2.Button(icon: PassionIcon(skill.passion), variant: ComponentVariant.Ghost, size: ComponentSize.Small,
                     onClick: _ => CyclePassion(skill, Event.current.shift ? -1 : 1));
@@ -62,10 +62,10 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategor
 
                 var (min, max) = Bounds(skill);
                 b2.InputNumber(skill.GetLevel(), v => SetLevel(skill, v), min, max,
-                    draw: r => Widgets.FillableBar(r, skill.GetLevel() / (float)SkillRecord.MaxLevel,
-                        BarTexture(skill), InspectPaneFiller.HealthTex, false),
                     variant: ComponentVariant.Ghost,
-                    style: Box().Flex1().Height(RowHeight).TextColor(LevelColor(skill)));
+                    style: Box().Flex1().Height(RowHeight).TextColor(LevelColor(skill)))
+                    .Paint(r => Widgets.FillableBar(r, skill.GetLevel() / (float)SkillRecord.MaxLevel,
+                        BarTexture(skill), InspectPaneFiller.HealthTex, false));
             })
             .OnHover(Widgets.DrawHighlight).Tooltip(() => SkillUI.GetSkillDescription(skill));
     }

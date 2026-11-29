@@ -22,9 +22,8 @@ public static partial class Components
         ///     (plus <paramref name="overscan" /> on either side). All items share <paramref name="itemWidth" />. Items
         ///     outside the view are removed, so they should not keep state of their own.
         ///     <para>
-        ///         <paramref name="itemDraw" /> gives an item something to paint behind its content (hover, selection). It
-        ///         gets the item and its index.
-        ///         <paramref name="itemNode" /> gets each item's node, to set its click and hover handlers on.
+        ///         <paramref name="itemNode" /> gets each item's node, its item and index, to give it a background
+        ///         (<c>Paint</c>: hover, selection), a click or hover handler, or a tooltip.
         ///     </para>
         /// </summary>
         public UINode HorizontalList<T>(
@@ -34,7 +33,6 @@ public static partial class Components
             int? maxItemsVisibleAtOnce = null,
             Func<T, string>? itemKey = null,
             int overscan = 2,
-            Func<T, int, Action<Rect>?>? itemDraw = null,
             Action<UINode, T, int>? itemNode = null,
             HorizontalListHandle? handle = null,
             Style? style = null,
@@ -101,7 +99,7 @@ public static partial class Components
                     for (var i = first; i <= last; i++)
                     {
                         var item = items[i];
-                        var cellNode = content.Div(cell => drawItem(cell, item), itemDraw?.Invoke(item, i),
+                        var cellNode = content.Div(cell => drawItem(cell, item),
                             style: i == first ? firstItemStyle : itemStyle, id: itemKey?.Invoke(item) ?? $"i{i}");
                         itemNode?.Invoke(cellNode, item, i);
                     }

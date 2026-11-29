@@ -21,7 +21,7 @@ public class PawnSection_Ideology() : SectionWorker<Pawn>("Ideoligion", SectionC
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var ideo = t.ideo.Ideo;
-        b.LabeledWidget("Ideoligion", b2 => b2.Button(ideo?.name ?? "None", ideo?.Icon ?? Widgets.PlaceholderIconTex,
+        b.FormField("Ideoligion", b2 => b2.Button(ideo?.name ?? "None", ideo?.Icon ?? Widgets.PlaceholderIconTex,
             ideo?.Color ?? Color.white, onClick: _ => OpenMenu(t), style: Box().Width(180f))
             .Tooltip(() => ideo == null ? null : Tooltip(t, ideo)), labelWidth: 140f);
     }

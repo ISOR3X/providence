@@ -19,7 +19,7 @@ public static partial class Components
         ///     A section with a title that shows or hides its content when clicked. The caller owns whether it is
         ///     <paramref name="open" />; <paramref name="onToggle" /> reports the new value.
         /// </summary>
-        public void Collapsible(
+        public UINode Collapsible(
             bool open,
             Action<bool> onToggle,
             string title,
@@ -33,33 +33,14 @@ public static partial class Components
             var key = UIBranch.ResolveKey(id, file, line);
             var resolvedStyle = style == null ? CollapsibleBaseStyle : style.Merge(CollapsibleBaseStyle);
 
-            branch.Div(b =>
-            {
-                var header = b.Div(inner =>
-                    {
-                        inner.Text(title, Box().Font(GameFont.Tiny));
-                        inner.Text(open ? "▼" : "◀");
-                    }, disabled ? null : r =>
-                    {
-                        Widgets.DrawHighlightIfMouseover(r);
-                        MouseoverSounds.DoRegion(r);
-                    },
-                    style: CollapsibleHeaderStyle);
-                if (!disabled)
-                    header.OnClick(_ =>
-                    {
-                        var sound = open ? SoundDefOf.Tick_High : SoundDefOf.Tick_Low;
-                        sound.PlayOneShotOnCamera();
-                        onToggle(!open);
-                    });
-                if (open) content(b);
-            }, style: resolvedStyle, id: key);
+            return branch.Div(b => CollapsibleParts(b, open, onToggle, title, content, disabled), style: resolvedStyle,
+                id: key);
         }
 
         /// <summary>
         ///     The same, remembering whether it is open itself.
         /// </summary>
-        public void Collapsible(
+        public UINode Collapsible(
             string title,
             Action<UIBranch> content,
             bool defaultOpen = false,
@@ -70,10 +51,37 @@ public static partial class Components
             [CallerLineNumber] int line = 0)
         {
             var key = UIBranch.ResolveKey(id, file, line);
-            var state = branch.UpsertState(key, () => new CollapsibleState { Open = defaultOpen });
+            var resolvedStyle = style == null ? CollapsibleBaseStyle : style.Merge(CollapsibleBaseStyle);
 
-            branch.Collapsible(state.Open, f => state.Open = f, title, content, disabled, style, key);
+            return branch.Div(b =>
+            {
+                var state = b.UpsertState("open", () => new CollapsibleState { Open = defaultOpen });
+                CollapsibleParts(b, state.Open, f => state.Open = f, title, content, disabled);
+            }, style: resolvedStyle, id: key);
         }
+    }
+
+    private static void CollapsibleParts(UIBranch b, bool open, Action<bool> onToggle, string title,
+        Action<UIBranch> content, bool disabled)
+    {
+        var header = b.Div(inner =>
+            {
+                inner.Text(title, Box().Font(GameFont.Tiny));
+                inner.Text(open ? "▼" : "◀");
+            }, disabled ? null : r =>
+            {
+                Widgets.DrawHighlightIfMouseover(r);
+                MouseoverSounds.DoRegion(r);
+            },
+            style: CollapsibleHeaderStyle);
+        if (!disabled)
+            header.OnClick(_ =>
+            {
+                var sound = open ? SoundDefOf.Tick_High : SoundDefOf.Tick_Low;
+                sound.PlayOneShotOnCamera();
+                onToggle(!open);
+            });
+        if (open) content(b);
     }
 
     private sealed class CollapsibleState

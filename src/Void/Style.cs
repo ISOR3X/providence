@@ -14,7 +14,7 @@ namespace Void;
 ///         setting one writes its value and marks it in <c>set_mask</c>, clearing it (null) resets both.
 ///     </para>
 /// </summary>
-public unsafe class Style : IEquatable<Style>
+public unsafe class Style : IEquatable<Style>, IStyleable
 {
     /// <summary>
     ///     Width a scroll container keeps free for its scrollbar while it scrolls: the scrollbar and a small margin, so
@@ -27,7 +27,8 @@ public unsafe class Style : IEquatable<Style>
     private TaffyTrackSizingFunction[]? _gridTemplateColumns;
     private TaffyTrackSizingFunction[]? _gridTemplateRows;
 
-    // Visual fields, only read by the components.
+    // Visual fields, which layout does not see. The text ones are inherited by a node's children (see TextStyle);
+    // backgroundColor is only read by components.
     public Color? backgroundColor;
     public Color? color;
 
@@ -338,9 +339,48 @@ public unsafe class Style : IEquatable<Style>
         return a != null && b != null && a.SequenceEqual(b);
     }
 
+    Style IStyleable.EditStyle()
+    {
+        return this;
+    }
+
+    /// <summary>Makes every field what it is in <paramref name="source" />, or unset for null.</summary>
+    internal void CopyFrom(Style? source)
+    {
+        desc = source?.desc ?? default;
+        _gridTemplateColumns = source?._gridTemplateColumns;
+        _gridTemplateRows = source?._gridTemplateRows;
+        _gridAutoColumns = source?._gridAutoColumns;
+        _gridAutoRows = source?._gridAutoRows;
+        color = source?.color;
+        backgroundColor = source?.backgroundColor;
+        fontSize = source?.fontSize;
+        textAnchor = source?.textAnchor;
+        wordWrap = source?.wordWrap;
+        version++;
+    }
+
+    private static TaffyEdges? MergeEdges(TaffyEdges? own, TaffyEdges? fallback)
+    {
+        if (own is not { } e || fallback is not { } f) return own ?? fallback;
+        return new TaffyEdges(Or(e.Top, f.Top), Or(e.Right, f.Right), Or(e.Bottom, f.Bottom), Or(e.Left, f.Left));
+    }
+
+    private static TaffyAxes? MergeAxes(TaffyAxes? own, TaffyAxes? fallback)
+    {
+        if (own is not { } a || fallback is not { } f) return own ?? fallback;
+        return new TaffyAxes(Or(a.Width, f.Width), Or(a.Height, f.Height));
+    }
+
+    private static TaffyDimension Or(TaffyDimension own, TaffyDimension fallback)
+    {
+        return own.Unit == TaffyUnit.None ? fallback : own;
+    }
+
     /// <summary>
     ///     Returns a new <see cref="Style" /> where each field is taken from this instance
-    ///     when non-null, or from <paramref name="fallback" /> otherwise.
+    ///     when non-null, or from <paramref name="fallback" /> otherwise. Padding, margin, inset and gap are merged edge
+    ///     by edge (and axis by axis): one that is not set here is the fallback's.
     /// </summary>
     public Style Merge(Style fallback)
     {
@@ -353,17 +393,17 @@ public unsafe class Style : IEquatable<Style>
             minHeight = minHeight ?? fallback.minHeight,
             maxWidth = maxWidth ?? fallback.maxWidth,
             maxHeight = maxHeight ?? fallback.maxHeight,
-            margin = margin ?? fallback.margin,
+            margin = MergeEdges(margin, fallback.margin),
             position = position ?? fallback.position,
-            inset = inset ?? fallback.inset,
-            padding = padding ?? fallback.padding,
+            inset = MergeEdges(inset, fallback.inset),
+            padding = MergeEdges(padding, fallback.padding),
             alignItems = alignItems ?? fallback.alignItems,
             alignSelf = alignSelf ?? fallback.alignSelf,
             justifyItems = justifyItems ?? fallback.justifyItems,
             justifySelf = justifySelf ?? fallback.justifySelf,
             alignContent = alignContent ?? fallback.alignContent,
             justifyContent = justifyContent ?? fallback.justifyContent,
-            gap = gap ?? fallback.gap,
+            gap = MergeAxes(gap, fallback.gap),
             flexDirection = flexDirection ?? fallback.flexDirection,
             flexWrap = flexWrap ?? fallback.flexWrap,
             flexBasis = flexBasis ?? fallback.flexBasis,

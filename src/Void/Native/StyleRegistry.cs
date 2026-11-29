@@ -8,14 +8,18 @@ namespace Void.Native;
 /// </summary>
 internal static unsafe class StyleRegistry
 {
-    private static readonly Dictionary<Style, uint> Handles = [];
+    private static readonly Dictionary<Style, (uint handle, Style copy)> Handles = [];
 
     public static int Count => Handles.Count;
 
-    public static uint Get(Style? style)
+    /// <param name="registered">The registry's copy of the style, which never changes.</param>
+    public static uint Get(Style style, out Style registered)
     {
-        if (style == null) return 0;
-        if (Handles.TryGetValue(style, out var handle)) return handle;
+        if (Handles.TryGetValue(style, out var entry))
+        {
+            registered = entry.copy;
+            return entry.handle;
+        }
 
         // The key must never change while it is in the dictionary, and callers are free to mutate their
         // instance (or the arrays it shares) later, so store a private copy.
@@ -25,8 +29,9 @@ internal static unsafe class StyleRegistry
         key.gridAutoColumns = (TaffyTrackSizingFunction[]?)style.gridAutoColumns?.Clone();
         key.gridAutoRows = (TaffyTrackSizingFunction[]?)style.gridAutoRows?.Clone();
 
-        handle = Register(key);
-        Handles[key] = handle;
+        var handle = Register(key);
+        Handles[key] = (handle, key);
+        registered = key;
         return handle;
     }
 

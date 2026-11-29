@@ -21,7 +21,7 @@ public class PawnSection_EmpireTitle() : SectionWorker<Pawn>("Imperial title", S
     {
         var empire = Faction.OfEmpire;
         var title = t.royalty.GetCurrentTitle(empire);
-        b.LabeledWidget("Empire title", b2 => b2.Button(title?.GetLabelCapFor(t) ?? "None",
+        b.FormField("Empire title", b2 => b2.Button(title?.GetLabelCapFor(t) ?? "None",
                 onClick: _ => OpenMenu(t, empire), style: Box().Width(180f))
             .Tooltip(() => title == null
                 ? null

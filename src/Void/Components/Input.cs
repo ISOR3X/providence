@@ -125,32 +125,31 @@ public static partial class Components
         ///     Rejecting an edit is an <c>if</c> in <paramref name="onChange" />: the field keeps its
         ///     previous value, because that is what gets rendered next frame.
         ///     <paramref name="placeholder" /> is drawn dimmed while the field is empty, including while it has focus.
-        ///     Keyboard focus is keyed off the resolved component key, so two inputs only keep
-        ///     independent focus when their call sites differ or they are given explicit ids.
         /// </summary>
         public UINode Input(string value, Action<string> onChange, int? maxLength = null,
-            Regex? pattern = null, Action<Rect>? draw = null,
+            Regex? pattern = null, string? placeholder = null, bool autoFocus = false,
             bool disabled = false, ComponentSize size = ComponentSize.Default,
-            ComponentVariant variant = ComponentVariant.Solid, string? placeholder = null, bool autoFocus = false,
+            ComponentVariant variant = ComponentVariant.Solid,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {
             var key = UIBranch.ResolveKey(id, file, line);
-            var controlName = $"VoidInput_{key}";
-            var focusOnce = autoFocus ? branch.UpsertState(key, () => new FocusOnceState()) : null;
+            // Both belong to the node, so they are filled in once it exists; the draw callback only runs after that.
+            var controlName = "";
+            FocusOnceState? focusOnce = null;
 
             var baseStyle = InputStyles.Get(size);
             var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
-            var color = mergedStyle.color ?? Color.white;
 
-            return branch.Div(draw: r =>
+            UINode node = default;
+            node = branch.Div(draw: r =>
             {
-                draw?.Invoke(r);
-
                 // Resolved before the field draws so the locked style applies on the click frame.
                 var (isFocused, effectivelyFocused) = GetFocusState(controlName, r);
                 UnfocusOnTab(isFocused);
 
+                // The field has its own color, set on it or not: it does not take that of the text around it.
+                var color = node.Style?.color ?? Color.white;
                 var next = value;
                 using (new TextBlock(InputMetrics(size)))
                 using (new GUIColor(color))
@@ -193,6 +192,10 @@ public static partial class Components
                 if (pattern != null && !pattern.IsMatch(next)) return;
                 onChange(next);
             }, style: mergedStyle, id: key);
+
+            controlName = node.ControlName("VoidInput");
+            if (autoFocus) focusOnce = node.UpsertState("focusOnce", () => new FocusOnceState());
+            return node;
         }
     }
 }

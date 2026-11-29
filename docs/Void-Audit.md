@@ -6,6 +6,43 @@ API is used.
 **How far each claim goes.** "Read" means it follows from the code but was not reproduced in the game. "Measured"
 names the measurement. No Void or Providence code was changed.
 
+## Decisions (2026-11-29)
+
+Where these differ from the text below, these apply.
+
+- `OnHover` and `Tooltip` stack. `OnClick` stays single.
+- Styles go on the node (3.3), after inherited text style. `Style` stays for shared presets.
+- `UIBranch` becomes a `ref struct`, if hot reload and the existing call sites allow it.
+- Builders keep lambdas; no `.Child()` style API.
+- `Button` gets an optional content slot. No `Pressable`.
+- `LabeledWidget`, `LabeledSlider` and `LabeledCheckbox` move into Void, as `FormField` and its wrappers, with the
+  same behaviour for now. `FormField` keeps `onClick`.
+- Keyboard focus navigation is dropped for now.
+
+## Status
+
+Done on `refactor/void-audit`:
+
+- Bugs 1, 2, 3, 5, 6, 7 and 8, with tests for 1-3 and 5 where the game can show them. Bug 1 (focus names) has no test
+  of its own. Making `UIBranch` a `ref struct` turned up four captured outer branches in Providence.
+- `GUIColor` and `LeafContext` are structs, `UIBranch` a `ref struct`.
+- Stacking `OnHover` and `Tooltip`, `UINode.Paint`, the `Button` content slot, `FormField` in Void, `Action<ClickEvent>`
+  everywhere, `rowNode`/`itemNode`, `UINode` from `Table` and `Collapsible`, `InputNumber` steps.
+- Both `Table` overloads now paint and sort alike (`TableOptions.PaintRows` turns painting off). Kept two overloads
+  instead of one.
+- Inherited text style, and the `StyleBuilder` methods on nodes. A button's content now gets its font and color.
+
+Open:
+
+- Deferred until the components get another look (2026-11-30): `ui` slot arguments (Nuxt UI style, as node
+  modifiers), dropping the `style` arguments, and `Table` no longer predicting from `style` whether its rows scroll
+  (reserve the scrollbar space always, or follow the last layout). Until then, size a `Table` through `style`.
+- Providence still passes inline `Style` objects, so the editor's style allocations stay until call sites move to node
+  modifiers.
+- Which components take `color`, `variant` and `size`.
+- Bug 4 (clipping), the overlay pass, paint data instead of closures, and the smaller items under section 1.
+- Hot reload with `ref struct UIBranch` is unchecked: the repository has no hot reload reference to build with.
+
 ## Verdict
 
 The architecture is sound. Rebuilding a description every frame, reconciling it natively and reading back one rect per

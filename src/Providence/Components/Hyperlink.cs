@@ -8,7 +8,7 @@ namespace Providence.Components;
 
 public static class ComponentHyperlink
 {
-    public static void Hyperlink(this UIBranch b, object target, Action<Rect> onClick)
+    public static void Hyperlink(this UIBranch b, object target, Action<ClickEvent> onClick)
     {
         var label = "View: " + CrumbInfo.Label(target);
         var (icon, color) = CrumbInfo.Icon(target);

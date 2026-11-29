@@ -20,7 +20,7 @@ public class ThingSection_Color() : ThingSection("Color")
     public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var color = t.DrawColor;
-        b.LabeledWidget("Color", b2 =>
+        b.FormField("Color", b2 =>
         {
             b2.Button("Change...", onClick: _ => OpenThingColorPickerFor(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
             b2.ColorSwatch(color, style: Box().Height(StandardComponentSize.ButtonHeight_Default).Width(StandardComponentSize.ButtonHeight_Default));

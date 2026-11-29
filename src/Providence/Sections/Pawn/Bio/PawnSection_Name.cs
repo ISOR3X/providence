@@ -26,17 +26,17 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
                 {
                     case NameTriple triple:
                     {
-                        b3.LabeledWidget("First name",
+                        b3.FormField("First name",
                             b4 => b4.Input(triple.First, v => SetName(v), 12, CharacterCardUtility.ValidNameRegex,
                                 style: InputStyle()),
                             labelWidth: StandardComponentSize.LabelSpacing_Large)
                             .OnHover(Widgets.DrawHighlight).Tooltip(() => "FirstNameDesc".Translate());
-                        b3.LabeledWidget("Nickname",
+                        b3.FormField("Nickname",
                             b4 => b4.Input(triple.NickSet ? triple.Nick : "", v => SetName(nick: v), 16,
                                 CharacterCardUtility.ValidNameRegex, placeholder: triple.Nick, style: InputStyle()),
                             labelWidth: StandardComponentSize.LabelSpacing_Large)
                             .OnHover(Widgets.DrawHighlight).Tooltip(() => "ShortIdentifierDesc".Translate());
-                        b3.LabeledWidget("Last name",
+                        b3.FormField("Last name",
                             b4 => b4.Input(triple.Last, v => SetName(last: v), 12, CharacterCardUtility.ValidNameRegex,
                                 style: InputStyle()),
                             labelWidth: StandardComponentSize.LabelSpacing_Large)
@@ -44,7 +44,7 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
                         break;
                     }
                     case NameSingle single:
-                        b3.LabeledWidget("First name",
+                        b3.FormField("First name",
                             b4 => b4.Input(single.Name, v => t.Name = new NameSingle(v), 12,
                                 CharacterCardUtility.ValidNameRegex, style: InputStyle()),
                             labelWidth: StandardComponentSize.LabelSpacing_Large)
@@ -57,7 +57,7 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.Ge
             }, style: Column(GenUI.GapTiny));
 
             if (t.story is { } story)
-                b2.LabeledWidget("Title",
+                b2.FormField("Title",
                     b3 => b3.Input(story.title ?? "", txt => story.Title = txt, 16, placeholder: story.TitleCap,
                         style: InputStyle()), labelWidth: StandardComponentSize.LabelSpacing_Large);
 

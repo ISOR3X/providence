@@ -21,7 +21,7 @@ public class PawnSection_IdeologyCertainty() : SectionWorker<Pawn>("Certainty", 
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var percent = Mathf.RoundToInt(t.ideo.Certainty * 100f);
-        b.LabeledWidget("Ideology certainty", b2 =>
+        b.FormField("Ideology certainty", b2 =>
         {
             b2.Div(b3 =>
             {

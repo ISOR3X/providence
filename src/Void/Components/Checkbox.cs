@@ -35,7 +35,7 @@ public static partial class Components
         ///     <code>
         /// row.Checkbox(settings.Enabled, v => settings.Enabled = v);
         /// </code>
-        ///     It has no label of its own: put it in a <c>LabeledWidget</c>, or next to a <c>Text</c>.
+        ///     It has no label of its own: put it in a <c>FormField</c>, or next to a <c>Text</c>.
         /// </summary>
         public UINode Checkbox(bool value, Action<bool> onChange, bool disabled = false,
             ComponentSize size = ComponentSize.Default, Style? style = null, string? id = null,

@@ -42,8 +42,7 @@ internal static unsafe class Measurer
         try
         {
             // Get the content of the record and, if there is any, measure the size it requires.
-            var context = Frame?.Contexts[record];
-            var size = context != null ? Measure(context, mode, width) : Vector2.zero;
+            var size = Frame?.Contexts[record] is { } context ? Measure(context, mode, width) : Vector2.zero;
             *result = new MeasureSize { width = size.x, height = size.y };
         }
         catch (Exception e)
@@ -59,11 +58,11 @@ internal static unsafe class Measurer
     private static Vector2 Measure(LeafContext context, MeasureMode mode, float width)
     {
         var text = context.text!;
-        using (new TextBlock(context.fontSize))
+        using (new TextBlock(context.fontSize ?? GameFont.Small))
         {
             var size = Text.CalcSize(text);
 
-            if (!context.textWrap)
+            if (!(context.textWrap ?? true))
             {
                 var w = mode is MeasureMode.Exact or MeasureMode.FitContent ? Mathf.Min(width, size.x) : size.x;
                 return new Vector2(w, size.y);

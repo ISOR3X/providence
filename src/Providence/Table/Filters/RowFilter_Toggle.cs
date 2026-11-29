@@ -26,7 +26,7 @@ public sealed class RowFilter_Toggle<TRow>(string label, Func<TRow, bool> passes
 
     public override void DrawFilter(UIBranch b)
     {
-        var row = b.LabeledWidget(label, b2 => b2.Checkbox(_enabled, Set, size: ComponentSize.Small),
+        var row = b.FormField(label, b2 => b2.Checkbox(_enabled, Set, size: ComponentSize.Small),
             size: ComponentSize.Small, labelWidth: Dimension.Auto(), onClick: () => Set(!_enabled),
             style: Box().WidthFull());
         if (tooltip != null) row.OnHover(Widgets.DrawHighlight).Tooltip(() => tooltip);

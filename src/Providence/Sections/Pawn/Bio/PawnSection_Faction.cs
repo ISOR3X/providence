@@ -20,7 +20,7 @@ public class PawnSection_Faction() : SectionWorker<Pawn>("Faction", SectionCateg
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var (label, icon, color) = Meta(t.Faction);
-        b.LabeledWidget("Faction", b2 =>
+        b.FormField("Faction", b2 =>
         {
             b2.Div(b3 =>
                 {

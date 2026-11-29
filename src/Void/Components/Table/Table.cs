@@ -56,7 +56,9 @@ public static partial class ComponentTable
     // A header cell has the same style as a row cell. Fill columns are sized from a zero basis, so padding is part of
     // the width they get: with different padding the header's columns would drift away from the rows'. The header
     // button cancels the left padding with a negative margin (see SortableHeaderStyle) to keep its highlight padded.
-    private static readonly StyleCache<(float px, float grow, Style? style, TableCellAlign? align)> TableCellStyles =
+    // Comparing styles leaves their text fields out, which the cell passes on to its content, so they are keyed apart.
+    private static readonly StyleCache<(float px, float grow, Style? style, TableCellAlign? align,
+        (Color?, GameFont?, TextAnchor?, bool?) text)> TableCellStyles =
         new(k =>
         {
             var sized = Box().Width(k.grow > 0f ? 0f : k.px).MinWidth(0f).Grow(k.grow)
@@ -93,7 +95,9 @@ public static partial class ComponentTable
         for (var c = 0; c < styles.Length; c++)
         {
             var column = columns[c];
-            styles[c] = TableCellStyles.Get((column.Width.Px, column.Width.Grow, column.Style, column.Align));
+            var s = column.Style;
+            styles[c] = TableCellStyles.Get((column.Width.Px, column.Width.Grow, s, column.Align,
+                (s?.color, s?.fontSize, s?.textAnchor, s?.wordWrap)));
         }
 
         return styles;
@@ -143,16 +147,22 @@ public static partial class ComponentTable
         public Func<TRow, string>? RowKey { get; init; }
 
         /// <summary>
-        ///     Lets the headers sort. Unset, headers are inert and rows are drawn in the order given.
+        ///     The sorting, for a caller that wants to read or set it. Unset, the table keeps its own when a column can
+        ///     sort.
         /// </summary>
         public TableSortState<TRow>? Sort { get; init; }
 
         /// <summary>
         ///     Paints a row (its rect, the row and its index in the rows as shown), called for every row drawn and before
-        ///     its cells. The table paints nothing else on a row: no zebra, no hover. <see cref="TableRows" /> has the
-        ///     standard parts.
+        ///     its cells: over the zebra stripe and under the hover highlight, when <see cref="PaintRows" /> is on.
         /// </summary>
         public Action<Rect, TRow, int>? DrawRow { get; init; }
+
+        /// <summary>
+        ///     Whether rows are painted the standard way, with zebra stripes, a hover highlight and its sound. Turn it
+        ///     off to paint rows entirely through <see cref="DrawRow" />; <see cref="TableRows" /> has the standard parts.
+        /// </summary>
+        public bool PaintRows { get; init; } = true;
 
         /// <summary>
         ///     Fires when a row is clicked. A control in a cell that takes clicks (a button, an input) keeps them from
@@ -178,7 +188,8 @@ public static partial class ComponentTable
     {
         /// <summary>
         ///     Table: a header above a <see cref="List{T}" /> of rows, painted the standard way: zebra stripes and
-        ///     hover. Like in HTML, a row is a node of its own that the cells are nested in. Every row is a flex row whose
+        ///     hover. For its own style, pass <paramref name="style" />: what it reads to size itself is not seen when
+        ///     set on the returned node. Like in HTML, a row is a node of its own that the cells are nested in. Every row is a flex row whose
         ///     cells take their width from <see cref="TableColumn{TRow}.Width" />, so header and rows line up.
         ///     Rows have a fixed <paramref name="rowHeight" /> and are virtualized by the list: only those in view exist,
         ///     and they are destroyed when scrolled out, so cells should not carry state that
@@ -200,7 +211,7 @@ public static partial class ComponentTable
         ///     builds all of them.
         ///     Columns may be built again every frame, to capture what is on screen.
         /// </summary>
-        public void Table<TRow>(
+        public UINode Table<TRow>(
             IReadOnlyList<TRow> rows,
             IReadOnlyList<TableColumn<TRow>> columns,
             float rowHeight = UIUtility.ButtonHeight,
@@ -217,32 +228,23 @@ public static partial class ComponentTable
         {
             var key = UIBranch.ResolveKey(id, file, line);
 
-            // One closure for the table, shared by its rows.
-            Action<Rect, TRow, int> paint = (r, row, index) =>
-            {
-                TableRows.PaintBackground(r, index, false);
-                drawRow?.Invoke(r, row);
-                TableRows.PaintHover(r);
-            };
-
-            DrawTable(branch, key, rows, columns, new TableOptions<TRow>
+            return DrawTable(branch, key, rows, columns, new TableOptions<TRow>
             {
                 RowHeight = rowHeight,
                 RowKey = rowKey,
-                DrawRow = paint,
+                DrawRow = drawRow == null ? null : (r, row, _) => drawRow(r, row),
                 OnRowClick = onRowClick,
                 OnRowHover = onRowHover,
                 RowTooltip = rowTooltip,
                 EmptyText = emptyText
-            }, AnySortable(columns), style);
+            }, style);
         }
 
         /// <summary>
-        ///     A table with everything in <paramref name="options" />. It paints nothing on a row except what
-        ///     <see cref="TableOptions{TRow}.DrawRow" /> does, and shows <paramref name="rows" /> in the order given
-        ///     unless <see cref="TableOptions{TRow}.Sort" /> sorts them. Otherwise as the simple overload.
+        ///     A table with everything in <paramref name="options" />, for what the simple overload has no argument for.
+        ///     Otherwise the same.
         /// </summary>
-        public void Table<TRow>(
+        public UINode Table<TRow>(
             IReadOnlyList<TRow> rows,
             IReadOnlyList<TableColumn<TRow>> columns,
             TableOptions<TRow> options,
@@ -251,7 +253,7 @@ public static partial class ComponentTable
             [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {
-            DrawTable(branch, UIBranch.ResolveKey(id, file, line), rows, columns, options, false, style);
+            return DrawTable(branch, UIBranch.ResolveKey(id, file, line), rows, columns, options, style);
         }
     }
 
@@ -270,18 +272,18 @@ public static partial class ComponentTable
         return dimension is { } d && d.Unit is TaffyUnit.Length or TaffyUnit.Percent;
     }
 
-    private static void DrawTable<TRow>(UIBranch branch, string key, IReadOnlyList<TRow> rows,
-        IReadOnlyList<TableColumn<TRow>> columns, TableOptions<TRow> options, bool sortInternally, Style? style)
+    private static UINode DrawTable<TRow>(UIBranch branch, string key, IReadOnlyList<TRow> rows,
+        IReadOnlyList<TableColumn<TRow>> columns, TableOptions<TRow> options, Style? style)
     {
         // A table the caller gives a size (a height, or a flex grow) keeps it: the header takes what it needs and
         // the list the rest. One with only a max height is as tall as its rows, up to that.
         var fills = IsDefinite(style?.height) || style is { flexGrow: > 0f };
         var maxHeight = Components.Pixels(style?.maxHeight);
 
-        branch.Div(table =>
+        return branch.Div(table =>
         {
             var sort = options.Sort ??
-                       (sortInternally ? table.UpsertState("sort", () => new TableSortState<TRow>()) : null);
+                       (AnySortable(columns) ? table.UpsertState("sort", () => new TableSortState<TRow>()) : null);
             var view = sort?.GetView(rows, columns) ?? rows;
 
             // A table that fills a space does not know how many rows fit, so it always has room for the scrollbar.
@@ -305,8 +307,10 @@ public static partial class ComponentTable
                 style: TableHeaderStyles.Get(scrolls));
 
             var drawRow = options.DrawRow;
+            var paintRows = options.PaintRows;
             var onRowHover = options.OnRowHover;
             var onRowClick = options.OnRowClick;
+            var rowTooltip = options.RowTooltip;
 
             table.List(view, (row, item) =>
                 {
@@ -317,10 +321,19 @@ public static partial class ComponentTable
                         if (column.OnCellHover is { } hover) cellNode.OnHover(r => hover(r, item));
                     }
                 }, options.RowHeight, options.RowKey,
-                drawRow: drawRow,
-                onRowClick: onRowClick == null ? null : (_, item, _) => onRowClick(item),
-                onRowHover: onRowHover == null ? null : (r, item, _) => onRowHover(r, item),
-                rowTooltip: options.RowTooltip,
+                rowNode: (node, item, index) =>
+                {
+                    if (paintRows || drawRow != null)
+                        node.Paint(r =>
+                        {
+                            if (paintRows) TableRows.PaintBackground(r, index, false);
+                            drawRow?.Invoke(r, item, index);
+                            if (paintRows) TableRows.PaintHover(r);
+                        });
+                    if (onRowClick != null) node.OnClick(_ => onRowClick(item));
+                    if (onRowHover != null) node.OnHover(r => onRowHover(r, item));
+                    if (rowTooltip != null) node.Tooltip(() => rowTooltip(item));
+                },
                 emptyText: options.EmptyText ?? "No results available.", overscan: TableOverscan,
                 // TODO: Use OverflowAuto?
                 style: fills ? TableListFillStyle : scrolls ? null : TableListFitsStyle);

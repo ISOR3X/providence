@@ -31,7 +31,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionC
         var backstory = pawn.story.GetBackstory(slot);
         var buttonLabel = backstory != null ? backstory.TitleCapFor(pawn.gender) : "None".Translate().ToString();
 
-        b.LabeledWidget(slot + " story", b2 =>
+        b.FormField(slot + " story", b2 =>
         {
             var button = b2.Button(buttonLabel, disabled: backstory == null,
                 onClick: _ => OpenTable(pawn, slot), style: Box().Width(180f));

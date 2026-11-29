@@ -148,14 +148,22 @@ internal sealed class NodeTable
             if (slot.lastSeen == Free || slot.lastSeen == _build) continue;
 
             var path = slot.path;
+            var generation = slot.generation;
             slot = default;
             slot.lastSeen = Free;
+            slot.generation = generation + 1;
             _keys.Remove(path);
             _free.Push((ulong)key);
-
-            // Components keep their state on their parent under their own sibling key, so that goes as well.
-            if (path.Occurrence == 0) _slots[path.Parent].state?.Remove(path.Sibling.Name);
         }
+    }
+
+    /// <summary>
+    ///     How many nodes had the key before the one that has it now. A key and its generation name one node for good,
+    ///     which is what to compare for anything that outlives a build.
+    /// </summary>
+    public uint Generation(ulong key)
+    {
+        return _slots[key].generation;
     }
 
     /// <returns>The handle of the style the native side knows, or 0 for the default style.</returns>
@@ -165,27 +173,40 @@ internal sealed class NodeTable
 
         ref var slot = ref _slots[key];
 
-        // The same instance, unchanged since, or an equal one (e.g. built inline every frame).
-        if (ReferenceEquals(style, slot.style) ? style.version == slot.styleVersion : style.Equals(slot.style))
-            return slot.styleHandle;
+        // The same instance, unchanged since.
+        if (ReferenceEquals(style, slot.style) && style.version == slot.styleVersion) return slot.styleHandle;
+
+        // Or one with the same layout, e.g. built inline every frame. Compared with the registry's own copy, which
+        // nobody changes.
+        if (slot.registered == null || !style.Equals(slot.registered))
+            slot.styleHandle = StyleRegistry.Get(style, out slot.registered);
 
         slot.style = style;
         slot.styleVersion = style.version;
-        return slot.styleHandle = StyleRegistry.Get(style);
+        return slot.styleHandle;
+    }
+
+    /// <summary>
+    ///     The node's own style, for changes made on the node itself. The same instance for as long as the node exists,
+    ///     so changing a node costs no allocation after the first time.
+    /// </summary>
+    public Style OwnStyle(ulong key)
+    {
+        return _slots[key].own ??= new Style();
     }
 
     /// <returns>The hash the native side caches the content's measurements by, or 0 when there is nothing to measure.</returns>
     public ulong Measure(ulong key, LeafContext? context)
     {
-        if (context == null) return 0;
+        if (context is not { } content) return 0;
 
         ref var slot = ref _slots[key];
 
-        // Components usually create a new context every frame with the same values (often the same string).
-        if (context.Equals(slot.context)) return slot.measureHash;
+        // Components usually pass the same values every frame (often the same string).
+        if (slot.context is { } last && last.Equals(content)) return slot.measureHash;
 
-        slot.context = context;
-        return slot.measureHash = context.MeasureHash();
+        slot.context = content;
+        return slot.measureHash = content.MeasureHash();
     }
 
     /// <summary>
@@ -225,9 +246,14 @@ internal sealed class NodeTable
         /// <summary>The build (see <see cref="BeginFrame" />) that last asked for the key, or <see cref="Free" />.</summary>
         public int lastSeen;
 
+        /// <summary>Counts the nodes that had this key. See <see cref="NodeTable.Generation" />.</summary>
+        public uint generation;
+
         public Style? style;
         public int styleVersion;
         public uint styleHandle;
+        public Style? registered;
+        public Style? own;
 
         public LeafContext? context;
         public ulong measureHash;

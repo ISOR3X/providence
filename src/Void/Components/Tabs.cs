@@ -16,7 +16,7 @@ public static partial class Components
         ///     selected; <paramref name="onSelect" /> reports a click. Tabs are told apart by their label, so two tabs of
         ///     one row must not share one.
         /// </summary>
-        public UINode Tabs<T>(IReadOnlyList<T> tabs, T? selected, Func<T, string> label, Action<T> onSelect, Action<Rect>? draw = null, 
+        public UINode Tabs<T>(IReadOnlyList<T> tabs, T? selected, Func<T, string> label, Action<T> onSelect,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {
@@ -34,7 +34,7 @@ public static partial class Components
                             : ComponentVariant.Ghost,
                         size: ComponentSize.Default, onClick: _ => onSelect(t), id: "tab:" + text);
                 }
-            }, style: style == null ? TabsStyle : style.Merge(TabsStyle), draw: draw, id: key);
+            }, style: style == null ? TabsStyle : style.Merge(TabsStyle), id: key);
         }
     }
 }

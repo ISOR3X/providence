@@ -280,7 +280,7 @@ public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCat
             return;
         }
 
-        b.LabeledWidget("Gene type", b2 => b2.Button(type == GeneType.Endogene ? "Endogene" : "Xenogene",
+        b.FormField("Gene type", b2 => b2.Button(type == GeneType.Endogene ? "Endogene" : "Xenogene",
                 size: ComponentSize.Small, onClick: _ => Find.WindowStack.Add(new FloatMenu([
                     new FloatMenuOption("Endogene (inherited)", () => setType(GeneType.Endogene)),
                     new FloatMenuOption("Xenogene (implanted)", () => setType(GeneType.Xenogene))

@@ -19,7 +19,7 @@ public class PawnSection_HairColor() : SectionWorker<Pawn>("Hair color", Section
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var color = t.story.HairColor;
-        b.LabeledWidget("Hair color", b2 =>
+        b.FormField("Hair color", b2 =>
         {
             b2.Button("Change...", onClick: _ => Open(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
             b2.ColorSwatch(color, style: Box().Height(StandardComponentSize.ButtonHeight_Default).Width(StandardComponentSize.ButtonHeight_Default));

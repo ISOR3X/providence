@@ -13,21 +13,18 @@ public static partial class Components
         {
             var key = UIBranch.ResolveKey(id, file, line);
 
-            var fontSize = style?.fontSize ?? GameFont.Small;
-            var align = style?.textAnchor ?? TextAnchor.UpperLeft;
-            var wrap = style?.wordWrap ?? true;
-
-            void _draw(Rect r)
+            // How it looks is only known once the build is over, so the draw callback asks its node.
+            UINode node = default;
+            node = branch.Div(context: new LeafContext { text = text }, draw: r =>
             {
-                using (new GUIColor(style?.color ?? Color.white))
-                using (new TextBlock(fontSize, align, wrap))
+                var look = node.TextStyle;
+                using (new GUIColor(look.Color))
+                using (new TextBlock(look.Font, look.Anchor, look.Wrap))
                 {
-                    Widgets.Label(r, wrap ? text : text.Truncate(r.width));
+                    Widgets.Label(r, look.Wrap ? text : text.Truncate(r.width));
                 }
-            }
-
-            var ctx = new LeafContext { text = text, fontSize = fontSize, textAnchor = align, textWrap = wrap };
-            return branch.Div(context: ctx, draw: _draw, style: style, id: key);
+            }, style: style, id: key);
+            return node;
         }
     }
 }
