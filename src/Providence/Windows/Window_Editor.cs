@@ -38,6 +38,12 @@ internal class Window_Editor : DevWindow, IEditorContext
         Navigate(target);
     }
 
+    protected override void DoTitleBarLeadingButtons(UIBranch b)
+    {
+        b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open)
+            .Tooltip(() => _sidebarOpen ? "Hide the explorer" : "Show the explorer");
+    }
+
     protected override void DoTitleBarButtons(UIBranch b)
     {
         if (!State.Target.TryGetTarget(out var target)) return;
@@ -126,12 +132,6 @@ internal class Window_Editor : DevWindow, IEditorContext
                 DrawContent(b3, target, current);
             }, style: Column().HeightFull().Flex1());
         }, style: Row().HeightFull());
-    }
-
-    protected override void DrawFooter(UIBranch b)
-    {
-        b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open)
-            .Tooltip(() => _sidebarOpen ? "Hide the explorer" : "Show the explorer");
     }
 
     private static void DrawTabs(UIBranch b, List<IGrouping<SectionCategory, SectionWorker>> categories,

@@ -32,7 +32,7 @@ public static partial class Components
     {
         /// <summary>
         ///     A small button for showing and hiding a panel, drawn as a window with the panel's side filled in while it is
-        ///     open (like the ones in an IDE's status bar). The caller owns whether the panel is <paramref name="open" />.
+        ///     open (like the ones in an IDE's toolbars). The caller owns whether the panel is <paramref name="open" />.
         /// </summary>
         public UINode PanelToggle(PanelSide side, bool open, Action<bool> onToggle,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,

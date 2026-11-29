@@ -128,7 +128,7 @@ public abstract class Window_Picker<T>(
         b.Splitter(_filtersWidth, w => _filtersWidth = w, MinFiltersWidth, MaxFiltersWidth);
     }
 
-    protected override void DrawFooter(UIBranch b)
+    protected override void DoTitleBarLeadingButtons(UIBranch b)
     {
         if (_filters.Count == 0) return;
         b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open)

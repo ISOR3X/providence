@@ -10,9 +10,8 @@ namespace Void;
 public abstract class DevWindow : Window
 {
     private const float TitleBarHeight = 30f;
-    private const float FooterHeight = 26f;
-    private readonly bool _hasFooter;
     private readonly bool _hasSettings;
+    private readonly WindowGrip _grip = new();
 
     protected readonly UITree _tree = new();
 
@@ -29,10 +28,10 @@ public abstract class DevWindow : Window
         // Not Window.draggable: that drags from anywhere, including a settings sidebar's dead space. DoWindowContents
         // registers a drag area itself.
         draggable = false;
-        resizeable = true;
+        // Not vanilla's resizer, whose widget covers the bottom right of the contents: see WindowGrip.
+        resizeable = false;
 
         _hasSettings = Overrides(nameof(DrawSettings));
-        _hasFooter = Overrides(nameof(DrawFooter));
     }
 
     private bool Overrides(string method)
@@ -73,17 +72,23 @@ public abstract class DevWindow : Window
     {
     }
 
-    /// <summary>
-    ///     Override to give the window a footer row under its content, for buttons that show and hide parts of the window
-    ///     (see <c>PanelToggle</c>). Unlike the settings it takes its own space, so the content above it is shorter
-    ///     rather than covered. Its children start at the left; push one to the right with <c>MarginLeft(Dimension.Auto())</c>.
-    /// </summary>
-    protected virtual void DrawFooter(UIBranch b)
+    public override void WindowOnGUI()
     {
+        // Here rather than while the window is being drawn: this runs wherever the mouse is.
+        if (_grip.Follow(windowRect, out var resized))
+        {
+            windowRect = resized;
+            _maximized = false;
+        }
+
+        base.WindowOnGUI();
     }
 
     public sealed override void DoWindowContents(Rect inRect)
     {
+        // Before the contents, so the grip takes a click on an edge from whatever is under it.
+        _grip.HandleInput(windowRect);
+
         var isFocused = IsTopmost();
         ProfilerGui.Fill(inRect, isFocused ? ProfilerGui.FocusBorder : ProfilerGui.SurfaceBorder);
         inRect = inRect.ContractedBy(1f);
@@ -95,11 +100,9 @@ public abstract class DevWindow : Window
 
             b.Div(DoWindowContents, style: ContentStyle?.Merge(DefaultContentStyle) ?? DefaultContentStyle);
 
-            if (_hasFooter) DrawFooterRow(b, isFocused);
-
             if (_hasSettings && _settingsOpen)
                 b.Div(DrawSettings, style: Column(GenUI.GapSmall).Absolute().InsetTop(TitleBarHeight)
-                    .InsetBottom(_hasFooter ? FooterHeight : 0f)
+                    .InsetBottom(0f)
                     .InsetRight(0f)
                     .Width(260f).Padding(GenUI.GapSmall), draw: r =>
                 {
@@ -109,6 +112,8 @@ public abstract class DevWindow : Window
         }, Column().SizeFull());
         if (FitToContent) contentHeight = _tree.DrawMeasured(inRect);
         else _tree.Draw(inRect);
+
+        _grip.Paint(windowRect.size);
 
         // After the tree, so the title bar's buttons take their clicks first (the first control to use a click wins).
         // A window without a title bar has nothing else to grab, so it drags from anywhere.
@@ -134,6 +139,12 @@ public abstract class DevWindow : Window
         return false;
     }
 
+    /// <summary>Buttons before the title, at the left of the title bar.</summary>
+    protected virtual void DoTitleBarLeadingButtons(UIBranch b)
+    {
+    }
+
+    /// <summary>Buttons at the right of the title bar, before the window's own.</summary>
     protected virtual void DoTitleBarButtons(UIBranch b)
     {
     }
@@ -142,6 +153,11 @@ public abstract class DevWindow : Window
     {
         b.Div(b2 =>
             {
+                DoTitleBarLeadingButtons(b2);
+                // Takes the room between the buttons, so the ones after it are at the right.
+                b2.Div(draw: r => ProfilerGui.Run(r.x + GenUI.GapSmall - GenUI.GapTiny, r.y, r.height, Title,
+                        isFocused ? ProfilerGui.TextMain : ProfilerGui.TextDim),
+                    style: Box().Flex1().MinWidth(0f).HeightFull());
                 DoTitleBarButtons(b2);
                 if (_hasSettings)
                     b2.Button("Settings", onClick: _ => _settingsOpen = !_settingsOpen,
@@ -153,22 +169,10 @@ public abstract class DevWindow : Window
             {
                 ProfilerGui.Fill(r, isFocused ? ProfilerGui.TitleBar : ProfilerGui.TitleBarUnfocused);
                 ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider);
-                ProfilerGui.Run(r.x + GenUI.GapSmall, r.y, r.height, Title,
-                    isFocused ? ProfilerGui.TextMain : ProfilerGui.TextDim);
             },
-            style: Row(GenUI.GapTiny).Height(TitleBarHeight).WidthFull().JustifyEnd().ItemsCenter()
+            style: Row(GenUI.GapTiny).Height(TitleBarHeight).WidthFull().ItemsCenter()
                 .Padding(GenUI.GapTiny)
                 .FlexNone());
-    }
-
-    private void DrawFooterRow(UIBranch b, bool isFocused)
-    {
-        b.Div(DrawFooter, r =>
-            {
-                ProfilerGui.Fill(r, isFocused ? ProfilerGui.TitleBar : ProfilerGui.TitleBarUnfocused);
-                ProfilerGui.Fill(r.TopPartPixels(1f), ProfilerGui.Divider);
-            },
-            style: Row(GenUI.GapTiny).Height(FooterHeight).WidthFull().ItemsCenter().PadX(GenUI.GapTiny).FlexNone());
     }
 
     /// <summary>Toggles between filling the screen and the size/position the window had before.</summary>

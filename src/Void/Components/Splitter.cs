@@ -13,9 +13,9 @@ public static partial class Components
     private static readonly Style SplitterStyle = Box().Width(SplitterWidth).FlexNone().HeightFull();
 
     /// <summary>
-    ///     A vertical divider that resizes the panel next to it by dragging. Put it in a row between the panel and the
-    ///     rest. The caller owns the panel's <paramref name="size" /> and applies it to the panel's width;
-    ///     <paramref name="onChange" /> reports the new one while dragging, clamped to
+    ///     A vertical divider that resizes the panel next to it by dragging, with a resize cursor over it. Put it in a
+    ///     row between the panel and the rest. The caller owns the panel's <paramref name="size" /> and applies it to the
+    ///     panel's width; <paramref name="onChange" /> reports the new one while dragging, clamped to
     ///     [<paramref name="min" />, <paramref name="max" />].
     ///     <para>
     ///         By default the panel is left of the splitter, so dragging right grows it. Set
@@ -49,7 +49,17 @@ public static partial class Components
 
             var divider = new Rect(r.center.x, r.y, 1f, r.height);
             ProfilerGui.Fill(divider, ProfilerGui.Divider);
-            if (dragging || Mouse.IsOver(r)) Widgets.DrawHighlight(r);
+            // The release may have been outside the window, which then got no event for it.
+            if (dragging && e.type == EventType.Repaint && !UnityEngine.Input.GetMouseButton(0))
+            {
+                GUIUtility.hotControl = 0;
+                dragging = false;
+            }
+
+            // Not while something else is dragged across it.
+            if (dragging || (GUIUtility.hotControl == 0 && Mouse.IsOver(r)))
+                ResizeCursor.Show(ResizeCursor.Shape.Horizontal);
+            if (dragging) Widgets.DrawHighlight(r);
 
             switch (e.GetTypeForControl(controlId))
             {
