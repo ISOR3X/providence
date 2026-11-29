@@ -1,6 +1,4 @@
-using RimWorld;
 using UnityEngine;
-using Verse;
 
 namespace Void.Components;
 
@@ -16,34 +14,19 @@ public enum ComponentColor
 public static class ComponentColorExtension
 {
     /// <summary>
-    ///     Color to multiply a widget texture with (<c>GUI.color</c>).
+    ///     The one color behind a <see cref="ComponentColor" />, for text and icons as well as to multiply a widget
+    ///     texture with (<c>GUI.color</c>). <see cref="ComponentVariantExtension" /> decides how a component uses it.
     /// </summary>
-    public static Color Foreground(this ComponentColor color)
+    public static Color ToColor(this ComponentColor color)
     {
         return color switch
         {
             ComponentColor.Primary => Color.white,
-            ComponentColor.Info => FactionRelationKind.Neutral.GetColor(),
-            ComponentColor.Success => ColorLibrary.LightGreen,
-            ComponentColor.Warning => ColorLibrary.LightOrange,
-            // Vanilla has no named constant for this: Dialog_MessageBox hardcodes it for destructive buttons.
-            ComponentColor.Error => new Color(1f, 0.3f, 0.35f),
+            ComponentColor.Success => Colors.Success,
+            ComponentColor.Info => Colors.Info,
+            ComponentColor.Warning => Colors.Warning,
+            ComponentColor.Error => Colors.Error,
             _ => throw new ArgumentOutOfRangeException(nameof(color), color, null)
-        };
-    }
-
-    /// <summary>
-    ///     Color for text and icons, using the vanilla colors that are readable on a dark background.
-    /// </summary>
-    public static Color Text(this ComponentColor color)
-    {
-        return color switch
-        {
-            ComponentColor.Success =>new Color(0, 220f/255f, 130f/255f),
-            ComponentColor.Info => new Color(81f/255f, 162f/255f, 255f/255f),
-            ComponentColor.Warning => new Color(253f/255f, 199/255f, 0),
-            ComponentColor.Error => new Color(255f/255f, 100f/255f, 103f/255f),
-            _ => color.Foreground()
         };
     }
 }

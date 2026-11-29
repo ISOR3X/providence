@@ -30,12 +30,14 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
         b.Div(b2 =>
         {
             b2.Div(b3 =>
-            {
-                // b3.Text("Traits");
-                DrawTraits(b3, t);
-                // b3.Text("Incapable of");
-                DrawIncapableOf(b3, t);
-            }, style: Grid().GapX(GenUI.GapTiny).GridCols(TrackSizingFunction.Fr(3), TrackSizingFunction.Fr(2)).GridFlow(TaffyGridAutoFlow.Column));
+                {
+                    // b3.Text("Traits");
+                    DrawTraits(b3, t);
+                    // b3.Text("Incapable of");
+                    DrawIncapableOf(b3, t);
+                },
+                style: Grid().GapX(GenUI.GapTiny).GridCols(TrackSizingFunction.Fr(3), TrackSizingFunction.Fr(2))
+                    .GridFlow(TaffyGridAutoFlow.Column));
 
             b2.Button("Add trait...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenTable(t, ctx), style: Box().SelfStart());
@@ -57,10 +59,10 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
 
                 foreach (var trait in traits)
                     chips.Chip(trait.LabelCap, onClose: _ => pawn.story.traits.RemoveTrait(trait),
-                        style: Box().TextColor(TraitColor(trait)))
+                            style: Box().TextColor(TraitColor(trait)))
                         .Tooltip(() => trait.TipString(pawn));
             }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
-            draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with {a=0.4f}); });
+            draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with { a = 0.4f }); });
     }
 
     private static Color TraitColor(Trait trait)
@@ -87,7 +89,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
                         .Tooltip(() => CharacterCardUtility.GetWorkTypeDisabledCausedBy(pawn, tag) + "\n" +
                                        CharacterCardUtility.GetWorkTypesDisabledByWorkTag(tag));
             }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
-            draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with {a=0.4f}); });
+            draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with { a = 0.4f }); });
     }
 
     private static void OpenTable(Pawn pawn, IEditorContext ctx)
@@ -97,9 +99,17 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategor
         Find.WindowStack.Add(new Window_Table<TraitRecord>(
             [.. DefDatabase<TraitDef>.AllDefs.SelectMany(d => d.degreeDatas.Select(g => new TraitRecord(d, g)))],
             [
+
                 // Coloured when it does not fit; the reasons are in the row's tooltip and the details.
                 TableColumn<TraitRecord>.Text("Trait",
-                    r => r.Degree.LabelCap.Colorize(FitReasons.LabelColor(fit, r)),
+                    r =>
+                    {
+                        var c = FitReasons.LabelColor(fit, r);
+                        var label = r.Degree.LabelCap;
+                        // if (c != Color.white)
+                        // label = "● ".Colorize(c) + label;
+                        return label.Colorize(c);
+                    },
                     comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true,
                     sortText: r => r.Degree.LabelCap),
                 TableColumns.Source<TraitRecord>(r => r.Def)

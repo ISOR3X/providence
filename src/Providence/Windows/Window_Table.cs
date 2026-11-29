@@ -46,8 +46,9 @@ public class Window_Table<T>(
 
     private void DrawRow(Rect r, T row)
     {
+        
         if (isOwned?.Invoke(row) == true)
-            Widgets.DrawBoxSolid(r, ColoredText.GeneColor with { a = 0.1f });
+            Widgets.DrawBoxSolid(r, new Color(1f, 0.94f, 0.5f, 0.08f));
 
         if (IsHighlighted(row)) Widgets.DrawHighlightSelected(r);
     }

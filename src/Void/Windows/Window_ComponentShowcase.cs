@@ -143,7 +143,7 @@ internal class Window_ComponentShowcase : Window
     {
         _tree.Build(b =>
         {
-            b.Tabs(AllTabs, _tab, t => t.ToString(), t => _tab = t).FlexWrap().Shrink(0f).Gap(GenUI.GapTiny)
+            b.Tabs(AllTabs, _tab, t => t.ToString(), t => _tab = t).Shrink(0f).Gap(GenUI.GapTiny).OverflowXAuto().PadBottom(12f)
                 .Paint(r => Widgets.DrawLineHorizontal(r.x, r.yMax, r.width, ProfilerGui.Divider));
 
             // A fresh id per tab, so one tab's nodes and state never leak into another's.
@@ -193,7 +193,13 @@ internal class Window_ComponentShowcase : Window
             r.Text("Small (default)");
             r.Text("Medium", MediumStyle);
         });
-        Section(page, "Color", "Style.color tints the text.", r => r.Text("Green text", ColoredStyle));
+        Section(page, "Color", "Style.color tints the text.", r =>
+        {
+            r.Text("Info text").TextColor(ComponentColor.Info.ToColor());
+            r.Text("Error text").TextColor(ComponentColor.Error.ToColor());
+            r.Text("Warning text").TextColor(ComponentColor.Warning.ToColor());
+            r.Text("Success text").TextColor(ComponentColor.Success.ToColor());
+        });
         Section(page, "Wrapping", "Wraps by default. With wordWrap = false the text is truncated to its width.", r =>
         {
             r.Text(Paragraph, BoxedTextStyle);
@@ -209,22 +215,32 @@ internal class Window_ComponentShowcase : Window
     private void ButtonTab(UIBranch page)
     {
         var icon = TexButton.Plus;
-        Section(page, "Variants", "Solid has the game's button background, Soft is a flat chip, Ghost only highlights.", r =>
-        {
-            r.Button("Solid", onClick: _ => Click("Solid"));
-            r.Button("Ghost", variant: ComponentVariant.Ghost, onClick: _ => Click("Ghost"));
-            r.Button("Soft", variant: ComponentVariant.Soft, onClick: _ => Click("Soft"));
-        });
+        Section(page, "Variants", "Solid has the game's button background, Soft is a flat chip, Ghost only highlights.",
+            r =>
+            {
+                r.Button("Solid", onClick: _ => Click("Solid"));
+                r.Button("Ghost", variant: ComponentVariant.Ghost, onClick: _ => Click("Ghost"));
+                r.Button("Soft", variant: ComponentVariant.Soft, onClick: _ => Click("Soft"));
+            });
         Section(page, "Colors", "Solid tints the background; both color the label.", r =>
         {
-            foreach (var c in Enum.GetValues(typeof(ComponentColor)).Cast<ComponentColor>())
+            var w = 160f;
+            r.Div(b2 =>
             {
-                r.Button(c.ToString(), color: c, onClick: _ => Click($"Solid {c}"), id: $"solid{c}");
-                r.Button(c.ToString(), color: c, variant: ComponentVariant.Ghost, onClick: _ => Click($"Ghost {c}"),
-                    id: $"ghost{c}");
-                r.Button(c.ToString(), color: c, variant: ComponentVariant.Soft, onClick: _ => Click($"Soft {c}"),
-                    id: $"soft{c}");
-            }
+                foreach (var c in Enum.GetValues<ComponentColor>())
+                {
+                    b2.Div(b3 =>
+                    {
+                        foreach (var v in Enum.GetValues<ComponentVariant>())
+                        {
+                            b3.Button(c + " " + v, color: c, onClick: _ => Click($"Solid {c}"), id: $"solid{c}", variant: v)
+                                .Width(w);
+                            b3.Button(c + " " + v, color: c, disabled: true, variant: v)
+                                .Width(w);
+                        }
+                    }).Row(8f);
+                }
+            }).Column(8f);
         });
         Section(page, "Sizes", "Small, Default and Large have fixed heights and fonts.", r =>
         {
@@ -387,19 +403,20 @@ internal class Window_ComponentShowcase : Window
             r.Text($"Picked: {(_lastPicked < 0 ? "none" : _listItems[_lastPicked])}");
         });
         Section(page, "Empty", "", r => r.List(Array.Empty<string>(), (row, item) => row.Text(item), id: "empty"));
-        Section(page, "Rows", "rowNode gets each row's node: here stripes, a hover highlight, a tooltip and a click.", r =>
-        {
-            r.List(_listItems.Take(6).ToList(), (row, item) => row.Text(item, ItemTextStyle), 24f,
-                item => item, rowNode: (node, item, i) =>
-                {
-                    if (i % 2 == 1) node.Paint(Widgets.DrawLightHighlight);
-                    node.OnHover(Widgets.DrawHighlight)
-                        .Tooltip(() => $"Row {i + 1}")
-                        .OnClick(_ => _lastPicked = _listItems.IndexOf(item));
-                },
-                style: ListBoxStyle, id: "zebra");
-            r.Text($"Picked: {(_lastPicked < 0 ? "none" : _listItems[_lastPicked])}");
-        });
+        Section(page, "Rows", "rowNode gets each row's node: here stripes, a hover highlight, a tooltip and a click.",
+            r =>
+            {
+                r.List(_listItems.Take(6).ToList(), (row, item) => row.Text(item, ItemTextStyle), 24f,
+                    item => item, rowNode: (node, item, i) =>
+                    {
+                        if (i % 2 == 1) node.Paint(Widgets.DrawLightHighlight);
+                        node.OnHover(Widgets.DrawHighlight)
+                            .Tooltip(() => $"Row {i + 1}")
+                            .OnClick(_ => _lastPicked = _listItems.IndexOf(item));
+                    },
+                    style: ListBoxStyle, id: "zebra");
+                r.Text($"Picked: {(_lastPicked < 0 ? "none" : _listItems[_lastPicked])}");
+            });
     }
 
     private void TableTab(UIBranch page)
@@ -450,16 +467,17 @@ internal class Window_ComponentShowcase : Window
 
     private void FormFieldTab(UIBranch page)
     {
-        Section(page, "Fields", "A label and whatever goes next to it. Tooltips and hover go on the returned node.", r =>
-            r.Div(form =>
-            {
-                form.FormField("Name", f => f.Input(_name, v => _name = v))
-                    .OnHover(Widgets.DrawHighlight).Tooltip(() => "A tooltip for the whole field.");
-                form.FormField("Number", f => f.InputNumber(_number, v => _number = v));
-                form.FormField("Disabled", f => f.Input("Cannot edit", _ => { }, disabled: true), disabled: true);
-                form.LabeledSlider("Scale", _scale, v => _scale = v, 32, 128, 4);
-                form.LabeledCheckbox("Click the label", _checked, v => _checked = v);
-            }).Column(GenUI.GapTiny));
+        Section(page, "Fields", "A label and whatever goes next to it. Tooltips and hover go on the returned node.",
+            r =>
+                r.Div(form =>
+                {
+                    form.FormField("Name", f => f.Input(_name, v => _name = v))
+                        .OnHover(Widgets.DrawHighlight).Tooltip(() => "A tooltip for the whole field.");
+                    form.FormField("Number", f => f.InputNumber(_number, v => _number = v));
+                    form.FormField("Disabled", f => f.Input("Cannot edit", _ => { }, disabled: true), disabled: true);
+                    form.LabeledSlider("Scale", _scale, v => _scale = v, 32, 128, 4);
+                    form.LabeledCheckbox("Click the label", _checked, v => _checked = v);
+                }).Column(GenUI.GapTiny));
         Section(page, "Label width", "An automatic label takes the room that is left, so the widget sits at the end.",
             r => r.FormField("A label that fills the row", f => f.Checkbox(_checked, v => _checked = v),
                 () => _checked = !_checked, Dimension.Auto()).Width(320f));
@@ -476,7 +494,8 @@ internal class Window_ComponentShowcase : Window
 
     private void HorizontalListTab(UIBranch page)
     {
-        Section(page, "Horizontal list", "100 items; only those in view are built. itemNode paints and clicks each one.",
+        Section(page, "Horizontal list",
+            "100 items; only those in view are built. itemNode paints and clicks each one.",
             r =>
             {
                 r.HorizontalList(_listItems.Take(100).ToList(), (cell, item) => cell.Text(item.Substring(5))
@@ -596,27 +615,28 @@ internal class Window_ComponentShowcase : Window
                     {
                         var index = i;
                         view.Div(row =>
-                        {
-                            row.Button(_menuRow == index ? "Close menu" : $"Row {index + 1}",
-                                onClick: _ => _menuRow = _menuRow == index ? -1 : index);
-                            if (_menuRow != index) return;
+                            {
+                                row.Button(_menuRow == index ? "Close menu" : $"Row {index + 1}",
+                                    onClick: _ => _menuRow = _menuRow == index ? -1 : index);
+                                if (_menuRow != index) return;
 
-                            row.Div(menu =>
-                                {
-                                    menu.Text($"Menu of row {index + 1}").Font(GameFont.Tiny);
-                                    for (var option = 1; option <= 3; option++)
+                                row.Div(menu =>
                                     {
-                                        var picked = $"row {index + 1}, option {option}";
-                                        menu.Button($"Option {option}", variant: ComponentVariant.Ghost, onClick: _ =>
+                                        menu.Text($"Menu of row {index + 1}").Font(GameFont.Tiny);
+                                        for (var option = 1; option <= 3; option++)
                                         {
-                                            Click(picked);
-                                            _menuRow = -1;
-                                        }, id: $"option{option}");
-                                    }
-                                }, Border).Overlay().Absolute().InsetTop(UIUtility.ButtonHeight).InsetLeft(130f)
-                                .Column(GenUI.GapTiny).Width(200f).Padding(GenUI.GapSmall)
-                                .Background(ProfilerGui.WindowBackground);
-                        }, id: $"menuRow{index}").FlexNone();
+                                            var picked = $"row {index + 1}, option {option}";
+                                            menu.Button($"Option {option}", variant: ComponentVariant.Ghost,
+                                                onClick: _ =>
+                                                {
+                                                    Click(picked);
+                                                    _menuRow = -1;
+                                                }, id: $"option{option}");
+                                        }
+                                    }, Border).Overlay().Absolute().InsetTop(UIUtility.ButtonHeight).InsetLeft(130f)
+                                    .Column(GenUI.GapTiny).Width(200f).Padding(GenUI.GapSmall)
+                                    .Background(ProfilerGui.WindowBackground);
+                            }, id: $"menuRow{index}").FlexNone();
                     }
                 }, Border).Column(GenUI.GapTiny).Size(240f, 110f).Padding(1f).OverflowYScroll();
                 r.Text($"Last click: {_event}", HintStyle);

@@ -28,23 +28,6 @@ public static partial class Components
     // The label takes its font and color from the button.
     private static readonly Style ButtonLabelStyle = Box().Shrink().MinWidth(0f).NoWrap();
 
-    /// <summary>
-    ///     Like <see cref="Verse.Widgets.DrawButtonGraphic" />, but the hover state is passed in so that a disabled
-    ///     button has none. The atlas is drawn in the current <c>GUI.color</c>, which is how a button gets tinted.
-    /// </summary>
-    private static void DrawSolidButton(Rect rect, bool hovered)
-    {
-        var atlas = Widgets.ButtonBGAtlas;
-
-        if (hovered)
-        {
-            atlas = Widgets.ButtonBGAtlasMouseover;
-            if (UnityEngine.Input.GetMouseButton(0)) atlas = Widgets.ButtonBGAtlasClick;
-        }
-
-        Widgets.DrawAtlas(rect, atlas);
-    }
-
     private static readonly Action<ClickEvent> SwallowClick = static _ => { };
 
     extension(UIBranch branch)
@@ -66,14 +49,14 @@ public static partial class Components
             var key = UIBranch.ResolveKey(id, file, line);
             var iconOnly = content == null && label == null && icon != null;
 
-            var baseStyle = ButtonStyles.Get((size, block, iconOnly, variant.TextColor(color, disabled)));
+            var baseStyle = ButtonStyles.Get((size, block, iconOnly, variant.Surface(color, disabled).Text));
             var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
 
             var node = branch.Div(draw: r =>
             {
                 // What Widgets.ButtonInvisible did besides the click: the sound of the mouse coming over a button.
                 MouseoverSounds.DoRegion(r);
-                variant.Draw(r, color, disabled, DrawSolidButton);
+                variant.Draw(r, color, disabled);
             }, builder: content ?? (b =>
             {
                 if (icon != null)

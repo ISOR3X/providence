@@ -120,6 +120,7 @@ internal sealed class WindowGrip
         var edges = _dragged != Edges.None ? _dragged : Hovered(size);
         if (edges != Edges.None) ResizeCursor.Show(CursorFor(edges));
 
+        /*
         switch (_dragged)
         {
             case Edges.Right:
@@ -132,6 +133,7 @@ internal sealed class WindowGrip
                 Widgets.DrawHighlight(new Rect(size.x - CornerSize, size.y - CornerSize, CornerSize, CornerSize));
                 break;
         }
+        */
     }
 
     private static Edges Hovered(Vector2 size)

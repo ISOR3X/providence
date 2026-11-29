@@ -59,7 +59,7 @@ public static partial class Components
             // Not while something else is dragged across it.
             if (dragging || (GUIUtility.hotControl == 0 && Mouse.IsOver(r)))
                 ResizeCursor.Show(ResizeCursor.Shape.Horizontal);
-            if (dragging) Widgets.DrawHighlight(r);
+            if (dragging) ProfilerGui.Fill(divider, Colors.Focus);
 
             switch (e.GetTypeForControl(controlId))
             {

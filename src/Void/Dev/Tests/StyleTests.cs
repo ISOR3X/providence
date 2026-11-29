@@ -97,7 +97,7 @@ internal static class StyleTests
         Expect(own.TextStyle is { Font: GameFont.Medium } o && o.Color == Color.red,
             $"a child's own font did not replace only the font: {own.TextStyle}");
         Expect(outside.TextStyle == TextStyle.Default, $"a sibling of the parent got {outside.TextStyle}");
-        Expect(label.TextStyle.Color == ComponentVariant.Soft.TextColor(ComponentColor.Primary, true),
+        Expect(label.TextStyle.Color == ComponentVariant.Soft.Surface(ComponentColor.Primary, true).Text,
             $"a button's content did not get its color: {label.TextStyle}");
     }
 

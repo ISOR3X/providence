@@ -16,8 +16,8 @@ public static class FitReasons
     /// <summary>The colour of an item's name: a problem wins over a broken rule, which wins over neither.</summary>
     public static Color LabelColor<T>(PickerFit<T> fit, T item) where T : notnull
     {
-        if (!fit.Compatible(item)) return ComponentColor.Error.Text();
-        return fit.WithinLimits(item) ? Color.white : ComponentColor.Warning.Text();
+        if (!fit.Compatible(item)) return ComponentColor.Error.ToColor();
+        return fit.WithinLimits(item) ? Color.white : ComponentColor.Warning.ToColor();
     }
 
     /// <summary>The item's description, with under it what is wrong with picking it.</summary>
@@ -27,8 +27,8 @@ public static class FitReasons
         var limits = fit.Limits(item);
         if (problems.Count == 0 && limits.Count == 0) return description;
         return description + "\n\n" + string.Join("\n",
-            problems.Select(p => p.Colorize(ComponentColor.Error.Text()))
-                .Concat(limits.Select(l => l.Colorize(ComponentColor.Warning.Text()))));
+            problems.Select(p => p.Colorize(ComponentColor.Error.ToColor()))
+                .Concat(limits.Select(l => l.Colorize(ComponentColor.Warning.ToColor()))));
     }
 
     /// <summary>
@@ -38,8 +38,8 @@ public static class FitReasons
     public static void Draw<T>(UIBranch b, PickerFit<T> fit, T item) where T : notnull
     {
         foreach (var problem in fit.Problems(item))
-            b.Text(problem, Box().TextColor(ComponentColor.Error.Text()));
+            b.Text(problem, Box().TextColor(ComponentColor.Error.ToColor()));
         foreach (var limit in fit.Limits(item))
-            b.Text(limit, Box().TextColor(ComponentColor.Warning.Text()));
+            b.Text(limit, Box().TextColor(ComponentColor.Warning.ToColor()));
     }
 }

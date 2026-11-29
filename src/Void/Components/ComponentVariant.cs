@@ -12,58 +12,87 @@ public enum ComponentVariant
 }
 
 /// <summary>
-///     Draws the background of a component for each <see cref="ComponentVariant" /> and <see cref="ComponentColor" />,
-///     so that components don't branch on them themselves. Only the Solid look differs per component (a button atlas,
-///     a text field texture, ...), so a component supplies that as a <see cref="SolidPainter" />.
+///     The colors of one variant, color and disabled state of a component.
+/// </summary>
+/// <param name="Background">
+///     Behind the content. A tint for the texture when Solid, a fill when Soft, and nothing when Ghost.
+/// </param>
+/// <param name="Hover"><paramref name="Background" /> while the mouse is over it.</param>
+/// <param name="Text">Text and icons. It is fixed when the UI is built, so it can't follow hover.</param>
+public readonly record struct ComponentSurface(Color Background, Color Hover, Color Text);
+
+/// <summary>
+///     Colors and draws the background of a component for each <see cref="ComponentVariant" /> and
+///     <see cref="ComponentColor" />, so that components don't branch on them themselves.
 /// </summary>
 public static class ComponentVariantExtension
 {
-    /// <summary>
-    ///     Draws the Solid background of one kind of component. Called with <c>GUI.color</c> set to the tint, so the
-    ///     texture it draws is tinted without it having to know about colors.
-    /// </summary>
-    public delegate void SolidPainter(Rect rect, bool hovered);
+    private const float SoftAlpha = 0.1f;
+    private const float SoftHoverAlpha = 0.2f;
+    private const float SoftDisabledAlpha = 0.05f;
+    private const float DisabledTextAlpha = 0.5f;
+    private static readonly Color SolidDisabledShade = Color.black with { a = 0.25f };
 
-    /// <param name="solid">Prefer a static method group: a lambda that captures state allocates every frame.</param>
-    public static void Draw(this ComponentVariant variant, Rect rect, ComponentColor color, bool disabled,
-        SolidPainter solid)
+    public static ComponentSurface Surface(this ComponentVariant variant, ComponentColor color, bool disabled)
+    {
+        var accent = color.ToColor();
+        var surface = variant switch
+        {
+            ComponentVariant.Solid => new ComponentSurface(accent, accent, accent),
+            // Primary is the neutral one: it keeps the blue-ish chip of the FrameProfiler GUI style.
+            ComponentVariant.Soft when color == ComponentColor.Primary =>
+                new ComponentSurface(ProfilerGui.ChipBackground, ProfilerGui.ChipHover, ProfilerGui.TextDim),
+            ComponentVariant.Soft => new ComponentSurface(accent with { a = SoftAlpha },
+                accent with { a = SoftHoverAlpha }, accent),
+            ComponentVariant.Ghost => new ComponentSurface(Color.clear, accent, accent),
+            _ => throw new ArgumentOutOfRangeException(nameof(variant), variant, null)
+        };
+        if (!disabled) return surface;
+
+        // A disabled component does not react to the mouse, so both backgrounds are the same.
+        var background = variant == ComponentVariant.Soft
+            ? surface.Background with { a = SoftDisabledAlpha }
+            : surface.Background;
+        return new ComponentSurface(background, background,
+            surface.Text with { a = surface.Text.a * DisabledTextAlpha });
+    }
+
+    public static void Draw(this ComponentVariant variant, Rect rect, ComponentColor color, bool disabled)
     {
         var hovered = !disabled && Mouse.IsOver(rect);
+        var surface = variant.Surface(color, disabled);
+        var background = hovered ? surface.Hover : surface.Background;
 
         switch (variant)
         {
+            // The game's button, like Widgets.DrawButtonGraphic, but with no hover state while disabled.
             case ComponentVariant.Solid:
-                using (new GUIColor(color.Foreground()))
+                var atlas = Widgets.ButtonBGAtlas;
+                if (hovered)
+                    atlas = Input.GetMouseButton(0)
+                        ? Widgets.ButtonBGAtlasClick
+                        : Widgets.ButtonBGAtlasMouseover;
+
+                // The atlas is drawn in the current GUI.color, which is how it gets tinted.
+                using (new GUIColor(background))
                 {
-                    solid(rect, hovered);
+                    Widgets.DrawAtlas(rect, atlas);
                 }
 
-                if (disabled) Widgets.DrawBoxSolid(rect, Color.black with { a = 0.25f });
+                if (disabled) Widgets.DrawBoxSolid(rect, SolidDisabledShade);
                 break;
             // A flat chip like ProfilerGui.Chip.
             case ComponentVariant.Soft:
-                Widgets.DrawBoxSolid(rect, hovered ? ProfilerGui.ChipHover : ProfilerGui.ChipBackground);
+                Widgets.DrawBoxSolid(rect, background);
                 break;
             case ComponentVariant.Ghost:
                 if (hovered)
-                    using (new GUIColor(color.Foreground()))
+                    using (new GUIColor(background))
                     {
-                        Widgets.DrawHighlightIfMouseover(rect);
+                        Widgets.DrawHighlight(rect);
                     }
 
                 break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(variant), variant, null);
         }
-    }
-
-    /// <summary>
-    ///     Color of the text and icon on top of the surface. It is fixed when the UI is built, so it can't follow hover.
-    /// </summary>
-    public static Color TextColor(this ComponentVariant variant, ComponentColor color, bool disabled)
-    {
-        if (variant != ComponentVariant.Soft && !disabled) return color.Text();
-        if (disabled && variant != ComponentVariant.Solid) return ProfilerGui.TextFaint;
-        return color == ComponentColor.Primary ? ProfilerGui.TextDim : color.Text();
     }
 }

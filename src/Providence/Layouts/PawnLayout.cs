@@ -51,7 +51,7 @@ public class PawnLayout : ObjectLayout<Pawn>
             b2.Slot(Slots.Identity);
         }, style: AutoFit(340f));
         
-        b.Group<PawnSection_XenotypeAdv>("Genes");
+        b.Group<PawnSection_Genes>("Genes");
 
         // Each column is a heading over its section.
         b.Div(b2 =>

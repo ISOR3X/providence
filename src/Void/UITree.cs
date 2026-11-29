@@ -202,7 +202,8 @@ public unsafe class UITree : IDisposable
         // Read before drawing: a callback can mark the event as used.
         var type = Event.current.type;
         if (_failed && !_disposed && type == EventType.Repaint)
-            using (new GUIColor(ColorLibrary.RedReadable))
+            using (new TextBlock(TextAnchor.MiddleCenter))
+            using (new GUIColor(Colors.Error))
             {
                 Widgets.Label(rect, "This view failed to draw. The log has the error.");
             }

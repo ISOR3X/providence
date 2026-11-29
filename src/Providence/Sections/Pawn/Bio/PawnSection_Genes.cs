@@ -15,7 +15,7 @@ using static Void.Styles;
 ///     goes in next to them as an endogene (inherited) or a xenogene (implanted). Shows the pawn's genes as a table,
 ///     with under it the button that opens the picker and the totals of the genes' biostats.
 /// </summary>
-public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCategory.General)
+public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.General)
 {
     private const float RowHeight = 28f;
     private const int RowsVisible = 10;
@@ -64,7 +64,7 @@ public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCat
                     "ComplexityTotalDesc");
                 // Below the game's minimum is what the picker's "within limits" keeps out.
                 Badge(b3, GeneUtility.METTex.Texture, metabolism.ToStringWithSign(),
-                    metabolism < GeneTuning.BiostatRange.TrueMin ? ComponentColor.Warning.Text() : null,
+                    metabolism < GeneTuning.BiostatRange.TrueMin ? ComponentColor.Warning.ToColor() : null,
                     "MetabolismTotal", "MetabolismTotalDesc");
                 Badge(b3, GeneUtility.ARCTex.Texture, archites.ToString(), null, "ArchitesRequired",
                     "ArchitesRequiredDesc");
@@ -162,7 +162,7 @@ public class PawnSection_XenotypeAdv() : SectionWorker<Pawn>("Genes", SectionCat
         var tip = gene.def.DescriptionFull;
         if (gene.Active) return tip;
         var why = gene.Overridden ? "Overridden by a conflicting gene." : "Inactive.";
-        return tip + "\n\n" + why.Colorize(ComponentColor.Error.Text());
+        return tip + "\n\n" + why.Colorize(ComponentColor.Error.ToColor());
     }
 
     private static void OpenPicker(Pawn pawn, IEditorContext ctx)
