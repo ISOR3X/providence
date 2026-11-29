@@ -53,6 +53,30 @@ public static partial class Components
         return dimension is { } d && d.Unit == TaffyUnit.Length ? d.value : null;
     }
 
+    /// <summary>Lets whoever owns a list scroll it. Make one and keep it.</summary>
+    public sealed class ListHandle
+    {
+        internal int? Pending;
+        internal bool ToTop;
+
+        /// <summary>
+        ///     Scrolls the least amount that brings item <paramref name="index" /> fully into view, the next time the
+        ///     list is built after it has been drawn once.
+        /// </summary>
+        public void ScrollIntoView(int index)
+        {
+            (Pending, ToTop) = (index, false);
+        }
+
+        /// <summary>
+        ///     The same, but puts the item at the top, or as near to it as the items after it let the list scroll.
+        /// </summary>
+        public void ScrollToTop(int index)
+        {
+            (Pending, ToTop) = (index, true);
+        }
+    }
+
     extension(UIBranch branch)
     {
         /// <summary>
@@ -82,6 +106,7 @@ public static partial class Components
             string emptyText = "No results available.",
             int overscan = 2,
             Style? style = null,
+            ListHandle? handle = null,
             string? id = null,
             [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
@@ -105,6 +130,15 @@ public static partial class Components
                 var scroll = viewport.GetState<ScrollState>("scroll");
                 var scrollY = scroll?.pos.y ?? 0f;
                 var windowHeight = scroll is { VisibleRect.height: > 0f } ? scroll.VisibleRect.height : guessedHeight;
+
+                if (handle?.Pending is { } target && scroll is { VisibleRect.height: > 0f })
+                {
+                    var top = target * step;
+                    if (handle.ToTop || top < scrollY) scrollY = top;
+                    else if (top + itemHeight > scrollY + windowHeight) scrollY = top + itemHeight - windowHeight;
+                    scroll.pos.y = scrollY;
+                    handle.Pending = null;
+                }
 
                 // The saved position can lie beyond the content now (rows were filtered away). While the list does
                 // not scroll at all, the scroll view never runs to correct it, so the state would stay stale and

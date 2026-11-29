@@ -128,6 +128,45 @@ public static partial class ComponentTable
         return TableMaxRowsStyles.Get((rows, rowHeight));
     }
 
+    /// <summary>Lets whoever owns a table scroll it. Make one and keep it.</summary>
+    public sealed class TableHandle<TRow>
+    {
+        internal readonly Components.ListHandle List = new();
+        private bool _pending;
+        private TRow _row = default!;
+        private bool _toTop;
+
+        /// <summary>
+        ///     Scrolls the least amount that brings <paramref name="row" /> into view the next time the table is built.
+        ///     Does nothing for a row the table is not showing.
+        /// </summary>
+        public void ScrollIntoView(TRow row)
+        {
+            (_row, _toTop, _pending) = (row, false, true);
+        }
+
+        /// <summary>
+        ///     The same, but puts the row at the top, or as near to it as the rows after it let the table scroll.
+        /// </summary>
+        public void ScrollToTop(TRow row)
+        {
+            (_row, _toTop, _pending) = (row, true, true);
+        }
+
+        internal void Resolve(IReadOnlyList<TRow> view)
+        {
+            if (!_pending) return;
+            _pending = false;
+            for (var i = 0; i < view.Count; i++)
+                if (EqualityComparer<TRow>.Default.Equals(view[i], _row))
+                {
+                    if (_toTop) List.ScrollToTop(i);
+                    else List.ScrollIntoView(i);
+                    return;
+                }
+        }
+    }
+
     /// <summary>
     ///     Everything a table can be given beyond its rows and columns, for the <c>Table</c> overload that takes
     ///     options. Make it with <c>new</c>, never <c>default</c>: the defaults here are initializers.
@@ -170,6 +209,9 @@ public static partial class ComponentTable
         ///     Called on every repaint while the mouse is over a row.
         /// </summary>
         public Action<Rect, TRow>? OnRowHover { get; init; }
+
+        /// <summary>For a caller that wants to scroll the table.</summary>
+        public TableHandle<TRow>? Handle { get; init; }
 
         /// <summary>The tooltip of a row; null for a row without one.</summary>
         public Func<TRow, string?>? RowTooltip { get; init; }
@@ -281,6 +323,7 @@ public static partial class ComponentTable
             var sort = options.Sort ??
                        (AnySortable(columns) ? table.UpsertState("sort", () => new TableSortState<TRow>()) : null);
             var view = sort?.GetView(rows, columns) ?? rows;
+            options.Handle?.Resolve(view);
 
             // A table that fills a space does not know how many rows fit, so it can always scroll.
             var scrolls = fills ||
@@ -332,7 +375,8 @@ public static partial class ComponentTable
                 },
                 emptyText: options.EmptyText ?? "No results available.", overscan: TableOverscan,
                 // TODO: Use OverflowAuto?
-                style: fills ? TableListFillStyle : scrolls ? null : TableListFitsStyle);
+                style: fills ? TableListFillStyle : scrolls ? null : TableListFitsStyle,
+                handle: options.Handle?.List);
         }, style: style == null ? TableRootStyle : style.Merge(TableRootStyle), id: key);
     }
 
