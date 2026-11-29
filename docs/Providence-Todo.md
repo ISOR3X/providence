@@ -18,3 +18,7 @@ A button in the object explorer was considered but needs a way of picking the ty
 Padding, gap and such. Text between header and cells should align but not touch their edges.
 ### 7. Multi-select version of picker window
 For picking traits and items without having to go back and forth between windows
+### 8. Low priority
+1. Signature synchronization and same argument order for components (Table: rowNode similar to lists)
+2. Node styling instead of style argument refactor
+3. Color, variant and size component pass
