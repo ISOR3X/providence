@@ -56,10 +56,11 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
             b2.Button("Presets", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenPresets(t));
 
-            // What the game's own gene tab totals at its bottom: every gene counts, overridden or not.
-            var complexity = genes.Sum(g => g.def.biostatCpx);
-            var metabolism = genes.Sum(g => g.def.biostatMet);
-            var archites = genes.Sum(g => g.def.biostatArc);
+            // What the game's own gene tab totals at its bottom: an overridden gene does not count.
+            var counted = genes.Where(g => !g.Overridden).ToList();
+            var complexity = counted.Sum(g => g.def.biostatCpx);
+            var metabolism = counted.Sum(g => g.def.biostatMet);
+            var archites = counted.Sum(g => g.def.biostatArc);
             b2.Div(b3 =>
             {
                 Badge(b3, GeneUtility.GCXTex.Texture, complexity.ToString(), null, "ComplexityTotal",
