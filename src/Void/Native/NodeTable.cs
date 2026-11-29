@@ -171,6 +171,18 @@ internal sealed class NodeTable
         return _slots[key].generation;
     }
 
+    /// <summary>Where the node with the key sits. Not for the root, which sits nowhere.</summary>
+    public NodePath PathOf(ulong key)
+    {
+        return _slots[key].path;
+    }
+
+    /// <summary>The state kept on a node, as type and name.</summary>
+    public IEnumerable<string> StateNames(ulong key)
+    {
+        return _slots[key].state?.Keys.Select(state => $"{state.type.Name} \"{state.name}\"") ?? [];
+    }
+
     /// <returns>The handle of the style the native side knows, or 0 for the default style.</returns>
     public uint Style(ulong key, Style? style)
     {

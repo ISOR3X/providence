@@ -1,6 +1,7 @@
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Void.Dev;
 using Void.Native;
 using static Void.Native.NativeMethods;
 
@@ -63,6 +64,12 @@ public unsafe class UITree : IDisposable
 
     /// <summary>The node a click began on, until the mouse is released: a click is a press and a release on the same node.</summary>
     private (ulong key, uint generation, MouseButton button)? _pressed;
+
+    /// <summary>Made the first time the tree is painted with <see cref="VoidSettings.drawDebug" /> on.</summary>
+    private DebugOverlay? _debugOverlay;
+
+    /// <summary>The overlay that notes what is drawn: only during a paint with debug drawing on.</summary>
+    internal DebugOverlay? Debugging { get; private set; }
 
     private static int _created;
 
@@ -268,6 +275,11 @@ public unsafe class UITree : IDisposable
         var type = Event.current.type;
         var pass = new DrawPass(type, CanHide(type), occluder, occluderDepth);
 
+        Debugging = type == EventType.Repaint && VoidMod.Settings.drawDebug
+            ? _debugOverlay ??= new DebugOverlay()
+            : null;
+        Debugging?.Begin();
+
         DrawRange(0, Frame.Count, Vector2.zero, 0, pass);
 
         // Overlays go on top of everything else, in the order they were found; one inside another is found while that
@@ -281,6 +293,8 @@ public unsafe class UITree : IDisposable
         // Back at the top: every scroll view is closed, so the mouse is where the nodes were hit tested. A vanilla
         // control drawn above has had its chance, and has used the event if it took it.
         DispatchClicks();
+
+        Debugging?.Paint(this);
     }
 
     /// <summary>
@@ -291,7 +305,6 @@ public unsafe class UITree : IDisposable
     /// <param name="depth">How many overlays these nodes are in.</param>
     private void DrawRange(int start, int end, Vector2 shift, int depth, DrawPass pass)
     {
-        var debug = VoidMod.Settings.drawDebug;
         var mask = new MouseMask(pass.MaskType);
 
         // Closes the scroll views and clips even if a draw callback throws, so IMGUI's clip stack stays balanced.
@@ -328,6 +341,16 @@ public unsafe class UITree : IDisposable
                     continue;
                 }
 
+                // The overlay paints after everything, outside the scopes, so it is told where the node is out there.
+                if (Debugging != null)
+                {
+                    var toWindow = windowOffset - nodeShift;
+                    var seen = _scopes.Count > 0
+                        ? new Rect(inner.Visible.position + toWindow, inner.Visible.size)
+                        : Everywhere;
+                    Debugging.Add(i, new Rect(rect.position + toWindow, rect.size), seen);
+                }
+
                 // Everything before the blocker is under it, including the nodes the blocker is inside of. The blocker
                 // itself and what follows it are above everything blocked.
                 var masked = pass.Occluder >= 0 &&
@@ -342,7 +365,6 @@ public unsafe class UITree : IDisposable
                 if (Frame.Inputs[i].Flags != Interact.None && _hoverMark[i] == _hoverStamp &&
                     pass.Type == EventType.Repaint)
                     RunHover(i, rect);
-                if (debug) Widgets.DrawRectFast(rect, Color.red with { a = 0.25f });
 
                 var subtreeEnd = (int)Frame.Records[i].subtree_end;
                 var visible = _scopes.Count > 0 ? inner.Visible : Everywhere;

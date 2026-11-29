@@ -20,7 +20,7 @@ public static class TestRunner
     private static readonly List<Func<IEnumerable<TestCase>>> Suites =
     [
         HandlerTests.Cases, MaskingTests.Cases, LayerTests.Cases, StateTests.Cases, StyleTests.Cases,
-        ShowcaseTests.Cases
+        ShowcaseTests.Cases, DebugOverlayTests.Cases
     ];
 
     private static readonly List<Action> Setups = [];
