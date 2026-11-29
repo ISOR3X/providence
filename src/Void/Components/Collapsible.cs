@@ -66,7 +66,7 @@ public static partial class Components
     {
         var header = b.Div(inner =>
             {
-                inner.Text(title, Box().Font(GameFont.Tiny));
+                inner.Text(title, Box().Font(GameFont.Small));
                 inner.Text(open ? "▼" : "◀");
             }, disabled ? null : r =>
             {

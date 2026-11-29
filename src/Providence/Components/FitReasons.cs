@@ -41,5 +41,9 @@ public static class FitReasons
             b.Text(problem, Box().TextColor(ComponentColor.Error.ToColor()));
         foreach (var limit in fit.Limits(item))
             b.Text(limit, Box().TextColor(ComponentColor.Warning.ToColor()));
+        foreach (var limit in fit.Limits(item))
+            b.Text(limit, Box().TextColor(ComponentColor.Warning.ToColor()));
+        foreach (var limit in fit.Limits(item))
+            b.Text(limit, Box().TextColor(ComponentColor.Warning.ToColor()));
     }
 }

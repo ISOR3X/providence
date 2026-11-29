@@ -3,12 +3,14 @@ using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.ProfilerUI;
 using Void;
 using Void.Components;
 using Void.Native;
 using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
+using Random = System.Random;
 
 /// <summary>
 ///     Adds single genes to a pawn, whatever its xenotype: the xenotype keeps its name and its own genes, and the gene
@@ -123,7 +125,8 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
             new TableColumn<Gene>("", (cell, g) => cell.Div(
                 draw: r => DrawGeneIcon(r, g, pawn.genes.IsXenogene(g)),
                 style: Box().Size(IconSize, IconSize).Shrink(0f))) { Width = TableColumnWidth.Fixed(40f) },
-            TableColumn<Gene>.Text("Gene", g => g.def.LabelCap.Colorize(g.Active ? Color.white : ColoredText.SubtleGrayColor),
+            TableColumn<Gene>.Text("Gene",
+                g => g.def.LabelCap.Colorize(g.Active ? Color.white : ColoredText.SubtleGrayColor),
                 TableColumnWidth.Fill(3f), comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true,
                 sortText: g => g.def.LabelCap),
             TableColumn<Gene>.Text("Category", g => g.def.displayCategory?.LabelCap ?? "",
@@ -162,7 +165,8 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
         var tip = gene.def.DescriptionFull;
         if (gene.Active) return tip;
         var why = gene.Overridden ? "Overridden by a conflicting gene." : "Inactive.";
-        return tip + "\n\n" + why.Colorize(ComponentColor.Error.ToColor());
+        return gene.LabelCap.Colorize(ColoredText.TipSectionTitleColor) + "\n\n" + tip + "\n\n" +
+               why.Colorize(ComponentColor.Error.ToColor());
     }
 
     private static void OpenPicker(Pawn pawn, IEditorContext ctx)
@@ -190,10 +194,13 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
                     sortText: CrumbInfo.Label),
                 TableColumn<GeneDef>.Text("Category", def => def.displayCategory?.LabelCap ?? "",
                     TableColumnWidth.Fixed(130f), ColoredText.SubtleGrayColor, sortable: true),
-                BiostatColumn<GeneDef>("Complexity", "ComplexityDesc", GeneUtility.GCXTex.Texture, def => def.biostatCpx, "0"),
-                BiostatColumn<GeneDef>("Metabolism", "MetabolismDesc", GeneUtility.METTex.Texture, def => def.biostatMet,
+                BiostatColumn<GeneDef>("Complexity", "ComplexityDesc", GeneUtility.GCXTex.Texture,
+                    def => def.biostatCpx, "0"),
+                BiostatColumn<GeneDef>("Metabolism", "MetabolismDesc", GeneUtility.METTex.Texture,
+                    def => def.biostatMet,
                     "+0;-0;0"),
-                BiostatColumn<GeneDef>("Archite capsules", "ArchitesRequiredDesc", GeneUtility.ARCTex.Texture, def => def.biostatArc,
+                BiostatColumn<GeneDef>("Archite capsules", "ArchitesRequiredDesc", GeneUtility.ARCTex.Texture,
+                    def => def.biostatArc,
                     "0;-0;"),
                 TableColumns.Source<GeneDef>(def => def),
             ],
@@ -246,7 +253,8 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
             Align = TableCellAlign.Center,
             SortKey = row => value(row),
             DrawHeader = (cell, header) => cell.Button(
-                header.Sorted == TableSortDirection.None ? null : header.Sorted == TableSortDirection.Descending ? "▼" : "▲",
+                header.Sorted == TableSortDirection.None ? null :
+                header.Sorted == TableSortDirection.Descending ? "▼" : "▲",
                 icon, onClick: _ => header.ToggleSorting(true),
                 variant: ComponentVariant.Ghost, style: header.ButtonStyle).Tooltip(() => tip)
         };
@@ -273,6 +281,61 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
     private static void DrawDetails(UIBranch b, Pawn pawn, GeneFit fit, GeneDef? selected, GeneType type,
         Action<GeneType> setType)
     {
+        var genes = new List<Gene>([.. pawn.genes.Endogenes, .. pawn.genes.Xenogenes]);
+
+        // Option 1: Diff cards
+        b.Div(b4 =>
+        {
+            b4.Collapsible("Diff", b6 =>
+            {
+                
+            b6.Div(b2 =>
+            {
+                foreach (var (i, g) in genes.Index())
+                {
+                    b2.Div(draw: r =>
+                    {
+                        if (i == 3)
+                        {
+                            Widgets.DrawHighlight(r);
+                            Widgets.DrawBoxSolidWithOutline(r, Color.clear, Colors.Focus);
+                        }
+                        else if (i % 5 == 0)
+                            ProfilerGui.Fill(r, Colors.Error with { a = 0.3f });
+                        else if (i % 3 == 0)
+                            ProfilerGui.Fill(r, Colors.Success with { a = 0.3f });
+                        else
+                            Widgets.DrawHighlight(r);
+
+                        Widgets.DrawHighlightIfMouseover(r);
+                        TooltipHandler.TipRegion(r, RowTip(g));
+                        DrawGeneIcon(r.ContractedBy(4f), g, pawn.genes.IsXenogene(g));
+                    }).Size(40f, 40f).Shrink(0f);
+                }
+            }, draw: r => {Widgets.DrawLightHighlight(r);}).Row(4f).MarginBottom(4f).FlexWrap().MinHeight(92f).Padding(4f);
+            });
+        }).Column().WidthFull();
+        // Option 2: Diff table
+        /*b.Text("Diff").MarginBottom(-12f);
+        var s = TableMaxRows(7, RowHeight).Merge(new Style());
+        b.Table(genes, Columns(pawn), RowHeight, g => (pawn.genes.IsXenogene(g) ? "x" : "e") + g.def.defName,
+            rowTooltip: g => RowTip(g), drawRow: (r, g) =>
+            {
+                var i = genes.IndexOf(g);
+                if (i == 3)
+                {
+                    // Widgets.DrawHighlight(r);
+                    Widgets.DrawBoxSolidWithOutline(r, Color.clear, Colors.Focus);
+                }
+                else if (i % 5 == 0)
+                    ProfilerGui.Fill(r, Colors.Error with { a = 0.1f });
+                else if (i % 3 == 0)
+                    ProfilerGui.Fill(r, Colors.Success with { a = 0.1f });
+                // else
+                    // Widgets.DrawHighlight(r);
+            },
+            style: s.Padding(12f));*/
+
         if (selected == null)
         {
             b.Text("No gene selected",
@@ -280,13 +343,22 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
             return;
         }
 
-        b.FormField("Gene type", b2 => b2.Button(type == GeneType.Endogene ? "Endogene" : "Xenogene",
-                size: ComponentSize.Small, onClick: _ => Find.WindowStack.Add(new FloatMenu([
-                    new FloatMenuOption("Endogene (inherited)", () => setType(GeneType.Endogene)),
-                    new FloatMenuOption("Xenogene (implanted)", () => setType(GeneType.Xenogene))
-                ])), style: Box().Width(140f)))
-            .OnHover(Widgets.DrawHighlight).Tooltip(() => "Endogenes are inherited by children; xenogenes are implanted and are not.");
+        b.Div(b2 =>
+        {
+            b2.FormField("Gene type", b3 => b3.Button(type == GeneType.Endogene ? "Endogene" : "Xenogene", onClick: _ =>
+                    Find.WindowStack.Add(new FloatMenu([
+                        new FloatMenuOption("Endogene (inherited)", () => setType(GeneType.Endogene)),
+                        new FloatMenuOption("Xenogene (implanted)", () => setType(GeneType.Xenogene))
+                    ])), style: Box().Width(140f)))
+                .OnHover(Widgets.DrawHighlight).Tooltip(() =>
+                    "Endogenes are inherited by children; xenogenes are implanted and are not.");
+            b2.Div(b3 =>
+            {
+                
+            FitReasons.Draw(b3, fit, selected);
+            }).Column();
+        }).Row().JustifyBetween();
 
-        FitReasons.Draw(b, fit, selected);
+        
     }
 }

@@ -50,6 +50,11 @@ public class Window_Table<T>(
         if (isOwned?.Invoke(row) == true)
             Widgets.DrawBoxSolid(r, new Color(1f, 0.94f, 0.5f, 0.08f));
 
-        if (IsHighlighted(row)) Widgets.DrawHighlightSelected(r);
+        if (IsHighlighted(row))
+        {
+            // Widgets.DrawHighlight(r);
+            Widgets.DrawBoxSolidWithOutline(r, Color.clear, Colors.Focus);
+        }
+            // Widgets.DrawHighlightSelected(r);
     }
 }
