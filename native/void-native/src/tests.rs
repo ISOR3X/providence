@@ -8,7 +8,7 @@ use taffy::style::Overflow;
 
 use crate::measure::{self, MeasureMode, MeasureSize};
 use crate::style::{AutoOverflow, StyleRegistry};
-use crate::tree::{FrameResult, NODE_SCROLL_Y, NodeOut, NodeRecord, VoidTree};
+use crate::tree::{FrameResult, NODE_CLIP_X, NODE_CLIP_Y, NODE_SCROLL_Y, NodeOut, NodeRecord, VoidTree};
 use crate::Registries;
 
 thread_local! {
@@ -67,6 +67,29 @@ fn column() -> Style {
 
 fn fixed(w: f32, h: f32) -> Style {
     Style { size: Size { width: length(w), height: length(h) }, flex_shrink: 0.0, ..Default::default() }
+}
+
+#[test]
+fn hidden_axes_are_flagged_and_keep_absolute_coordinates() {
+    let mut h = Harness::new();
+    let col = h.style(column());
+    let hidden_x = h.style(Style {
+        overflow: Point { x: Overflow::Hidden, y: Overflow::Visible },
+        ..fixed(50.0, 30.0)
+    });
+    let clip = h.style(Style { overflow: Point { x: Overflow::Clip, y: Overflow::Clip }, ..fixed(50.0, 30.0) });
+    let child = h.style(fixed(80.0, 40.0));
+
+    let (_, out) = h.frame(
+        &N(0, col, 0, vec![N(1, hidden_x, 0, vec![]), N(2, clip, 0, vec![N(3, child, 0, vec![])])]),
+        200.0,
+        500.0,
+    );
+
+    assert_eq!(out[1].flags, NODE_CLIP_X);
+    assert_eq!(out[2].flags, NODE_CLIP_X | NODE_CLIP_Y);
+    // A child of a clipping node keeps window coordinates, unlike one of a scroll view.
+    assert_eq!((out[3].x, out[3].y), (out[2].x, out[2].y));
 }
 
 #[test]

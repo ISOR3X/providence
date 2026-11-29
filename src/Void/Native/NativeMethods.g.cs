@@ -17,7 +17,7 @@ namespace Void.Native
         /// <summary>
         ///  Bumped whenever a shared struct or function signature changes.
         /// </summary>
-        public const uint ABI_VERSION = 7;
+        public const uint ABI_VERSION = 8;
         public const int STATUS_OK = 0;
         public const int STATUS_PANIC = 1;
         public const int STATUS_NULL_POINTER = 2;
@@ -57,6 +57,11 @@ namespace Void.Native
         public const ulong STYLE_SET_INSET = 4294967296;
         public const uint NODE_SCROLL_X = 1;
         public const uint NODE_SCROLL_Y = 2;
+        /// <summary>
+        ///  The node hides what sticks out of it on this axis, without scrolling (`Hidden` or `Clip`).
+        /// </summary>
+        public const uint NODE_CLIP_X = 4;
+        public const uint NODE_CLIP_Y = 8;
 
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]

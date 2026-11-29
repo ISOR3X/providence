@@ -38,6 +38,9 @@ pub struct NodeRecord {
 // Bits of `NodeOut::flags`.
 pub const NODE_SCROLL_X: u32 = 0x1;
 pub const NODE_SCROLL_Y: u32 = 0x2;
+/// The node hides what sticks out of it on this axis, without scrolling (`Hidden` or `Clip`).
+pub const NODE_CLIP_X: u32 = 0x4;
+pub const NODE_CLIP_Y: u32 = 0x8;
 
 /// Layout of one record. Positions are absolute, except that children of a scroll container are relative
 /// to the container's content (the coordinate space of `Widgets.BeginScrollView`).
@@ -106,6 +109,9 @@ pub struct VoidTree {
     nodes: Vec<Option<NodeEntry>>,
     generation: u32,
     last_available: Option<(f32, f32)>,
+    /// Whether the last layout ran out of passes while `Auto` containers were still switching, so the next frame has
+    /// to lay out again even when nothing changed.
+    unsettled: bool,
     // Scratch buffers, reused every frame.
     stale: Vec<usize>,
     ids: Vec<NodeId>,
@@ -120,6 +126,7 @@ impl Default for VoidTree {
             nodes: Vec::new(),
             generation: 0,
             last_available: None,
+            unsettled: false,
             stale: Vec::new(),
             ids: Vec::new(),
             children: Vec::new(),
@@ -330,11 +337,12 @@ impl VoidTree {
         // 4. Lay out, but only when something changed or the space did.
         let root = self.ids[0];
         let space = (available_width, available_height);
-        let laid_out = changed || self.last_available != Some(space);
+        let laid_out = changed || self.unsettled || self.last_available != Some(space);
         if laid_out {
             measures.begin_layout();
             // `Auto` containers are laid out as they were last frame, then switched where that turned out wrong
             // and laid out again. Only the frame in which content starts or stops fitting pays for the extra pass.
+            self.unsettled = true;
             for _ in 0..MAX_AUTO_PASSES {
                 let nodes = &self.nodes;
                 self.taffy
@@ -352,6 +360,7 @@ impl VoidTree {
                     )
                     .map_err(|e| e.to_string())?;
                 if !self.switch_auto_containers(records, styles)? {
+                    self.unsettled = false;
                     break;
                 }
             }
@@ -377,6 +386,13 @@ impl VoidTree {
             if if auto.y { scrolling.y } else { style.overflow.y == Overflow::Scroll } {
                 flags |= NODE_SCROLL_Y;
             }
+            // An `Auto` axis that does not scroll has nothing sticking out, so it is not clipped.
+            if !auto.x && matches!(style.overflow.x, Overflow::Hidden | Overflow::Clip) {
+                flags |= NODE_CLIP_X;
+            }
+            if !auto.y && matches!(style.overflow.y, Overflow::Hidden | Overflow::Clip) {
+                flags |= NODE_CLIP_Y;
+            }
 
             let (content_width, content_height) = content_size(layout);
             let o = NodeOut {
@@ -393,7 +409,9 @@ impl VoidTree {
             out[i] = o;
 
             if r.subtree_end as usize > i + 1 {
-                let child_origin = if flags != 0 { (0.0, 0.0) } else { (o.x, o.y) };
+                // Only a scroll view has coordinates of its own; a clip leaves them as they are.
+                let scrolls = flags & (NODE_SCROLL_X | NODE_SCROLL_Y) != 0;
+                let child_origin = if scrolls { (0.0, 0.0) } else { (o.x, o.y) };
                 self.origins.push((r.subtree_end, child_origin.0, child_origin.1));
             }
         }

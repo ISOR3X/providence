@@ -36,13 +36,7 @@ public static partial class Components
             var baseStyle = IconStyles.Get(size);
             var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
 
-            return branch.Div(draw: r =>
-            {
-                using (new GUIColor(iconColor ?? Color.white))
-                {
-                    GUI.DrawTexture(r, icon);
-                }
-            }, style: mergedStyle, id: key);
+            return branch.Div(style: mergedStyle, id: key).Show(icon, iconColor ?? Color.white);
         }
     }
 }

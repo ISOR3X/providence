@@ -21,11 +21,12 @@ public readonly record struct LeafContext
     ///     by. 0 when there is nothing to measure. A 64-bit FNV-1a hash, so equal content always gives the same value
     ///     (string.GetHashCode does not, between runs) and collisions are not a practical concern.
     /// </summary>
-    internal ulong MeasureHash()
+    /// <param name="environment">What else decides a size: see <see cref="Native.Measurer.Environment" />.</param>
+    internal ulong MeasureHash(ulong environment)
     {
         if (text == null) return 0;
 
-        var hash = 14695981039346656037UL;
+        var hash = (14695981039346656037UL ^ environment) * 1099511628211UL;
         hash = (hash ^ (ulong)(fontSize ?? GameFont.Small)) * 1099511628211UL;
         hash = (hash ^ (textWrap ?? true ? 1UL : 0UL)) * 1099511628211UL;
         foreach (var c in text) hash = (hash ^ c) * 1099511628211UL;

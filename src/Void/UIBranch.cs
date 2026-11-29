@@ -28,12 +28,12 @@ public readonly ref struct UIBranch
     private RenderContext Context { get; }
 
     /// <summary>
-    ///     State stored on the branch node, saved across frames.
+    ///     State stored on the branch node, saved across frames, found by its type and <paramref name="key" />.
     ///     Should only store light component data, e.g. scroll position & input buffers.
     /// </summary>
     public T UpsertState<T>(string key, Func<T> init) where T : class
     {
-        return _tree.Nodes.Upsert(_key, key, init);
+        return _tree.Nodes.Upsert(_key, key, init, true);
     }
 
     /// <summary>
@@ -48,25 +48,25 @@ public readonly ref struct UIBranch
     ///     Extend the context for a subtree.
     ///     Note that while it creates a new UIBranch instance it does not create any new nodes on the native tree.
     /// </summary>
-    public void Provide<T>(string key, T value, Action<UIBranch> builder)
+    public void Provide<T>(T value, Action<UIBranch> builder, string? name = null)
     {
-        builder(new UIBranch(_tree, _key, Context.With(key, value)));
+        builder(new UIBranch(_tree, _key, Context.With(value, name)));
     }
 
     /// <summary>
     ///     Read the context for a subtree.
     /// </summary>
-    public T Inject<T>(string key)
+    public T Inject<T>(string? name = null)
     {
-        return Context.Get<T>(key);
+        return Context.Get<T>(name);
     }
 
     /// <summary>
     ///     Read the context for a subtree when a component can render without it.
     /// </summary>
-    public bool TryInject<T>(string key, out T value)
+    public bool TryInject<T>(out T value, string? name = null)
     {
-        return Context.TryGet(key, out value);
+        return Context.TryGet(out value, name);
     }
 
     /// <param name="blocksInput">
@@ -107,7 +107,9 @@ public readonly ref struct UIBranch
         if (id != null) return id;
         if (file == null) throw new ArgumentNullException(nameof(file), "No id and no caller file path.");
         if (CallerKeys.TryGetValue((file, line), out var key)) return key;
-        return CallerKeys[(file, line)] = $"{file}_{line}";
+        var made = CallerKeys[(file, line)] = $"{file}_{line}";
+        SiteKey.Of(made).FromCallSite = true;
+        return made;
     }
 
     /// <summary>

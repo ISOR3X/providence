@@ -13,18 +13,7 @@ public static partial class Components
         {
             var key = UIBranch.ResolveKey(id, file, line);
 
-            // How it looks is only known once the build is over, so the draw callback asks its node.
-            UINode node = default;
-            node = branch.Div(context: new LeafContext { text = text }, draw: r =>
-            {
-                var look = node.TextStyle;
-                using (new GUIColor(look.Color))
-                using (new TextBlock(look.Font, look.Anchor, look.Wrap))
-                {
-                    Widgets.Label(r, look.Wrap ? text : text.Truncate(r.width));
-                }
-            }, style: style, id: key);
-            return node;
+            return branch.Div(context: new LeafContext { text = text }, style: style, id: key).Show(text);
         }
     }
 }

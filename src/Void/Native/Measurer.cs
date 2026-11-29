@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
 using static Void.Native.NativeMethods;
@@ -25,6 +26,19 @@ internal static unsafe class Measurer
     ///     inside that call.
     /// </summary>
     internal static FrameBuffer? Frame;
+
+    /// <summary>
+    ///     What decides how big text is besides the text itself: the UI scale, whether the tiny font is drawn as the small
+    ///     one, and the language, whose fonts may differ. It goes into every measure hash, so sizes measured under other
+    ///     settings are not used.
+    /// </summary>
+    public static ulong Environment()
+    {
+        var scale = (ulong)BitConverter.SingleToInt32Bits(Prefs.UIScale);
+        var tiny = Text.TinyFontSupported ? 1UL : 0UL;
+        var language = (ulong)RuntimeHelpers.GetHashCode(LanguageDatabase.activeLanguage);
+        return (((scale * 1099511628211UL) ^ tiny) * 1099511628211UL) ^ language;
+    }
 
     /// <summary>
     ///     Installs the measure callback into the native side.

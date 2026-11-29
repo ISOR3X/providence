@@ -1,8 +1,10 @@
+using System.Reflection;
 using UnityEngine;
 using Verse;
 using Providence.Components;
 using Void;
 using Void.Components;
+using Void.Native;
 using static Providence.Tests.TestFixture;
 using static Void.Styles;
 
@@ -42,10 +44,231 @@ internal static class HandlerTests
         yield return new TestCase("state", "nodes from one call site have their own state", StatePerNode);
         yield return new TestCase("state", "collapsibles from one call site open on their own", CollapsiblesApart,
             NeedsPaint: true);
+        yield return new TestCase("layers", "hidden overflow cuts off drawing and clicks, not coordinates",
+            HiddenClips, NeedsPaint: true);
+        yield return new TestCase("layers", "an overlay is on top and gets out of scroll views and clips",
+            OverlayOnTop, NeedsPaint: true);
+        yield return new TestCase("state", "state and context are found by type", TypedStateAndContext);
+        yield return new TestCase("state", "a build that throws is replaced by a notice and tried again", BuildThrows);
+        yield return new TestCase("style", "a cached style cannot be changed, and lengths are whole pixels",
+            FrozenAndWhole);
+        yield return new TestCase("style", "text, icons and backgrounds are painted by the tree", PaintsContent,
+            NeedsPaint: true);
+        yield return new TestCase("showcase", "every tab of the component showcase draws, popover included",
+            ShowcaseDraws, NeedsPaint: true);
         yield return new TestCase("style", "merging keeps the edges that are not overridden", MergeKeepsEdges);
         yield return new TestCase("style", "text style is inherited until a node sets its own", TextInherits);
         yield return new TestCase("style", "styling a node changes it and not the shared style", NodeStyling,
             NeedsPaint: true);
+    }
+
+    // A box of 100 by 40 that clips a child twice its height.
+    private static void HiddenClips()
+    {
+        var log = new List<string>();
+        using var tree = new UITree();
+        var outsideOrigin = Vector2.zero;
+        var insideOrigin = Vector2.zero;
+        var childRect = default(Rect);
+
+        void Build(UIBranch root)
+        {
+            root.Div(draw: _ => outsideOrigin = GUIUtility.GUIToScreenPoint(Vector2.zero),
+                builder: box => box.Div(draw: r =>
+                {
+                    insideOrigin = GUIUtility.GUIToScreenPoint(Vector2.zero);
+                    childRect = r;
+                }, style: Box().Size(100f, 80f).FlexNone()).OnClick(_ => log.Add("child")),
+                style: Column().Size(100f, 40f).OverflowHidden());
+        }
+
+        Probe(tree, Build, new Vector2(50f, 20f));
+        Expect(log.SequenceEqual(["child"]), $"a click inside the box gave [{string.Join(",", log)}]");
+        Expect(insideOrigin == outsideOrigin, $"clipping moved the coordinates from {outsideOrigin} to {insideOrigin}");
+        Expect(childRect.height == 80f, $"the child was drawn as {childRect}");
+
+        log.Clear();
+        Probe(tree, Build, new Vector2(50f, 60f));
+        Expect(log.Count == 0, $"a click on the part cut off gave [{string.Join(",", log)}]");
+    }
+
+    // A scroll view of 100 by 40 with an overlay hanging out below it, over a clickable node.
+    private static void OverlayOnTop()
+    {
+        var log = new List<string>();
+        var order = new List<string>();
+        using var tree = new UITree();
+        var overlayRect = default(Rect);
+        var clicked = default(ClickEvent);
+        var treeAt = Vector2.zero;
+
+        void Build(UIBranch root)
+        {
+            root.Div(scroll =>
+            {
+                scroll.Div(anchor => anchor.Div(draw: r =>
+                    {
+                        order.Add("overlay");
+                        overlayRect = r;
+                    }, style: Box().Absolute().InsetTop(20f).InsetLeft(0f).Size(100f, 60f))
+                    .Overlay().OnClick(e =>
+                    {
+                        log.Add("overlay");
+                        clicked = e;
+                    }), style: Box().Size(100f, 20f).FlexNone());
+            }, style: Column().Size(100f, 40f).FlexNone().OverflowYScroll());
+            root.Div(draw: _ => order.Add("below"), style: Box().Size(100f, 60f).FlexNone())
+                .OnClick(_ => log.Add("below")).OnHover(_ => log.Add("hover below"));
+        }
+
+        // Below the scroll view: the overlay reaches there, over the node under it.
+        treeAt = Probe(tree, Build, new Vector2(50f, 60f));
+        Expect(log.SequenceEqual(["overlay"]), $"a click on the overlay gave [{string.Join(",", log)}]");
+        Expect(order.Count >= 2 && order[^1] == "overlay", $"drawn in the order [{string.Join(",", order)}]");
+        Expect(overlayRect.position == treeAt + new Vector2(0f, 20f), $"the overlay was drawn at {overlayRect}");
+        Expect(clicked.Rect == overlayRect && clicked.ScreenRect == overlayRect,
+            $"the click has {clicked.Rect} and {clicked.ScreenRect}, the overlay {overlayRect}");
+
+        // Below the overlay the node is there as before.
+        log.Clear();
+        Probe(tree, Build, new Vector2(50f, 90f));
+        Expect(log.SequenceEqual(["below", "hover below"]) || log.SequenceEqual(["hover below", "below"]),
+            $"a click beside the overlay gave [{string.Join(",", log)}]");
+    }
+
+    /// <summary>
+    ///     A press, a release and a repaint with the real mouse at <paramref name="at" /> in a tree of 400 by 300.
+    ///     Returns where the tree was drawn.
+    /// </summary>
+    private static Vector2 Probe(UITree tree, Action<UIBranch> build, Vector2 at)
+    {
+        var e = Event.current;
+        var (saved, real) = (e.type, e.mousePosition);
+        var origin = real - at;
+        foreach (var type in new[] { EventType.MouseDown, EventType.MouseUp, EventType.Repaint })
+        {
+            try
+            {
+                e.type = type;
+                tree.Build(root => build(root), Column().Size(400f, 300f).ItemsStart());
+                tree.Draw(new Rect(origin.x, origin.y, 400f, 300f));
+            }
+            finally
+            {
+                e.type = saved;
+                GUIUtility.hotControl = 0;
+            }
+        }
+
+        return origin;
+    }
+
+    // There is nothing to read back from the screen, so this checks that painting every kind runs, in a scroll view and
+    // an overlay too, without an error.
+    private static void PaintsContent()
+    {
+        using var tree = new UITree();
+        Probe(tree, root => root.Div(scroll =>
+        {
+            scroll.Text("wrapped text");
+            scroll.Text("truncated text that is far too long for the box").NoWrap().Width(40f);
+            scroll.Icon(TexButton.Delete, Color.red);
+            scroll.Div().Background(Color.blue).Size(20f, 20f);
+            scroll.Div(o => o.Text("over")).Overlay().Absolute().InsetTop(0f);
+        }, style: Column().Size(200f, 60f).OverflowYScroll()), new Vector2(5f, 5f));
+    }
+
+    // The window is Void's own and internal, so it is reached by name. A new one per tab, as a tree is only built once
+    // a frame.
+    private static void ShowcaseDraws()
+    {
+        var type = typeof(UITree).Assembly.GetType("Void.Windows.Window_ComponentShowcase", true)!;
+        const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+        var tab = type.GetField("_tab", hidden)!;
+        var popover = type.GetField("_popover", hidden)!;
+        var menuRow = type.GetField("_menuRow", hidden)!;
+
+        var e = Event.current;
+        var saved = e.type;
+        try
+        {
+            e.type = EventType.Repaint;
+            foreach (var value in Enum.GetValues(tab.FieldType))
+            {
+                var window = (Window)Activator.CreateInstance(type)!;
+                tab.SetValue(window, value);
+                popover.SetValue(window, true);
+                menuRow.SetValue(window, 1);
+                var errors = Errors.Count;
+                window.DoWindowContents(new Rect(0f, 0f, 724f, 724f));
+                window.PostClose();
+                Expect(Errors.Count == errors, $"the {value} tab logged an error");
+            }
+        }
+        finally
+        {
+            e.type = saved;
+        }
+    }
+
+    private static void TypedStateAndContext()
+    {
+        using var tree = new UITree();
+        var list = false;
+        var found = "";
+
+        tree.Build(root =>
+        {
+            var node = root.Div();
+            node.UpsertState("x", () => new List<int>());
+            // The same name for another type is other state, not a failed cast.
+            list = node.UpsertState("x", () => new List<string>()).Count == 0;
+
+            root.Provide("outer", b => b.Provide(7, inner => inner.Provide("named", deepest =>
+                found = $"{deepest.Inject<string>()},{deepest.Inject<int>()},{deepest.Inject<string>("n")}," +
+                        $"{deepest.TryInject<float>(out _)}", "n")));
+        });
+
+        Expect(list, "state of two types under one name collided");
+        Expect(found == "outer,7,named,False", $"context gave [{found}]");
+    }
+
+    private static void BuildThrows()
+    {
+        using var tree = new UITree();
+        tree.Build(_ => throw new InvalidOperationException("on purpose"));
+
+        var logged = Errors.Count(error => error.Contains("on purpose"));
+        Errors.RemoveAll(error => error.Contains("on purpose"));
+        Expect(logged == 1, $"the failure was logged {logged} times");
+        Expect(tree.NodeCount == 0, $"a failed build left {tree.NodeCount} nodes");
+
+        // The same frame: nothing was built, so this is not skipped.
+        tree.Build(root => root.Div());
+        Expect(tree.NodeCount == 2, $"the next build gave {tree.NodeCount} nodes");
+    }
+
+    private static void FrozenAndWhole()
+    {
+        var cache = new StyleCache<int>(width => Box().Width(width));
+        var style = cache.Get(10);
+        var threw = false;
+        try
+        {
+            style.Width(20f);
+        }
+        catch (InvalidOperationException)
+        {
+            threw = true;
+        }
+
+        Expect(threw && style.width!.Value.value == 10f, "a cached style was changed");
+        Expect(style.Merge(Box()).Width(20f).width!.Value.value == 20f, "a merged copy could not be changed");
+
+        var rounded = Box().Width(10.4f).PadTop(2.6f);
+        Expect(rounded.width!.Value.value == 10f && rounded.padding!.Value.Top.value == 3f,
+            $"lengths became {rounded.width!.Value.value} and {rounded.padding!.Value.Top.value}");
+        Expect(Box().Width(Dimension.Percent(0.5f)).width!.Value.value == 0.5f, "a percentage was rounded");
     }
 
     private static void TextInherits()

@@ -18,7 +18,10 @@ internal enum Interact : byte
     Occlude = 4,
 
     /// <summary>A click on it does not stop at it: the next clickable node under the mouse gets the click too.</summary>
-    Bubble = 8
+    Bubble = 8,
+
+    /// <summary>The node and what is in it are drawn on top of the rest of the tree.</summary>
+    Overlay = 16
 }
 
 /// <summary>The input of one node: what it wants, and where its handlers are.</summary>
@@ -28,6 +31,16 @@ internal struct NodeInput
 
     /// <summary>One more than the index into <see cref="FrameBuffer.HandlerSets" />, 0 for none.</summary>
     public int Handler;
+}
+
+/// <summary>
+///     What a node shows that the tree can paint by itself, without a <c>draw</c> callback: a string, drawn with the
+///     node's <see cref="TextStyle" />, or a <see cref="UnityEngine.Texture" />, drawn in <see cref="Tint" />.
+/// </summary>
+internal struct NodeContent
+{
+    public object? Value;
+    public Color Tint;
 }
 
 /// <summary>The callbacks of a node. Only nodes that have any use a slot, so most nodes cost nothing.</summary>
@@ -49,6 +62,8 @@ internal sealed class FrameBuffer
     private const int InitialCapacity = 64;
 
     public LeafContext?[] Contexts = new LeafContext?[InitialCapacity];
+
+    public NodeContent[] Contents = new NodeContent[InitialCapacity];
 
     public int Count;
     public Action<Rect>?[] Draws = new Action<Rect>?[InitialCapacity];
@@ -77,6 +92,7 @@ internal sealed class FrameBuffer
         // Release the previous frame's callbacks and contents so whatever they captured can be collected.
         Array.Clear(Draws, 0, Count);
         Array.Clear(Contexts, 0, Count);
+        Array.Clear(Contents, 0, Count);
         Array.Clear(Styles, 0, Count);
         Array.Clear(Inputs, 0, Count);
         Array.Clear(HandlerSets, 0, HandlerCount);
@@ -95,6 +111,7 @@ internal sealed class FrameBuffer
         {
             Array.Resize(ref Records, Count * 2);
             Array.Resize(ref Contexts, Count * 2);
+            Array.Resize(ref Contents, Count * 2);
             Array.Resize(ref Draws, Count * 2);
             Array.Resize(ref Layouts, Count * 2);
             Array.Resize(ref Inputs, Count * 2);

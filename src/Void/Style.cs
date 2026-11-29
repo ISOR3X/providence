@@ -22,19 +22,20 @@ public unsafe class Style : IEquatable<Style>, IStyleable
     /// </summary>
     public const float ScrollbarGutter = UIUtility.ScrollBarWidth + GenUI.GapTiny;
 
+    private Color? _backgroundColor;
+    private Color? _color;
+    private GameFont? _fontSize;
+    private TextAnchor? _textAnchor;
+    private bool? _wordWrap;
     private TaffyTrackSizingFunction[]? _gridAutoColumns;
     private TaffyTrackSizingFunction[]? _gridAutoRows;
     private TaffyTrackSizingFunction[]? _gridTemplateColumns;
     private TaffyTrackSizingFunction[]? _gridTemplateRows;
 
     // Visual fields, which layout does not see. The text ones are inherited by a node's children (see TextStyle);
-    // backgroundColor is only read by components.
-    public Color? backgroundColor;
-    public Color? color;
+    // backgroundColor fills the node it is on, under everything else the node draws.
 
     internal StyleDesc desc;
-    public GameFont? fontSize;
-    public TextAnchor? textAnchor;
 
     /// <summary>
     ///     Incremented by every layout setter, so a node that saw this instance last frame can tell whether it was
@@ -42,7 +43,58 @@ public unsafe class Style : IEquatable<Style>, IStyleable
     /// </summary>
     internal int version;
 
-    public bool? wordWrap;
+    private bool _frozen;
+
+
+    public Color? backgroundColor
+    {
+        get => _backgroundColor;
+        set
+        {
+            Changing();
+            _backgroundColor = value;
+        }
+    }
+
+    public Color? color
+    {
+        get => _color;
+        set
+        {
+            Changing();
+            _color = value;
+        }
+    }
+
+    public GameFont? fontSize
+    {
+        get => _fontSize;
+        set
+        {
+            Changing();
+            _fontSize = value;
+        }
+    }
+
+    public TextAnchor? textAnchor
+    {
+        get => _textAnchor;
+        set
+        {
+            Changing();
+            _textAnchor = value;
+        }
+    }
+
+    public bool? wordWrap
+    {
+        get => _wordWrap;
+        set
+        {
+            Changing();
+            _wordWrap = value;
+        }
+    }
 
     // Grid tracks are arrays, which the description can only point to, so they are kept here and attached when
     // the style is registered.
@@ -51,8 +103,8 @@ public unsafe class Style : IEquatable<Style>, IStyleable
         get => _gridAutoColumns;
         set
         {
+            Changing();
             _gridAutoColumns = value;
-            version++;
         }
     }
 
@@ -61,8 +113,8 @@ public unsafe class Style : IEquatable<Style>, IStyleable
         get => _gridAutoRows;
         set
         {
+            Changing();
             _gridAutoRows = value;
-            version++;
         }
     }
 
@@ -71,8 +123,8 @@ public unsafe class Style : IEquatable<Style>, IStyleable
         get => _gridTemplateColumns;
         set
         {
+            Changing();
             _gridTemplateColumns = value;
-            version++;
         }
     }
 
@@ -81,8 +133,8 @@ public unsafe class Style : IEquatable<Style>, IStyleable
         get => _gridTemplateRows;
         set
         {
+            Changing();
             _gridTemplateRows = value;
-            version++;
         }
     }
 
@@ -173,61 +225,61 @@ public unsafe class Style : IEquatable<Style>, IStyleable
     public TaffyDimension? flexBasis
     {
         get => Get(STYLE_SET_FLEX_BASIS, desc.flex_basis);
-        set => desc.flex_basis = Set(STYLE_SET_FLEX_BASIS, value);
+        set => desc.flex_basis = Set(STYLE_SET_FLEX_BASIS, Whole(value));
     }
 
     public TaffyDimension? width
     {
         get => Get(STYLE_SET_WIDTH, desc.width);
-        set => desc.width = Set(STYLE_SET_WIDTH, value);
+        set => desc.width = Set(STYLE_SET_WIDTH, Whole(value));
     }
 
     public TaffyDimension? height
     {
         get => Get(STYLE_SET_HEIGHT, desc.height);
-        set => desc.height = Set(STYLE_SET_HEIGHT, value);
+        set => desc.height = Set(STYLE_SET_HEIGHT, Whole(value));
     }
 
     public TaffyDimension? minWidth
     {
         get => Get(STYLE_SET_MIN_WIDTH, desc.min_width);
-        set => desc.min_width = Set(STYLE_SET_MIN_WIDTH, value);
+        set => desc.min_width = Set(STYLE_SET_MIN_WIDTH, Whole(value));
     }
 
     public TaffyDimension? minHeight
     {
         get => Get(STYLE_SET_MIN_HEIGHT, desc.min_height);
-        set => desc.min_height = Set(STYLE_SET_MIN_HEIGHT, value);
+        set => desc.min_height = Set(STYLE_SET_MIN_HEIGHT, Whole(value));
     }
 
     public TaffyDimension? maxWidth
     {
         get => Get(STYLE_SET_MAX_WIDTH, desc.max_width);
-        set => desc.max_width = Set(STYLE_SET_MAX_WIDTH, value);
+        set => desc.max_width = Set(STYLE_SET_MAX_WIDTH, Whole(value));
     }
 
     public TaffyDimension? maxHeight
     {
         get => Get(STYLE_SET_MAX_HEIGHT, desc.max_height);
-        set => desc.max_height = Set(STYLE_SET_MAX_HEIGHT, value);
+        set => desc.max_height = Set(STYLE_SET_MAX_HEIGHT, Whole(value));
     }
 
     public TaffyAxes? gap
     {
         get => Get(STYLE_SET_GAP, desc.gap);
-        set => desc.gap = Set(STYLE_SET_GAP, value);
+        set => desc.gap = Set(STYLE_SET_GAP, Whole(value));
     }
 
     public TaffyEdges? padding
     {
         get => Get(STYLE_SET_PADDING, desc.padding);
-        set => desc.padding = Set(STYLE_SET_PADDING, value);
+        set => desc.padding = Set(STYLE_SET_PADDING, Whole(value));
     }
 
     public TaffyEdges? margin
     {
         get => Get(STYLE_SET_MARGIN, desc.margin);
-        set => desc.margin = Set(STYLE_SET_MARGIN, value);
+        set => desc.margin = Set(STYLE_SET_MARGIN, Whole(value));
     }
 
     /// <summary>
@@ -244,7 +296,7 @@ public unsafe class Style : IEquatable<Style>, IStyleable
     public TaffyEdges? inset
     {
         get => Get(STYLE_SET_INSET, desc.inset);
-        set => desc.inset = Set(STYLE_SET_INSET, value);
+        set => desc.inset = Set(STYLE_SET_INSET, Whole(value));
     }
 
     public TaffyGridPlacement? gridColumn
@@ -296,7 +348,7 @@ public unsafe class Style : IEquatable<Style>, IStyleable
     /// <returns>The value to store: the given one, or the default when cleared, so unset fields are always zero.</returns>
     private T Set<T>(ulong bit, T? value) where T : struct
     {
-        version++;
+        Changing();
         if (value.HasValue) desc.set_mask |= bit;
         else desc.set_mask &= ~bit;
         return value.GetValueOrDefault();
@@ -339,6 +391,49 @@ public unsafe class Style : IEquatable<Style>, IStyleable
         return a != null && b != null && a.SequenceEqual(b);
     }
 
+    /// <summary>
+    ///     Makes every later change throw, for a style that is shared. A copy (<see cref="Merge" />) or a node styled
+    ///     from it can be changed.
+    /// </summary>
+    /// <returns>This style.</returns>
+    public Style Freeze()
+    {
+        _frozen = true;
+        return this;
+    }
+
+    private void Changing()
+    {
+        if (_frozen)
+            throw new InvalidOperationException(
+                "This style is shared and frozen. Change a copy (Merge), or the node it is given to.");
+        version++;
+    }
+
+    // Layout rounds to whole pixels anyway; rounding here keeps lengths that differ by less (a dragged width) from each
+    // registering a native style of its own. Percentages and fractions are left alone.
+    private static TaffyDimension? Whole(TaffyDimension? d)
+    {
+        return d is { } value ? Whole(value) : null;
+    }
+
+    private static TaffyDimension Whole(TaffyDimension d)
+    {
+        return d.Unit == TaffyUnit.Length ? new TaffyDimension(MathF.Round(d.value), TaffyUnit.Length) : d;
+    }
+
+    private static TaffyAxes? Whole(TaffyAxes? axes)
+    {
+        return axes is { } a ? new TaffyAxes(Whole(a.Width), Whole(a.Height)) : null;
+    }
+
+    private static TaffyEdges? Whole(TaffyEdges? edges)
+    {
+        return edges is { } e
+            ? new TaffyEdges(Whole(e.Top), Whole(e.Right), Whole(e.Bottom), Whole(e.Left))
+            : null;
+    }
+
     Style IStyleable.EditStyle()
     {
         return this;
@@ -352,11 +447,11 @@ public unsafe class Style : IEquatable<Style>, IStyleable
         _gridTemplateRows = source?._gridTemplateRows;
         _gridAutoColumns = source?._gridAutoColumns;
         _gridAutoRows = source?._gridAutoRows;
-        color = source?.color;
-        backgroundColor = source?.backgroundColor;
-        fontSize = source?.fontSize;
-        textAnchor = source?.textAnchor;
-        wordWrap = source?.wordWrap;
+        _color = source?.color;
+        _backgroundColor = source?.backgroundColor;
+        _fontSize = source?.fontSize;
+        _textAnchor = source?.textAnchor;
+        _wordWrap = source?.wordWrap;
         version++;
     }
 

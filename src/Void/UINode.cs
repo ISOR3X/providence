@@ -58,7 +58,7 @@ public readonly struct UINode : IStyleable
     /// </summary>
     public T UpsertState<T>(string key, Func<T> init) where T : class
     {
-        return Tree.Nodes.Upsert(Key, key, init);
+        return Tree.Nodes.Upsert(Key, key, init, true);
     }
 
     /// <summary>
@@ -90,6 +90,16 @@ public readonly struct UINode : IStyleable
 
         own.CopyFrom(style);
         return style = own;
+    }
+
+    /// <summary>
+    ///     Gives the node something the tree paints by itself, after its <c>draw</c> callbacks: see
+    ///     <see cref="NodeContent" />. Cheaper than a callback, which is one or two objects per node and frame.
+    /// </summary>
+    internal UINode Show(object content, Color tint = default)
+    {
+        Tree.Frame.Contents[_index] = new NodeContent { Value = content, Tint = tint };
+        return this;
     }
 
     /// <summary>
@@ -173,6 +183,21 @@ public readonly struct UINode : IStyleable
     public UINode Occlude()
     {
         Want(Interact.Occlude);
+        return this;
+    }
+
+    /// <summary>
+    ///     Draws this node and what is in it on top of the rest of the tree, out of the scroll views and clips it is in,
+    ///     and keeps the mouse from what is under it (see <see cref="Occlude" />): for a popover or a dropdown.
+    ///     <para>
+    ///         Only drawing and the mouse change, not layout: give it <c>Absolute</c> and an inset to place it against
+    ///         its parent without taking room there. Inside a scroll view it still counts towards how far that scrolls.
+    ///         It cannot leave the window, and it is not drawn while the node it is in is scrolled out of sight.
+    ///     </para>
+    /// </summary>
+    public UINode Overlay()
+    {
+        Want(Interact.Overlay | Interact.Occlude);
         return this;
     }
 

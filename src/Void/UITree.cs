@@ -1,3 +1,4 @@
+using RimWorld;
 using UnityEngine;
 using Verse;
 using Void.Native;
@@ -29,18 +30,29 @@ public unsafe class UITree : IDisposable
     internal readonly FrameBuffer Frame = new();
     internal readonly NodeTable Nodes = new();
 
-    /// <summary>The scroll views currently open while drawing: the index at which each closes, and its state.</summary>
-    private readonly List<(int end, ScrollState state, WheelGuard guard, bool masked)> _openScrollViews = [];
+    /// <summary>
+    ///     The scroll views and clips currently open while drawing, innermost last.
+    /// </summary>
+    private readonly List<Scope> _scopes = [];
 
-    /// <summary>Scratch stack of <see cref="HitTest" />: where each open ancestor's subtree ends, and the offset and clip it gives its children.</summary>
-    private readonly List<(int end, Vector2 offset, Rect clip)> _hitStack = [];
+    /// <summary>
+    ///     The overlays still to draw, found while drawing what is below them: the node, and where it is in the window
+    ///     compared to its layout (it may be in a scroll view, which it is drawn outside of).
+    /// </summary>
+    private readonly List<(int node, Vector2 shift, int depth)> _overlays = [];
+
+    /// <summary>Scratch stack of <see cref="HitTest" />, one entry per open ancestor.</summary>
+    private readonly List<HitScope> _hitStack = [];
 
     /// <summary>The nodes with something to do with the mouse that the mouse is over, topmost first, and where they are on screen. See <see cref="HitTest" />.</summary>
     private readonly List<int> _hits = [];
     private readonly List<Rect> _hitRects = [];
 
-    /// <summary>Scratch list of <see cref="HitTest" />: the same nodes, bottom first, before the ones hidden are dropped.</summary>
-    private readonly List<(int node, Rect rect)> _candidates = [];
+    /// <summary>The rects the nodes in <see cref="_hits" /> are drawn with: see <see cref="ClickEvent.Rect" />.</summary>
+    private readonly List<Rect> _hitDrawRects = [];
+
+    /// <summary>Scratch list of <see cref="HitTest" />: the same nodes before they are ordered and the hidden dropped.</summary>
+    private readonly List<Candidate> _candidates = [];
 
     /// <summary>The nodes in <see cref="_hits" /> are the ones whose mark is the current stamp, so looking one up costs nothing.</summary>
     private int[] _hoverMark = new int[64];
@@ -62,6 +74,9 @@ public unsafe class UITree : IDisposable
 
     private bool _disposed;
 
+    /// <summary>Whether the last build threw.</summary>
+    private bool _failed;
+
     /// <summary>
     ///     Whether an input event was handled since the last build. IMGUI sends several events in a frame (Layout, input,
     ///     Repaint) but a build is only repeated within a frame after one of these: the callbacks of a build hold the
@@ -75,6 +90,9 @@ public unsafe class UITree : IDisposable
     private VoidTree* _native = void_tree_new();
 
     private float _rootHeight;
+
+    /// <summary>A rect that holds everything, for where nothing cuts a node off.</summary>
+    private static readonly Rect Everywhere = new(-100000f, -100000f, 200000f, 200000f);
 
     /// <summary>Tells trees apart where their nodes would otherwise share a name, such as IMGUI control names.</summary>
     internal int Id { get; } = ++_created;
@@ -108,12 +126,16 @@ public unsafe class UITree : IDisposable
         try
         {
             builder(new UIBranch(this, NodeTable.Root));
+            _failed = false;
         }
-        catch
+        catch (Exception e)
         {
-            // A half-built frame has unclosed nodes; draw nothing rather than send it.
+            // A half-built frame has unclosed nodes, so a notice is drawn instead of it. Nothing is swept, so state is
+            // still there when a later build gets through, and one is tried at the next event.
+            Log.ErrorOnce($"[{VoidMod.ModName}] Building a UI tree failed: {e}", e.ToString().GetHashCode());
             Frame.Clear();
-            throw;
+            _failed = true;
+            return;
         }
 
         Frame.Close(root);
@@ -134,6 +156,7 @@ public unsafe class UITree : IDisposable
     /// </summary>
     private void Resolve()
     {
+        var environment = Measurer.Environment();
         _textStack.Clear();
         for (var i = 0; i < Frame.Count; i++)
         {
@@ -152,7 +175,7 @@ public unsafe class UITree : IDisposable
                     fontSize = context.fontSize ?? text.Font, textWrap = context.textWrap ?? text.Wrap
                 };
                 Frame.Contexts[i] = resolved;
-                record.measure_hash = Nodes.Measure(record.key, resolved);
+                record.measure_hash = Nodes.Measure(record.key, resolved, environment);
             }
 
             if (record.subtree_end > i + 1) _textStack.Add(((int)record.subtree_end, text));
@@ -177,6 +200,12 @@ public unsafe class UITree : IDisposable
     {
         // Read before drawing: a callback can mark the event as used.
         var type = Event.current.type;
+        if (_failed && !_disposed && type == EventType.Repaint)
+            using (new GUIColor(ColorLibrary.RedReadable))
+            {
+                Widgets.Label(rect, "This view failed to draw. The log has the error.");
+            }
+
         if (_disposed || Frame.Count == 0 || type == EventType.Layout) return _rootHeight;
 
         if (_laidOutFor != (rect, availableHeight, _buildCount)) LayOut(rect, availableHeight);
@@ -224,40 +253,76 @@ public unsafe class UITree : IDisposable
 
     private void DrawNodes()
     {
-        var debug = VoidMod.Settings.drawDebug;
-        _openScrollViews.Clear();
+        _scopes.Clear();
+        _overlays.Clear();
 
         // A blocker under the mouse hides the mouse from everything drawn before it, in two ways. Moving the mouse
         // away is what makes Mouse.IsOver false (hover), but GUI.Button and scroll views do not care where it is, so
         // clicks, drags and scrolling are also hidden by marking the event as used (see MouseMask).
         // A control that is already being dragged keeps its mouse, so it is not hidden then.
-        var occluder = HitTest(Event.current.mousePosition);
+        var (occluder, occluderDepth) = HitTest(Event.current.mousePosition);
         if (GUIUtility.hotControl != 0) occluder = -1;
 
         // Controls also ignore an event that is already used, which does not depend on where they think the mouse is.
         // Painting needs the real type, so only the events that click, drag or scroll are changed.
         var type = Event.current.type;
-        var maskType = type is EventType.MouseDown or EventType.MouseUp or EventType.MouseDrag or EventType.ScrollWheel;
-        var mask = new MouseMask(maskType);
+        var pass = new DrawPass(type, CanHide(type), occluder, occluderDepth);
 
-        // Closes the scroll views even if a draw callback throws, so IMGUI's clip stack stays balanced.
+        DrawRange(0, Frame.Count, Vector2.zero, 0, pass);
+
+        // Overlays go on top of everything else, in the order they were found; one inside another is found while that
+        // is drawn, so it ends up above it.
+        for (var k = 0; k < _overlays.Count; k++)
+        {
+            var (node, shift, depth) = _overlays[k];
+            DrawRange(node, (int)Frame.Records[node].subtree_end, shift, depth, pass);
+        }
+
+        // Back at the top: every scroll view is closed, so the mouse is where the nodes were hit tested. A vanilla
+        // control drawn above has had its chance, and has used the event if it took it.
+        DispatchClicks();
+    }
+
+    /// <summary>
+    ///     Draws the nodes from <paramref name="start" /> up to <paramref name="end" />: the whole tree but its overlays,
+    ///     or one overlay.
+    /// </summary>
+    /// <param name="shift">What to add to a node's layout to get the rect to draw it with, outside any scroll view.</param>
+    /// <param name="depth">How many overlays these nodes are in.</param>
+    private void DrawRange(int start, int end, Vector2 shift, int depth, DrawPass pass)
+    {
+        var debug = VoidMod.Settings.drawDebug;
+        var mask = new MouseMask(pass.MaskType);
+
+        // Closes the scroll views and clips even if a draw callback throws, so IMGUI's clip stack stays balanced.
         try
         {
-            for (var i = 0; i < Frame.Count; i++)
+            for (var i = start; i < end; i++)
             {
                 // Unity works out the mouse again from its own when a clip is pushed or popped (a scroll view begins or
                 // ends), which also throws away a hidden mouse. So the mask is lifted before the clip changes and put on
                 // again for each node, from what the mouse is in the clip it is drawn in.
                 mask.Lift();
 
-                // Close the scroll views whose content ended before this node.
-                CloseScopes(i);
+                // Close the scroll views and clips whose content ended before this node.
+                while (_scopes.Count > 0 && i >= _scopes[^1].End) CloseScope(pass.MaskType);
 
+                var inner = _scopes.Count > 0 ? _scopes[^1] : default;
+                var nodeShift = _scopes.Count > 0 ? inner.Shift : shift;
+                var windowOffset = _scopes.Count > 0 ? inner.WindowOffset : shift;
                 var layout = Frame.Layouts[i];
-                var rect = new Rect(layout.x, layout.y, layout.width, layout.height);
+                var rect = new Rect(layout.x + nodeShift.x, layout.y + nodeShift.y, layout.width, layout.height);
 
-                // Inside a scroll view, skip nodes that are scrolled out of sight, along with their children.
-                if (_openScrollViews.Count > 0 && !_openScrollViews[^1].state.VisibleRect.Overlaps(rect))
+                // An overlay waits until the rest is drawn.
+                if (i != start && (Frame.Inputs[i].Flags & Interact.Overlay) != 0)
+                {
+                    _overlays.Add((i, windowOffset, depth + 1));
+                    i = (int)Frame.Records[i].subtree_end - 1;
+                    continue;
+                }
+
+                // Inside a scroll view or clip, skip nodes that are out of sight, along with their children.
+                if (_scopes.Count > 0 && !inner.Visible.Overlaps(rect))
                 {
                     i = (int)Frame.Records[i].subtree_end - 1;
                     continue;
@@ -265,47 +330,103 @@ public unsafe class UITree : IDisposable
 
                 // Everything before the blocker is under it, including the nodes the blocker is inside of. The blocker
                 // itself and what follows it are above everything blocked.
-                var masked = i < occluder;
+                var masked = pass.Occluder >= 0 &&
+                             (depth < pass.OccluderDepth || (depth == pass.OccluderDepth && i < pass.Occluder));
                 mask.Set(masked);
 
+                var paints = pass.Type == EventType.Repaint;
+                if (paints && Frame.Styles[i]?.backgroundColor is { } background)
+                    Widgets.DrawBoxSolid(rect, background);
                 Frame.Draws[i]?.Invoke(rect);
-                if (Frame.Inputs[i].Flags != Interact.None && _hoverMark[i] == _hoverStamp && type == EventType.Repaint)
+                if (paints) PaintContent(i, rect);
+                if (Frame.Inputs[i].Flags != Interact.None && _hoverMark[i] == _hoverStamp &&
+                    pass.Type == EventType.Repaint)
                     RunHover(i, rect);
                 if (debug) Widgets.DrawRectFast(rect, Color.red with { a = 0.25f });
 
+                var subtreeEnd = (int)Frame.Records[i].subtree_end;
+                var visible = _scopes.Count > 0 ? inner.Visible : Everywhere;
                 if ((layout.flags & (NODE_SCROLL_X | NODE_SCROLL_Y)) != 0)
                 {
                     mask.Lift();
-                    var state = BeginScrollView(Frame.Records[i].key, rect, layout, masked && maskType, out var guard);
-                    _openScrollViews.Add(((int)Frame.Records[i].subtree_end, state, guard, masked));
+                    var nested = InScrollView();
+                    var state = BeginScrollView(Frame.Records[i].key, rect, layout, nested, masked && pass.MaskType,
+                        out var guard);
+                    // The children are in the content's coordinates, which start where the view is, less the scrolling.
+                    var origin = rect.position - state.pos;
+                    var seen = new Rect(visible.position - origin, visible.size);
+                    _scopes.Add(new Scope(subtreeEnd, true, guard, masked, Intersect(state.VisibleRect, seen),
+                        Vector2.zero, layout.x + windowOffset.x - state.pos.x, layout.y + windowOffset.y - state.pos.y));
+                }
+                else if ((layout.flags & (NODE_CLIP_X | NODE_CLIP_Y)) != 0 && subtreeEnd > i + 1)
+                {
+                    mask.Lift();
+                    var clip = ClipRect(rect, layout.flags);
+                    // Clipped without moving the coordinates: the children stay where they were laid out.
+                    GUI.BeginClip(clip, -clip.position, Vector2.zero, false);
+                    _scopes.Add(new Scope(subtreeEnd, false, default, masked, Intersect(visible, clip), nodeShift,
+                        windowOffset.x, windowOffset.y));
                 }
             }
 
             mask.Lift();
-            CloseScopes(int.MaxValue);
+            while (_scopes.Count > 0) CloseScope(pass.MaskType);
         }
         finally
         {
             mask.Lift();
-            for (var i = _openScrollViews.Count - 1; i >= 0; i--)
-                EndScrollView(_openScrollViews[i].guard, false);
-            _openScrollViews.Clear();
+            while (_scopes.Count > 0) CloseScope(false);
         }
+    }
 
-        // Back at the top: every scroll view is closed, so the mouse is where the nodes were hit tested. A vanilla
-        // control drawn above has had its chance, and has used the event if it took it.
-        DispatchClicks();
-
-        // Closes the scroll views that ended at or before `upTo`, innermost first. The mouse is not hidden when this is
-        // called.
-        void CloseScopes(int upTo)
+    /// <summary>Paints what a node shows by itself, if anything: see <see cref="NodeContent" />.</summary>
+    private void PaintContent(int index, Rect rect)
+    {
+        ref var content = ref Frame.Contents[index];
+        switch (content.Value)
         {
-            while (_openScrollViews.Count > 0 && upTo >= _openScrollViews[^1].end)
-            {
-                EndScrollView(_openScrollViews[^1].guard, _openScrollViews[^1].masked && maskType);
-                _openScrollViews.RemoveAt(_openScrollViews.Count - 1);
-            }
+            case string text:
+                var look = Frame.Text[index];
+                using (new GUIColor(look.Color))
+                using (new TextBlock(look.Font, look.Anchor, look.Wrap))
+                {
+                    Widgets.Label(rect, look.Wrap ? text : text.Truncate(rect.width));
+                }
+
+                break;
+            case Texture texture:
+                using (new GUIColor(content.Tint))
+                {
+                    GUI.DrawTexture(rect, texture);
+                }
+
+                break;
         }
+    }
+
+    private bool InScrollView()
+    {
+        foreach (var scope in _scopes)
+            if (scope.IsScrollView)
+                return true;
+        return false;
+    }
+
+    /// <summary>Closes the innermost scroll view or clip. The mouse is not hidden when this is called.</summary>
+    private void CloseScope(bool maskType)
+    {
+        var scope = _scopes[^1];
+        _scopes.RemoveAt(_scopes.Count - 1);
+        if (scope.IsScrollView) EndScrollView(scope.Guard, scope.Masked && maskType);
+        else GUI.EndClip();
+    }
+
+    /// <summary>A node's rect on the axes it clips, and as good as endless on the others.</summary>
+    private static Rect ClipRect(Rect rect, uint flags)
+    {
+        if ((flags & NODE_CLIP_X) == 0) (rect.x, rect.width) = (Everywhere.x, Everywhere.width);
+        if ((flags & NODE_CLIP_Y) == 0) (rect.y, rect.height) = (Everywhere.y, Everywhere.height);
+        return rect;
     }
 
     /// <summary>
@@ -316,6 +437,7 @@ public unsafe class UITree : IDisposable
     private struct MouseMask(bool maskType)
     {
         private bool _on;
+        private bool _typeHidden;
         private Vector2 _position;
         private EventType _type;
 
@@ -331,8 +453,9 @@ public unsafe class UITree : IDisposable
             var current = Event.current;
             _position = current.mousePosition;
             _type = current.type;
+            _typeHidden = maskType && CanHide(_type);
             current.mousePosition = new Vector2(-10000f, -10000f);
-            if (maskType) current.type = EventType.Used;
+            if (_typeHidden) current.type = EventType.Used;
             _on = true;
         }
 
@@ -341,71 +464,92 @@ public unsafe class UITree : IDisposable
             if (!_on) return;
             var current = Event.current;
             current.mousePosition = _position;
-            if (maskType) current.type = _type;
+            if (_typeHidden) current.type = _type;
             _on = false;
         }
     }
 
     /// <summary>
     ///     Works out which nodes with something to do with the mouse the mouse is over, as they are on screen: scrolled
-    ///     by the scroll views they are in and cut off by them. They go into <see cref="_hits" /> topmost first (a node
-    ///     drawn later is above one drawn earlier), and the walk stops at the first node that is occluded: whatever is
-    ///     drawn before one of those is not under the mouse.
+    ///     by the scroll views they are in, and cut off by those and by clips, none of which reach into an overlay. They
+    ///     go into <see cref="_hits" /> topmost first (an overlay is above what is not, and otherwise a node drawn later
+    ///     is above one drawn earlier), and the walk stops at the first node that is occluded: whatever is drawn before
+    ///     one of those is not under the mouse.
     /// </summary>
-    /// <returns>The index of that occluding node, or -1.</returns>
-    private int HitTest(Vector2 mouse)
+    /// <returns>The index of that occluding node, or -1, and how many overlays it is in.</returns>
+    private (int node, int depth) HitTest(Vector2 mouse)
     {
         _hits.Clear();
         _hitRects.Clear();
+        _hitDrawRects.Clear();
         _hoverStamp++;
         var last = Frame.LastInteractive;
-        if (last < 0) return -1;
+        if (last < 0) return (-1, 0);
         if (_hoverMark.Length < Frame.Count) Array.Resize(ref _hoverMark, Math.Max(Frame.Count, _hoverMark.Length * 2));
 
         // Children of a scroll view are laid out in its content space (see NodeOut): they sit at the view's position
-        // minus how far it is scrolled, and only the part inside the view is on screen. Other nodes add nothing.
+        // minus how far it is scrolled, and only the part inside the view is on screen. Other nodes move nothing.
         var stack = _hitStack;
         stack.Clear();
-        stack.Add((int.MaxValue, Vector2.zero, new Rect(-1e7f, -1e7f, 2e7f, 2e7f)));
+        stack.Add(new HitScope(int.MaxValue, Vector2.zero, Vector2.zero, Everywhere, false, 0));
 
         _candidates.Clear();
         for (var i = 0; i <= last; i++)
         {
-            while (stack[^1].end <= i) stack.RemoveAt(stack.Count - 1);
-            var (_, offset, clip) = stack[^1];
+            while (stack[^1].End <= i) stack.RemoveAt(stack.Count - 1);
+            var scope = stack[^1];
             var l = Frame.Layouts[i];
-            var screen = new Rect(l.x + offset.x, l.y + offset.y, l.width, l.height);
+            var screen = new Rect(l.x + scope.Offset.x, l.y + scope.Offset.y, l.width, l.height);
+            var flags = Frame.Inputs[i].Flags;
 
-            if (Frame.Inputs[i].Flags != Interact.None && i > 0 && clip.Contains(mouse) && screen.Contains(mouse))
-                _candidates.Add((i, screen));
+            if ((flags & Interact.Overlay) != 0 && i > 0)
+                // Drawn outside every scroll view and clip it is in, at the place it has there.
+                scope = scope with { Shift = scope.Offset, Clip = Everywhere, Depth = scope.Depth + 1 };
+            // A node out of sight is not drawn, and neither is anything in it, overlays included.
+            else if (!scope.Hidden && scope.Clip != Everywhere && !scope.Clip.Overlaps(screen))
+                scope = scope with { Hidden = true };
+
+            if (flags != Interact.None && i > 0 && !scope.Hidden && scope.Clip.Contains(mouse) && screen.Contains(mouse))
+                _candidates.Add(new Candidate(i, scope.Depth, screen,
+                    new Rect(l.x + scope.Shift.x, l.y + scope.Shift.y, l.width, l.height)));
 
             var end = (int)Frame.Records[i].subtree_end;
             if (end <= i + 1) continue;
 
-            if ((l.flags & (NODE_SCROLL_X | NODE_SCROLL_Y)) == 0)
+            if ((l.flags & (NODE_SCROLL_X | NODE_SCROLL_Y)) != 0)
             {
-                stack.Add((end, offset, clip));
-                continue;
+                var pos = Nodes.Get<ScrollState>(Frame.Records[i].key, "scroll")?.pos ?? Vector2.zero;
+                var view = new Rect(screen.x, screen.y, screen.width - l.scrollbar_width,
+                    screen.height - l.scrollbar_height);
+                scope = scope with
+                {
+                    Offset = new Vector2(screen.x - pos.x, screen.y - pos.y), Shift = Vector2.zero,
+                    Clip = Intersect(scope.Clip, view)
+                };
+            }
+            else if ((l.flags & (NODE_CLIP_X | NODE_CLIP_Y)) != 0)
+            {
+                scope = scope with { Clip = Intersect(scope.Clip, ClipRect(screen, l.flags)) };
             }
 
-            var pos = Nodes.Get<ScrollState>(Frame.Records[i].key, "scroll")?.pos ?? Vector2.zero;
-            var view = new Rect(screen.x, screen.y, screen.width - l.scrollbar_width, screen.height - l.scrollbar_height);
-            stack.Add((end, new Vector2(screen.x - pos.x, screen.y - pos.y), Intersect(clip, view)));
+            stack.Add(scope with { End = end });
         }
 
-        var occluder = -1;
+        // Bottom first, the order they are drawn in.
+        _candidates.Sort(static (a, b) => a.Depth != b.Depth ? a.Depth - b.Depth : a.Node - b.Node);
+
         for (var k = _candidates.Count - 1; k >= 0; k--)
         {
-            var (node, rect) = _candidates[k];
-            _hits.Add(node);
-            _hitRects.Add(rect);
-            _hoverMark[node] = _hoverStamp;
-            if ((Frame.Inputs[node].Flags & Interact.Occlude) == 0) continue;
-            occluder = node;
-            break;
+            var candidate = _candidates[k];
+            _hits.Add(candidate.Node);
+            _hitRects.Add(candidate.Screen);
+            _hitDrawRects.Add(candidate.Draw);
+            _hoverMark[candidate.Node] = _hoverStamp;
+            if ((Frame.Inputs[candidate.Node].Flags & Interact.Occlude) != 0)
+                return (candidate.Node, candidate.Depth);
         }
 
-        return occluder;
+        return (-1, 0);
     }
 
     /// <summary>Runs the hover and tooltip handlers of a node the mouse is over, where the node is drawn.</summary>
@@ -478,8 +622,7 @@ public unsafe class UITree : IDisposable
             }
 
 
-            var l = Frame.Layouts[node];
-            var click = new ClickEvent(new Rect(l.x, l.y, l.width, l.height), _hitRects[k], button, modifiers, clickCount);
+            var click = new ClickEvent(_hitDrawRects[k], _hitRects[k], button, modifiers, clickCount);
             var handler = Frame.HandlerSets[Frame.Inputs[node].Handler - 1].Click;
             current.Use();
             handler?.Invoke(click);
@@ -499,7 +642,8 @@ public unsafe class UITree : IDisposable
     ///     Opens a scroll view for a scrolling node. Its children were laid out relative to its content, which is the
     ///     coordinate space inside the scroll view.
     /// </summary>
-    private ScrollState BeginScrollView(ulong key, Rect rect, NodeOut layout, bool hideEvent, out WheelGuard guard)
+    private ScrollState BeginScrollView(ulong key, Rect rect, NodeOut layout, bool nested, bool hideEvent,
+        out WheelGuard guard)
     {
         var scrollX = (layout.flags & NODE_SCROLL_X) != 0;
         var scrollY = (layout.flags & NODE_SCROLL_Y) != 0;
@@ -519,10 +663,10 @@ public unsafe class UITree : IDisposable
         var current = Event.current;
         // A scroll view that is under a blocker still has to begin, but without taking the event.
         var typeBefore = current.type;
+        hideEvent &= CanHide(typeBefore);
         if (hideEvent) current.type = EventType.Used;
         if (current.type == EventType.ScrollWheel && rect.Contains(current.mousePosition))
         {
-            var nested = _openScrollViews.Count > 0;
             var canScroll = CanScroll(current.delta, scrollX, scrollY, state.pos, viewRect, visibleWidth, visibleHeight);
             if (nested && (WheelLatch.Active || !canScroll))
             {
@@ -545,6 +689,7 @@ public unsafe class UITree : IDisposable
     {
         var current = Event.current;
         var typeBefore = current.type;
+        hideEvent &= CanHide(typeBefore);
         if (hideEvent) current.type = EventType.Used;
 
         // Still unused here means no nested view took it, so this outermost view is about to.
@@ -552,6 +697,16 @@ public unsafe class UITree : IDisposable
         Widgets.EndScrollView();
         if (guard.Masked) current.type = guard.Restore;
         else if (hideEvent) current.type = typeBefore;
+    }
+
+    /// <summary>
+    ///     Whether an event of this type is hidden from a control by marking it as used: one that clicks, drags or
+    ///     scrolls. Nothing else is touched. In particular not Ignore, which is what an event reads as inside a clip that
+    ///     does not hold the mouse: writing that back would lose it for everything outside the clip.
+    /// </summary>
+    private static bool CanHide(EventType type)
+    {
+        return type is EventType.MouseDown or EventType.MouseUp or EventType.MouseDrag or EventType.ScrollWheel;
     }
 
     private static bool CanScroll(Vector2 delta, bool scrollX, bool scrollY, Vector2 pos, Rect viewRect, float visibleWidth,
@@ -565,6 +720,36 @@ public unsafe class UITree : IDisposable
                 (delta.x < 0f ? pos.x > epsilon : pos.x < viewRect.width - visibleWidth - epsilon);
         return x || y;
     }
+
+    /// <summary>What every part of drawing one event shares.</summary>
+    private readonly record struct DrawPass(EventType Type, bool MaskType, int Occluder, int OccluderDepth);
+
+    /// <summary>An open scroll view or clip.</summary>
+    /// <param name="End">The index of the first node that is no longer in it.</param>
+    /// <param name="Visible">What of it can be seen, in its children's coordinates.</param>
+    /// <param name="Shift">What to add to a child's layout to get the rect to draw it with.</param>
+    private readonly record struct Scope(
+        int End,
+        bool IsScrollView,
+        WheelGuard Guard,
+        bool Masked,
+        Rect Visible,
+        Vector2 Shift,
+        float WindowX,
+        float WindowY)
+    {
+        /// <summary>What to add to a child's layout to get where it is in the window.</summary>
+        public Vector2 WindowOffset => new(WindowX, WindowY);
+    }
+
+    /// <param name="Offset">What to add to a child's layout to get where it is in the window.</param>
+    /// <param name="Shift">What to add to a child's layout to get the rect it is drawn with.</param>
+    /// <param name="Clip">The part of the window its children can be seen in.</param>
+    /// <param name="Hidden">Whether it is out of sight, so none of it is drawn.</param>
+    /// <param name="Depth">How many overlays its children are in.</param>
+    private readonly record struct HitScope(int End, Vector2 Offset, Vector2 Shift, Rect Clip, bool Hidden, int Depth);
+
+    private readonly record struct Candidate(int Node, int Depth, Rect Screen, Rect Draw);
 
     private struct WheelGuard
     {

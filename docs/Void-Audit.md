@@ -23,14 +23,24 @@ Where these differ from the text below, these apply.
 
 Done on `refactor/void-audit`:
 
-- Bugs 1, 2, 3, 5, 6, 7 and 8, with tests for 1-3 and 5 where the game can show them. Bug 1 (focus names) has no test
-  of its own. Making `UIBranch` a `ref struct` turned up four captured outer branches in Providence.
-- `GUIColor` and `LeafContext` are structs, `UIBranch` a `ref struct`.
+- Bugs 1-8 and the smaller items under section 1. Bug 1 (focus names) has no test of its own, nor have the measure
+  environment and unsettled `Auto` layouts. Making `UIBranch` a `ref struct` turned up four captured outer branches in
+  Providence.
+- `GUIColor` and `LeafContext` are structs. Text, icons and backgrounds are painted from data, without closures.
 - Stacking `OnHover` and `Tooltip`, `UINode.Paint`, the `Button` content slot, `FormField` in Void, `Action<ClickEvent>`
   everywhere, `rowNode`/`itemNode`, `UINode` from `Table` and `Collapsible`, `InputNumber` steps.
-- Both `Table` overloads now paint and sort alike (`TableOptions.PaintRows` turns painting off). Kept two overloads
+- Both `Table` overloads paint and sort alike (`TableOptions.PaintRows` turns painting off). Kept two overloads
   instead of one.
-- Inherited text style, and the `StyleBuilder` methods on nodes. A button's content now gets its font and color.
+- Inherited text style, and the `StyleBuilder` methods on nodes. Cached styles are frozen, lengths are whole pixels.
+- `Overflow.Hidden`/`Clip` clip, and `UINode.Overlay` draws a subtree above the rest. An overlay does not leave the
+  window, does not flip or anchor itself, counts towards the scroll size of a view it is in, and is gone while the node
+  it is in is scrolled out of sight.
+- Typed state and context. With debug drawing on, a warning for state that only a node's position identifies.
+- Found on the way: hiding an event inside a clip that does not hold the mouse wrote `Ignore` back, losing the click
+  for everything outside it.
+
+Allocations per frame in the bench, from the start of this work to its end: 30x6 grid 47 to 10 KB, 120x6 grid 185 to
+36 KB, editor general 191 to 151 KB, editor appearance 251 to 181 KB.
 
 Open:
 
@@ -40,8 +50,9 @@ Open:
 - Providence still passes inline `Style` objects, so the editor's style allocations stay until call sites move to node
   modifiers.
 - Which components take `color`, `variant` and `size`.
-- Bug 4 (clipping), the overlay pass, paint data instead of closures, and the smaller items under section 1.
-- Hot reload with `ref struct UIBranch` is unchecked: the repository has no hot reload reference to build with.
+- `Style` still holds layout and paint, and its equality covers layout only (3.2, item 3).
+- Not checked by eye. Hot reload with `ref struct UIBranch` is unchecked: the repository has no hot reload reference to
+  build with.
 
 ## Verdict
 

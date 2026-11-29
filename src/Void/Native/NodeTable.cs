@@ -1,3 +1,5 @@
+using Verse;
+
 namespace Void.Native;
 
 /// <summary>
@@ -21,6 +23,9 @@ internal sealed class SiteKey : IEquatable<SiteKey>
 
     public readonly int Hash;
     public readonly string Name;
+
+    /// <summary>Whether it was made for a call site, as opposed to given as an id.</summary>
+    public bool FromCallSite;
 
     private SiteKey(string name)
     {
@@ -196,38 +201,57 @@ internal sealed class NodeTable
     }
 
     /// <returns>The hash the native side caches the content's measurements by, or 0 when there is nothing to measure.</returns>
-    public ulong Measure(ulong key, LeafContext? context)
+    public ulong Measure(ulong key, LeafContext? context, ulong environment)
     {
         if (context is not { } content) return 0;
 
         ref var slot = ref _slots[key];
 
         // Components usually pass the same values every frame (often the same string).
-        if (slot.context is { } last && last.Equals(content)) return slot.measureHash;
+        if (slot.environment == environment && slot.context is { } last && last.Equals(content))
+            return slot.measureHash;
 
         slot.context = content;
-        return slot.measureHash = content.MeasureHash();
+        slot.environment = environment;
+        return slot.measureHash = content.MeasureHash(environment);
     }
 
     /// <summary>
-    ///     The state stored on <paramref name="node" /> under <paramref name="key" />, created with
-    ///     <paramref name="init" /> the first time. State must be a reference type so components can change it.
+    ///     The state of type <typeparamref name="T" /> stored on <paramref name="node" /> under <paramref name="key" />,
+    ///     created with <paramref name="init" /> the first time. State must be a reference type so components can change
+    ///     it.
     /// </summary>
-    public T Upsert<T>(ulong node, string key, Func<T> init) where T : class
+    /// <param name="warnIfPositional">
+    ///     With debug drawing on, say so when the node's state is told apart from a sibling's only by their order.
+    /// </param>
+    public T Upsert<T>(ulong node, string key, Func<T> init, bool warnIfPositional = false) where T : class
     {
         ref var slot = ref _slots[node];
         var states = slot.state ??= [];
-        if (states.TryGetValue(key, out var existing)) return (T)existing;
+        if (states.TryGetValue((typeof(T), key), out var existing)) return (T)existing;
+
+        if (warnIfPositional && VoidMod.Settings.drawDebug) WarnIfPositional(slot.path, typeof(T));
 
         var created = init();
-        states[key] = created;
+        states[(typeof(T), key)] = created;
         return created;
     }
 
     public T? Get<T>(ulong node, string key) where T : class
     {
         var states = _slots[node].state;
-        return states != null && states.TryGetValue(key, out var existing) ? (T)existing : null;
+        return states != null && states.TryGetValue((typeof(T), key), out var existing) ? (T)existing : null;
+    }
+
+    // Reordering or removing an earlier sibling hands such a node's state to another one.
+    private static void WarnIfPositional(NodePath path, Type state)
+    {
+        if (path.Occurrence == 0 || !path.Sibling.FromCallSite) return;
+
+        Log.WarningOnce(
+            $"[{VoidMod.ModName}] {state.Name} is kept on a node that only its position tells apart from its siblings " +
+            $"({path.Sibling.Name}). Give it an id if they can be reordered or removed.",
+            path.Sibling.Hash ^ state.GetHashCode());
     }
 
     private void Touch(ulong key)
@@ -257,7 +281,8 @@ internal sealed class NodeTable
 
         public LeafContext? context;
         public ulong measureHash;
+        public ulong environment;
 
-        public Dictionary<string, object>? state;
+        public Dictionary<(Type type, string name), object>? state;
     }
 }
