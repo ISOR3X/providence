@@ -43,6 +43,12 @@ public abstract class PickerFit<T> where T : notnull
         return Of(item).Status;
     }
 
+    /// <summary>Forgets every answer, for when what they are judged against has changed.</summary>
+    public void Invalidate()
+    {
+        _cache.Clear();
+    }
+
     /// <summary>Adds what is wrong with the item, and which rules it breaks, to <paramref name="result" />.</summary>
     protected abstract void Check(T item, Result result);
 

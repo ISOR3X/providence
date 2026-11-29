@@ -3,14 +3,12 @@ using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
-using Verse.ProfilerUI;
 using Void;
 using Void.Components;
 using Void.Native;
 using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
-using Random = System.Random;
 
 /// <summary>
 ///     Adds single genes to a pawn, whatever its xenotype: the xenotype keeps its name and its own genes, and the gene
@@ -51,7 +49,7 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
         // Under the table even when it is empty, which is when a gene is most wanted.
         b.Div(b2 =>
         {
-            b2.Button("Add gene...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+            b2.Button("Edit genes...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenPicker(t, ctx));
             b2.Button("Presets", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenPresets(t));
@@ -124,7 +122,7 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
         return
         [
             new TableColumn<Gene>("", (cell, g) => cell.Div(
-                draw: r => DrawGeneIcon(r, g, pawn.genes.IsXenogene(g)),
+                draw: r => DrawGeneIcon(r, g.def, pawn.genes.IsXenogene(g), g.Active),
                 style: Box().Size(IconSize, IconSize).Shrink(0f))) { Width = TableColumnWidth.Fixed(40f) },
             TableColumn<Gene>.Text("Gene",
                 g => g.def.LabelCap.Colorize(g.Active ? Color.white : ColoredText.SubtleGrayColor),
@@ -148,16 +146,16 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
     ///     The icon the way the game's gene tab draws it: on the frame of its kind (archite, xenogene or endogene), and
     ///     greyed while the gene is not active.
     /// </summary>
-    private static void DrawGeneIcon(Rect r, Gene gene, bool xenogene)
+    internal static void DrawGeneIcon(Rect r, GeneDef def, bool xenogene, bool active)
     {
-        var background = gene.def.biostatArc > 0 ? ArchiteBackground :
+        var background = def.biostatArc > 0 ? ArchiteBackground :
             xenogene ? XenogeneBackground : EndogeneBackground;
-        var iconColor = gene.def.IconColor;
-        using (new GUIColor(gene.Active ? Color.white : ColoredText.SubtleGrayColor))
+        var iconColor = def.IconColor;
+        using (new GUIColor(active ? Color.white : ColoredText.SubtleGrayColor))
         {
             GUI.DrawTexture(r, background.Texture);
-            if (!gene.Active) iconColor.a = 0.75f;
-            Widgets.DefIcon(r, gene.def, scale: 0.9f, color: iconColor);
+            if (!active) iconColor.a = 0.3f;
+            Widgets.DefIcon(r, def, scale: 0.9f, color: iconColor);
         }
     }
 
@@ -172,14 +170,12 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
 
     private static void OpenPicker(Pawn pawn, IEditorContext ctx)
     {
-        var fit = new GeneFit(pawn);
-        // Chosen in the details and kept while the picker is open, so a run of genes is added the same way. A pawn
-        // whose xenotype is inheritable gets endogenes by default, as the genes of such a xenotype are.
-        var type = pawn.genes.Xenotype.inheritable && !pawn.genes.UniqueXenotype
-            ? GeneType.Endogene
-            : GeneType.Xenogene;
+        var draft = new GeneDraft(pawn);
+        var fit = new GeneFit(pawn, draft);
+        var diff = new GeneDiffView(draft);
+        Window_Table<GeneDef> window = null!;
 
-        Find.WindowStack.Add(new Window_Table<GeneDef>(
+        window = new Window_Table<GeneDef>(
             GeneUtility.GenesInOrder,
             [
                 // TableColumn<GeneDef>.Text("Status", def => fit.Status(def), TableColumnWidth.Fixed(90f),
@@ -206,7 +202,7 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
                 TableColumns.Source<GeneDef>(def => def),
             ],
             ctx.Window,
-            "Add gene",
+            "Edit genes",
             [
                 new RowFilter_DefContentSource<GeneDef>(),
                 new RowFilter_Property<GeneDef>("Category", def => def.displayCategory?.LabelCap.ToString()),
@@ -217,24 +213,25 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
                 new RowFilter_Property<GeneDef>("Gives",
                     def => Gives(def)),
                 new RowFilter_Toggle<GeneDef>("Compatible", fit.Compatible,
-                    "Only genes that can be added and will work: not already had, prerequisite present, no conflict " +
-                    "with an active gene, old enough, not disabled by the pawn's mutant type.", true),
+                    "Only genes that will work: prerequisite present, no conflict with another active gene, old " +
+                    "enough, not disabled by the pawn's mutant type.", true),
                 new RowFilter_Toggle<GeneDef>("Within limits", fit.WithinLimits,
                     "The game's restrictions for building a xenotype: no archite genes, and metabolism may not drop " +
                     "below the minimum. Leave off to ignore them, as the xenotype editor's \"ignore restrictions\"."),
-                new RowFilter_Toggle<GeneDef>("Hide owned", def => fit.Has(def) == null,
+                new RowFilter_Toggle<GeneDef>("Hide owned",
+                    def => !pawn.genes.HasEndogene(def) && !pawn.genes.HasXenogene(def),
                     "Hide genes the pawn already has."),
             ],
             def => def.LabelCap,
-            detailsSlot: (b, _, selected) => DrawDetails(b, pawn, fit, selected, type, t => type = t),
-            rowTooltip: def => FitReasons.Tooltip(fit, def, def.DescriptionFull),
-            onApply: def =>
+            detailsSlot: (b, _, selected) =>
             {
-                if (pawn.genes.AddGene(def, type == GeneType.Xenogene) == null)
-                    Messages.Message($"{pawn.LabelShortCap} already has {def.LabelCap} as an endogene.",
-                        MessageTypeDefOf.RejectInput, false);
+                diff.Draw(b, selected, window.Focus);
+                DrawDetails(b, draft, diff.Highlighted(selected));
             },
-            isOwned: def => fit.Has(def) != null));
+            rowTooltip: def => FitReasons.Tooltip(fit, def, def.DescriptionFull),
+            draft: draft,
+            summarySlot: b => DrawSummary(b, draft));
+        Find.WindowStack.Add(window);
     }
 
     /// <summary>
@@ -279,87 +276,70 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
             yield return "Appearance";
     }
 
-    private static void DrawDetails(UIBranch b, Pawn pawn, GeneFit fit, GeneDef? selected, GeneType type,
-        Action<GeneType> setType)
+    /// <summary>How many genes the draft adds, removes and changes, and what that does to the totals.</summary>
+    private static void DrawSummary(UIBranch b, GeneDraft draft)
     {
-        var genes = new List<Gene>([.. pawn.genes.Endogenes, .. pawn.genes.Xenogenes]);
-
-        // Option 1: Diff cards
-        b.Div(b4 =>
-        {
-            b4.Collapsible("Diff", b6 =>
+        b.Div(b2 =>
             {
-                
-            b6.Div(b2 =>
-            {
-                foreach (var (i, g) in genes.Index())
-                {
-                    b2.Div(draw: r =>
+                b2.Div(b3 =>
                     {
-                        if (i == 3)
-                        {
-                            Widgets.DrawHighlight(r);
-                            Widgets.DrawBoxSolidWithOutline(r, Color.clear, Colors.Focus);
-                        }
-                        else if (i % 5 == 0)
-                            ProfilerGui.Fill(r, Colors.Error with { a = 0.3f });
-                        else if (i % 3 == 0)
-                            ProfilerGui.Fill(r, Colors.Success with { a = 0.3f });
-                        else
-                            Widgets.DrawHighlight(r);
+                        Count(b3, GeneChange.Added, "+", Colors.Success, "to add");
+                        Count(b3, GeneChange.Removed, "−", Colors.Error, "to remove");
+                        Count(b3, GeneChange.Edited, "~", Colors.Info, "to change");
+                    }, draw: r => {Widgets.DrawLightHighlight(r); Widgets.DrawHighlightIfMouseover(r);}).PadX(4f).GapX(4f);
 
-                        Widgets.DrawHighlightIfMouseover(r);
-                        TooltipHandler.TipRegion(r, RowTip(g));
-                        DrawGeneIcon(r.ContractedBy(4f), g, pawn.genes.IsXenogene(g));
-                    }).Size(40f, 40f).Shrink(0f);
-                }
-            }, draw: r => {Widgets.DrawLightHighlight(r);}).Row(4f).MarginBottom(4f).FlexWrap().MinHeight(92f).Padding(4f);
-            });
-        }).Column().WidthFull();
-        // Option 2: Diff table
-        /*b.Text("Diff").MarginBottom(-12f);
-        var s = TableMaxRows(7, RowHeight).Merge(new Style());
-        b.Table(genes, Columns(pawn), RowHeight, g => (pawn.genes.IsXenogene(g) ? "x" : "e") + g.def.defName,
-            rowTooltip: g => RowTip(g), drawRow: (r, g) =>
-            {
-                var i = genes.IndexOf(g);
-                if (i == 3)
-                {
-                    // Widgets.DrawHighlight(r);
-                    Widgets.DrawBoxSolidWithOutline(r, Color.clear, Colors.Focus);
-                }
-                else if (i % 5 == 0)
-                    ProfilerGui.Fill(r, Colors.Error with { a = 0.1f });
-                else if (i % 3 == 0)
-                    ProfilerGui.Fill(r, Colors.Success with { a = 0.1f });
-                // else
-                    // Widgets.DrawHighlight(r);
-            },
-            style: s.Padding(12f));*/
+                var now = draft.Totals(false);
+                var then = draft.Totals(true);
+                Badge(b2, GeneUtility.GCXTex.Texture, Change(now.Complexity, then.Complexity, false), null,
+                    "ComplexityTotal", "ComplexityTotalDesc");
+                Badge(b2, GeneUtility.METTex.Texture, Change(now.Metabolism, then.Metabolism, true),
+                    then.Metabolism < GeneTuning.BiostatRange.TrueMin ? ComponentColor.Warning.ToColor() : null,
+                    "MetabolismTotal", "MetabolismTotalDesc");
+                Badge(b2, GeneUtility.ARCTex.Texture, Change(now.Archites, then.Archites, false), null,
+                    "ArchitesRequired",
+                    "ArchitesRequiredDesc");
+            }
+        ).Row().Gap(4f);
+        return;
 
-        if (selected == null)
+        void Count(UIBranch row, GeneChange change, string mark, Color color, string what)
         {
-            b.Text("No gene selected",
-                Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
-            return;
+            var count = draft.Entries.Count(e => e.Change == change);
+            if (count == 0) return;
+            row.Text($"{mark}{count}", Box().NoWrap().TextColor(color), id: mark)
+                .Tooltip(() => $"{count} gene(s) {what}.");
         }
+
+        static string Change(int from, int to, bool signed)
+        {
+            string Show(int value) => signed ? value.ToStringWithSign() : value.ToString();
+            return from == to ? Show(from) : $"{Show(from)} → {Show(to)}";
+        }
+    }
+
+    private static void DrawDetails(UIBranch b, GeneDraft draft, GeneEntry? entry)
+    {
+        // A gene the pawn has or is getting shows and changes its own type; otherwise this is what the next addition
+        // gets.
+        var type = entry == null ? draft.Type : entry.Xenogene ? GeneType.Xenogene : GeneType.Endogene;
 
         b.Div(b2 =>
         {
             b2.FormField("Gene type", b3 => b3.Button(type == GeneType.Endogene ? "Endogene" : "Xenogene", onClick: _ =>
                     Find.WindowStack.Add(new FloatMenu([
-                        new FloatMenuOption("Endogene (inherited)", () => setType(GeneType.Endogene)),
-                        new FloatMenuOption("Xenogene (implanted)", () => setType(GeneType.Xenogene))
-                    ])), style: Box().Width(140f)))
+                        TypeOption("Endogene (inherited)", GeneType.Endogene),
+                        TypeOption("Xenogene (implanted)", GeneType.Xenogene)
+                    ])), disabled: entry is { Change: GeneChange.Removed }, style: Box().Width(140f)))
                 .OnHover(Widgets.DrawHighlight).Tooltip(() =>
                     "Endogenes are inherited by children; xenogenes are implanted and are not.");
-            b2.Div(b3 =>
-            {
-                
-            FitReasons.Draw(b3, fit, selected);
-            }).Column();
-        }).Row().JustifyBetween();
+        }, style: Row(GenUI.Gap).ItemsCenter());
+        return;
 
-        
+        // Greyed out when the pawn would have the gene twice as that type.
+        FloatMenuOption TypeOption(string label, GeneType option)
+        {
+            var possible = entry == null || draft.CanSetType(entry, option);
+            return new FloatMenuOption(label, possible ? () => draft.SetType(option, entry) : null);
+        }
     }
 }
