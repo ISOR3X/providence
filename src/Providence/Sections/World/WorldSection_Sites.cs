@@ -53,9 +53,8 @@ public class WorldSection_Sites() : SectionWorker<World>("Settlements and sites"
 
             b2.Div(row =>
             {
-                row.Text($"{_sites.Count} places".Colorize(ColoredText.SubtleGrayColor));
-                row.Input(_query, v => _query = v, placeholder: "Search",
-                    style: Box().Width(180f).MarginLeft(Dimension.Auto()));
+                row.Text($"{_sites.Count} places".Colorize(ColoredText.SubtleGrayColor)).Font(GameFont.Tiny);
+                row.Search(_query, v => _query = v).MarginLeft(Dimension.Auto());
             }, style: Row(GenUI.GapTiny).ItemsCenter().WidthFull());
         }, style: Column(GenUI.GapTiny));
     }

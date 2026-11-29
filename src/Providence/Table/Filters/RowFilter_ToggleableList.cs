@@ -46,8 +46,7 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
             col.Div(
                 row =>
                 {
-                    row.Input(_searchText, value => _searchText = value, size: ComponentSize.Small,
-                        placeholder: "Search", style: Box().Grow(), id: _title + "_search");
+                    row.Search(_searchText, value => _searchText = value);
                 }, style: Box().Gap(GenUI.GapTiny));
 
             // null stands for the "None" entry pinned at the top

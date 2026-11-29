@@ -57,9 +57,8 @@ public abstract class PawnTableSection<T>(string label, SectionCategory cat) : S
 
             b2.Div(row =>
             {
-                row.Text($"{_pawns.Count} pawns".Colorize(ColoredText.SubtleGrayColor));
-                row.Input(_query, v => _query = v, placeholder: "Search",
-                    style: Box().Width(180f).MarginLeft(Dimension.Auto()));
+                row.Text($"{_pawns.Count} pawn(s)".Colorize(ColoredText.SubtleGrayColor)).Font(GameFont.Tiny);
+                row.Search(_query, v => _query = v).MarginLeft(Dimension.Auto());
             }, style: Row(GenUI.GapTiny).ItemsCenter().WidthFull());
         }, style: Column(GenUI.GapTiny));
     }

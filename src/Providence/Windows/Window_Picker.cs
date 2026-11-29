@@ -1,3 +1,4 @@
+using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -219,15 +220,14 @@ public abstract class Window_Picker<T>(
     {
         root.Div(bar =>
         {
-            bar.Text($"{_view.Count} of {rows.Count}".Colorize(ColoredText.SubtleGrayColor));
+            bar.Text($"{_view.Count} of {rows.Count}".Colorize(ColoredText.SubtleGrayColor)).Font(GameFont.Tiny);
 
             if (searchText != null)
-                bar.Input(_query, v =>
+                bar.Search(_query, v =>
                     {
                         _query = v;
                         MarkViewDirty();
-                    }, placeholder: "Search", autoFocus: true,
-                    style: Box().Width(SearchWidth).FlexNone().MarginLeft(Dimension.Auto()));
+                    }, autoFocus: true).MarginLeft(Dimension.Auto());
         }, style: Row(GenUI.Gap).ItemsCenter().WidthFull().FlexNone());
     }
 

@@ -123,7 +123,8 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
             new TableColumn<Gene>("", (cell, g) => cell.Div(
                 draw: r => DrawGeneIcon(r, g, pawn.genes.IsXenogene(g)),
                 style: Box().Size(IconSize, IconSize).Shrink(0f))) { Width = TableColumnWidth.Fixed(40f) },
-            TableColumn<Gene>.Text("Gene", g => g.def.LabelCap.Colorize(g.Active ? Color.white : ColoredText.SubtleGrayColor),
+            TableColumn<Gene>.Text("Gene",
+                g => g.def.LabelCap.Colorize(g.Active ? Color.white : ColoredText.SubtleGrayColor),
                 TableColumnWidth.Fill(3f), comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true,
                 sortText: g => g.def.LabelCap),
             TableColumn<Gene>.Text("Category", g => g.def.displayCategory?.LabelCap ?? "",
@@ -190,10 +191,13 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
                     sortText: CrumbInfo.Label),
                 TableColumn<GeneDef>.Text("Category", def => def.displayCategory?.LabelCap ?? "",
                     TableColumnWidth.Fixed(130f), ColoredText.SubtleGrayColor, sortable: true),
-                BiostatColumn<GeneDef>("Complexity", "ComplexityDesc", GeneUtility.GCXTex.Texture, def => def.biostatCpx, "0"),
-                BiostatColumn<GeneDef>("Metabolism", "MetabolismDesc", GeneUtility.METTex.Texture, def => def.biostatMet,
+                BiostatColumn<GeneDef>("Complexity", "ComplexityDesc", GeneUtility.GCXTex.Texture,
+                    def => def.biostatCpx, "0"),
+                BiostatColumn<GeneDef>("Metabolism", "MetabolismDesc", GeneUtility.METTex.Texture,
+                    def => def.biostatMet,
                     "+0;-0;0"),
-                BiostatColumn<GeneDef>("Archite capsules", "ArchitesRequiredDesc", GeneUtility.ARCTex.Texture, def => def.biostatArc,
+                BiostatColumn<GeneDef>("Archite capsules", "ArchitesRequiredDesc", GeneUtility.ARCTex.Texture,
+                    def => def.biostatArc,
                     "0;-0;"),
                 TableColumns.Source<GeneDef>(def => def),
             ],
@@ -246,7 +250,8 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
             Align = TableCellAlign.Center,
             SortKey = row => value(row),
             DrawHeader = (cell, header) => cell.Button(
-                header.Sorted == TableSortDirection.None ? null : header.Sorted == TableSortDirection.Descending ? "▼" : "▲",
+                header.Sorted == TableSortDirection.None ? null :
+                header.Sorted == TableSortDirection.Descending ? "▼" : "▲",
                 icon, onClick: _ => header.ToggleSorting(true),
                 variant: ComponentVariant.Ghost, style: header.ButtonStyle).Tooltip(() => tip)
         };
@@ -280,13 +285,14 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
             return;
         }
 
-        b.FormField("Gene type", b2 => b2.Button(type == GeneType.Endogene ? "Endogene" : "Xenogene",
-                size: ComponentSize.Small, onClick: _ => Find.WindowStack.Add(new FloatMenu([
+        b.FormField("Gene type", b2 => b2.Button(type == GeneType.Endogene ? "Endogene" : "Xenogene", onClick: _ =>
+                Find.WindowStack.Add(new FloatMenu([
                     new FloatMenuOption("Endogene (inherited)", () => setType(GeneType.Endogene)),
                     new FloatMenuOption("Xenogene (implanted)", () => setType(GeneType.Xenogene))
                 ])), style: Box().Width(140f)))
-            .OnHover(Widgets.DrawHighlight).Tooltip(() => "Endogenes are inherited by children; xenogenes are implanted and are not.");
+            .OnHover(Widgets.DrawHighlight).Tooltip(() =>
+                "Endogenes are inherited by children; xenogenes are implanted and are not.");
 
-        FitReasons.Draw(b, fit, selected);
+        // FitReasons.Draw(b, fit, selected);
     }
 }

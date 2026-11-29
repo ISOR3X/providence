@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -118,8 +119,7 @@ internal sealed class ObjectExplorer
         {
             b2.Div(bar =>
             {
-                bar.Input(_search, v => _search = v, placeholder: "Search", size: ComponentSize.Small,
-                    style: SearchStyle);
+                bar.Search(_search, v => _search = v);
                 bar.Button(icon: TexButton.CategorizedResourceReadout, onClick: _ => OpenFilterMenu(),
                     variant: ComponentVariant.Soft, size: ComponentSize.Small).Tooltip(() => "Filter");
             }, style: ToolbarStyle);
