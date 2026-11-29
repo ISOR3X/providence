@@ -38,12 +38,8 @@ public static class FitReasons
     public static void Draw<T>(UIBranch b, PickerFit<T> fit, T item) where T : notnull
     {
         foreach (var problem in fit.Problems(item))
-            b.Text(problem, Box().TextColor(ComponentColor.Error.ToColor()));
+            b.Text(problem, Box().TextColor(ComponentColor.Error.ToColor()).Anchor(TextAnchor.MiddleRight).Font(GameFont.Tiny));
         foreach (var limit in fit.Limits(item))
-            b.Text(limit, Box().TextColor(ComponentColor.Warning.ToColor()));
-        foreach (var limit in fit.Limits(item))
-            b.Text(limit, Box().TextColor(ComponentColor.Warning.ToColor()));
-        foreach (var limit in fit.Limits(item))
-            b.Text(limit, Box().TextColor(ComponentColor.Warning.ToColor()));
+            b.Text(limit, Box().TextColor(ComponentColor.Warning.ToColor()).Anchor(TextAnchor.MiddleRight).Font(GameFont.Tiny));
     }
 }
