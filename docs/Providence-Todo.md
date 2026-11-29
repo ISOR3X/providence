@@ -9,6 +9,7 @@
 Add genes only for a pawn instead of customizing a whole xenotype.
 ### 3. Appearance editing sections rework?
 Pass over the appearance editing sections to faster tweaks on pawns are easier.
+- Carousel for shape & hairs?
 ### 4. Colony inventory editing
 Add and remove items.
 ### 5. Add new pawns/ things
@@ -24,3 +25,5 @@ For picking traits and items without having to go back and forth between windows
 1. Signature synchronization and same argument order for components (Table: rowNode similar to lists)
 2. Node styling instead of style argument refactor
 3. Color, variant and size component pass
+4. Reset filters
+5. Search component
