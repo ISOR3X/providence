@@ -107,5 +107,17 @@ public static partial class Components
                 // TODO: Checkbox sound
             }
         }
+
+        /// <param name="secondColor">A second color to show, for a picker of two: see <c>ColorSwatch</c>.</param>
+        public UINode LabeledColorPicker(string label, Color color, Action<ClickEvent> onClick,
+            Color? secondColor = null)
+        {
+            return branch.FormField(label, b2 =>
+            {
+                b2.Button("Change...", onClick: onClick, style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
+                b2.ColorSwatch(color, style: Box().Height(StandardComponentSize.ButtonHeight_Default).Width(StandardComponentSize.ButtonHeight_Default),
+                    secondColor: secondColor);
+            }, labelWidth: StandardComponentSize.LabelSpacing_Large);
+        }
     }
 }

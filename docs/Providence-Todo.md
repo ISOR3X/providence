@@ -3,7 +3,6 @@
 ### 1. Compatibility
 - Vanilla Expanded mods
 - Humanoid Alien Races
-- Facial Animations
 - ...
 ### 2. More in-depth xenotype editor
 Add genes only for a pawn instead of customizing a whole xenotype.
@@ -24,3 +23,4 @@ For picking traits and items without having to go back and forth between windows
 1. Signature synchronization and same argument order for components (Table: rowNode similar to lists)
 2. Node styling instead of style argument refactor
 3. Color, variant and size component pass
+4. Mod Layouts instead of Sections

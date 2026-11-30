@@ -2,6 +2,7 @@ using FacialAnimation;
 using Providence.Components;
 using UnityEngine;
 using Verse;
+using Verse.ProfilerUI;
 using Verse.Sound;
 using Void;
 using Void.Components;
@@ -48,7 +49,7 @@ public class PawnSection_Face() : ModSectionWorker<Pawn>("Face", SectionCategory
 
         var parts = FaceParts.All.Where(part => part.On(pawn)).ToList();
         foreach (var part in parts) part.Initialize(pawn);
-        
+
         // The selected tab is kept from pawn to pawn, but not every race has every part.
         var tab = parts.Contains(_tab) ? _tab : parts[0];
 
@@ -61,6 +62,10 @@ public class PawnSection_Face() : ModSectionWorker<Pawn>("Face", SectionCategory
                 DrawGrid(b3, pawn, tab);
             }, style: Column(GenUI.GapTiny).MinWidth(0f).Flex1());
         }).Row().Gap(4f);
+
+        if (pawn.GetComp<EyeballControllerComp>() is { } eyes)
+            b.LabeledColorPicker("Eye color", EyeColors.Left(eyes), onClick: _ => EyeColors.OpenMenu(pawn, eyes, ctx),
+                secondColor: EyeColors.Right(eyes));
     }
 
     /// <summary>Why the mod draws no face on this pawn, if it does not: its settings turn it off by gender, race and xenotype.</summary>
@@ -82,7 +87,7 @@ public class PawnSection_Face() : ModSectionWorker<Pawn>("Face", SectionCategory
     private void DrawGrid(UIBranch b, Pawn pawn, FacePart part)
     {
         var current = part.Current(pawn);
-        
+
         b.Div(b2 =>
             {
                 foreach (var type in part.Options(pawn))
@@ -111,10 +116,27 @@ public class PawnSection_Face() : ModSectionWorker<Pawn>("Face", SectionCategory
         {
             var shown = layer == part ? type : layer.Current(pawn);
             if (shown == null || TextureOf(shown, pawn.gender) is not { } texture) continue;
-            using (new GUIColor(layer.ColorOn(pawn)))
+            var area = r.ContractedBy(4f);
+            if (layer == FaceParts.Eyes && pawn.GetComp<EyeballControllerComp>() is { } eyes)
             {
-                GUI.DrawTextureWithTexCoords(r.ContractedBy(4f), texture, coords);
+                // Each eye has its own color, and the crops are centered, so each is in its own half.
+                var half = new Vector2(coords.width / 2f, coords.height);
+                DrawTinted(area.LeftHalf(), texture, new Rect(coords.position, half), EyeColors.Left(eyes));
+                DrawTinted(area.RightHalf(), texture, new Rect(new Vector2(coords.center.x, coords.y), half),
+                    EyeColors.Right(eyes));
             }
+            else
+            {
+                DrawTinted(area, texture, coords, layer.ColorOn(pawn));
+            }
+        }
+    }
+
+    private static void DrawTinted(Rect r, Texture2D texture, Rect coords, Color color)
+    {
+        using (new GUIColor(color))
+        {
+            GUI.DrawTextureWithTexCoords(r, texture, coords);
         }
     }
 

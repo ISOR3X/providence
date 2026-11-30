@@ -20,11 +20,7 @@ public class PawnSection_SkinColor() : SectionWorker<Pawn>("Skin color", Section
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var color = t.story.SkinColor;
-        b.FormField("Skin color", b2 =>
-        {
-            b2.Button("Change...", onClick: _ => Open(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
-            b2.ColorSwatch(color, style: Box().Height(StandardComponentSize.ButtonHeight_Default).Width(StandardComponentSize.ButtonHeight_Default));
-        }, labelWidth: StandardComponentSize.LabelSpacing_Large);
+        b.LabeledColorPicker("Skin color", color, onClick: _ => Open(t, ctx));
     }
 
     /// <summary>
