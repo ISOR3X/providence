@@ -16,6 +16,23 @@
       }
     },
     {
+      "id": "vfe-empire",
+      "name": "Vanilla Factions Expanded - Empire",
+      "packageId": "OskarPotocki.VFE.Empire",
+      "workshopId": 2938820380,
+      "testedAgainst": "main@2d8c9f2",
+      "github": {
+        "repo": "Vanilla-Expanded/VanillaFactionsExpanded-Empire",
+        "commit": "2d8c9f2f73337d011a8ed6e0ee538b582a73c8be",
+        "files": [
+          {
+            "path": "1.7/Assemblies/VFEEmpire.dll",
+            "sha256": "316d9c254ab58445f246a391c1385045603898d5586d1177f57f727a7c680a68"
+          }
+        ]
+      }
+    },
+    {
       "id": "vqe-ancients",
       "name": "Vanilla Quests Expanded - Ancients",
       "packageId": "vanillaquestsexpanded.ancients",

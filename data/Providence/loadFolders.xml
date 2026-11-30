@@ -9,6 +9,7 @@
 		<li IfModActive="Nals.FacialAnimation">1.7/Compat/FA</li>
 		<li IfModActive="vanillaquestsexpanded.ancients">1.7/Compat/VQEA</li>
 		<li IfModActive="OskarPotocki.VanillaFactionsExpanded.Core">1.7/Compat/VEF</li>
+		<li IfModActive="OskarPotocki.VFE.Empire">1.7/Compat/VFEE</li>
 		<li IfModActive="vanillaexpanded.skills">1.7/Compat/VSE</li>
 	</v1.7>
 </loadFolders>

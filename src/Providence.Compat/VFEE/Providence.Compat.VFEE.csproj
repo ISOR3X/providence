@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <!-- Royal honors and vassals. -->
+        <Reference Include="VFEEmpire">
+            <HintPath>..\..\..\refs\vfe-empire\VFEEmpire.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+</Project>
