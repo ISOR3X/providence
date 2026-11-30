@@ -1,9 +1,15 @@
 """Fetches the assemblies of the mods Providence has compat for into refs/, to read (decompile) while writing a compat.
 
-Nothing is compiled against them (compat reaches the mods by reflection), and refs/ is not committed, so no one's
-assembly is redistributed. compat/refs.json pins each file to a commit and a SHA-256, so every developer reads the same
-version: the one the compat was written against. A mod you have subscribed to is compared with that too, since the
-Workshop updates it without asking.
+The compat projects are compiled against them, and refs/ is not committed, so no one's assembly is redistributed.
+compat/refs.json pins each file to a SHA-256, so every developer builds against the same version: the one the compat was
+written against. A mod comes from one of two places:
+
+    "github"    downloaded at a pinned commit, so the tested version stays available.
+    "workshop"  copied from your subscribed Workshop copy, for a mod with no public repository. Only the version Steam has
+                installed can be copied: once the mod updates, re-test the compat and update the hash. A copy already in
+                refs/ is kept.
+
+A mod you have subscribed to is compared with the pinned version either way, since the Workshop updates it without asking.
 
     uv run scripts/fetch_compat_refs.py [mod-id ...]
 
@@ -13,6 +19,7 @@ Only the standard library is used.
 import hashlib
 import json
 import os
+import shutil
 import sys
 import urllib.request
 from pathlib import Path
@@ -39,16 +46,43 @@ def download(url: str, target: Path) -> None:
         target.write_bytes(response.read())
 
 
+def source(mod: dict) -> dict:
+    return mod["github"] if "github" in mod else mod["workshop"]
+
+
+def copy_from_workshop(mod: dict, file: dict, target: Path) -> bool:
+    installed = WORKSHOP / str(mod["workshopId"]) / file["path"]
+    if not installed.is_file():
+        print(f"  FAILED   {installed} is missing; subscribe to the mod, or set RIMWORLD_WORKSHOP_PATH")
+        return False
+
+    # Checked before copying, so that a file already in refs/ is never replaced by another version.
+    actual = sha256(installed)
+    expected = file["sha256"].lower()
+    if actual != expected:
+        print(f"  FAILED   SHA-256 of {installed} is {actual}, the manifest says {expected}")
+        return False
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(installed, target)
+    print(f"  ok       {target.relative_to(ROOT)}")
+    return True
+
+
 def fetch(mod: dict) -> bool:
     ok = True
-    github = mod["github"]
-    for file in github["files"]:
+    for file in source(mod)["files"]:
         target = REFS / mod["id"] / Path(file["path"]).name
         expected = file["sha256"].lower()
         if target.exists() and sha256(target) == expected:
             print(f"  ok       {target.relative_to(ROOT)}")
             continue
 
+        if "github" not in mod:
+            ok = copy_from_workshop(mod, file, target) and ok
+            continue
+
+        github = mod["github"]
         url = f"https://raw.githubusercontent.com/{github['repo']}/{github['commit']}/{file['path']}"
         print(f"  fetching {url}")
         try:
@@ -80,9 +114,12 @@ def report_workshop(mod: dict) -> None:
         print(f"  workshop: not subscribed ({folder} is missing); subscribe to test the compat in game")
         return
 
-    for file in mod["github"]["files"]:
+    for file in source(mod)["files"]:
         name = Path(file["path"]).name
-        installed = next(folder.rglob(name), None)
+        # A mod can ship the same file name for several game versions, so the pinned path goes first.
+        installed = folder / file["path"]
+        if not installed.is_file():
+            installed = next(folder.rglob(name), None)
         if installed is None:
             print(f"  workshop: {name} is not in the subscribed copy")
         elif sha256(installed) == file["sha256"].lower():

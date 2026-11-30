@@ -1,6 +1,21 @@
 {
   "mods": [
     {
+      "id": "facial-animation",
+      "name": "[NL] Facial Animation",
+      "packageId": "Nals.FacialAnimation",
+      "workshopId": 1635901197,
+      "testedAgainst": "workshop@cafc889",
+      "workshop": {
+        "files": [
+          {
+            "path": "1.7/Assemblies/FacialAnimation.dll",
+            "sha256": "cafc8891068c7deb958325f5cd53aa6ab78031d83e151aef34cc496f258d5881"
+          }
+        ]
+      }
+    },
+    {
       "id": "vqe-ancients",
       "name": "Vanilla Quests Expanded - Ancients",
       "packageId": "vanillaquestsexpanded.ancients",
