@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <!-- [NL] Facial Animation. -->
+        <Reference Include="FacialAnimation">
+            <HintPath>..\..\..\refs\facial-animation\FacialAnimation.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+</Project>

@@ -6,6 +6,7 @@
 			The compat assemblies, each loaded only when its mod is active: they are compiled against that mod, so
 			loaded without it the game's startup fails on them. Add a line here for every project in src/Providence.Compat.
 		-->
+		<li IfModActive="Nals.FacialAnimation">1.7/Compat/FA</li>
 		<li IfModActive="vanillaquestsexpanded.ancients">1.7/Compat/VQEA</li>
 		<li IfModActive="OskarPotocki.VanillaFactionsExpanded.Core">1.7/Compat/VEF</li>
 		<li IfModActive="vanillaexpanded.skills">1.7/Compat/VSE</li>
