@@ -13,16 +13,19 @@ namespace Providence;
 ///     be wearable together with everything already worn (no shared layer over the same body parts).
 /// </summary>
 /// <param name="pawn">The pawn whose worn apparel is checked against.</param>
-public sealed class RowFilter_Wearable(Pawn pawn) : RowFilter<ThingDef>
+public sealed class RowFilter_Wearable(Func<ThingDef, bool> fits) : RowFilter<ThingDef>
 {
     private bool _enabled;
 
+    /// <summary>Against what the pawn wears.</summary>
+    public RowFilter_Wearable(Pawn pawn) : this(def =>
+        pawn.apparel.WornApparel.All(worn => ApparelUtility.CanWearTogether(def, worn.def, pawn.RaceProps.body)))
+    {
+    }
+
     public override bool Passes(ThingDef row)
     {
-        if (!_enabled) return true;
-
-        var body = pawn.RaceProps.body;
-        return pawn.apparel.WornApparel.All(worn => ApparelUtility.CanWearTogether(row, worn.def, body));
+        return !_enabled || fits(row);
     }
 
     public override void DrawFilter(UIBranch b)

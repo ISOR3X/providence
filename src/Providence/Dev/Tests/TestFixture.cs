@@ -14,7 +14,7 @@ internal static class TestFixture
         TestRunner.Register(
             [
                 PersistenceTests.Cases, PlacementTests.Cases, ExplorerTests.Cases, SectionTests.Cases,
-                ComponentTests.Cases, FitTests.Cases, GeneDraftTests.Cases
+                ComponentTests.Cases, FitTests.Cases, GeneDraftTests.Cases, ApparelDraftTests.Cases
             ],
             () =>
             {
