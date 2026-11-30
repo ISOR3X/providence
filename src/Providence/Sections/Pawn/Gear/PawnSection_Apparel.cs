@@ -47,9 +47,9 @@ public class PawnSection_Apparel() : PawnSection_Things("Apparel", "Add apparel"
         b.Button("Clean all", variant: ComponentVariant.Soft, size: ComponentSize.Small,
             onClick: _ => tainted.ForEach(a => a.WornByCorpse = false), disabled: tainted.Count == 0, id: "clean")
             .Tooltip(() => "Clears the tainted mark of every piece.");
-        b.Button("Pick", variant: ComponentVariant.Soft, size: ComponentSize.Small, onClick: _ =>
-        {
-            Find.WindowStack.Add(new Window_ApparelPicker(pawn, ctx));
-        });
+        b.Button("Pick", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+            onClick: _ => Find.WindowStack.Add(new Window_ApparelPickerDirect(pawn, ctx)));
+        b.Button("Pick (draft)", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+            onClick: _ => Find.WindowStack.Add(new Window_ApparelPicker(pawn, ctx)));
     }
 }
