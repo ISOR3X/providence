@@ -25,7 +25,7 @@ public class ScrollState
 ///         While the mouse is on a thumb, or drags one, it is hidden from the content (see <see cref="TakesMouse" />).
 ///         The thumb takes its clicks in <see cref="Begin" />, before the content can, and is painted in
 ///         <see cref="End" />, over it. The wheel is also handled in <see cref="End" />, so what is inside, nested views
-///         included, gets it first.
+///         included, gets it first. Which view a scroll gesture belongs to is up to <see cref="WheelLatch" />.
 ///     </para>
 /// </summary>
 internal static class ScrollView
@@ -52,19 +52,18 @@ internal static class ScrollView
 
     /// <param name="Rect">The view, in the coordinates around it.</param>
     /// <param name="Max">How far it can be scrolled; zero on an axis that does not scroll.</param>
-    /// <param name="Nested">Whether it is inside another scroll view.</param>
     /// <param name="Interactive">Whether the mouse can reach it, which it cannot under a blocker.</param>
-    internal readonly record struct Opened(ScrollState State, Rect Rect, Vector2 Max, bool Nested, bool Interactive);
+    internal readonly record struct Opened(ScrollState State, Rect Rect, Vector2 Max, bool Interactive);
 
     /// <summary>
     ///     Opens the view: what is drawn until <see cref="End" /> is in the coordinates of the content, which start at
     ///     the view's corner less <see cref="ScrollState.pos" />.
     /// </summary>
-    public static Opened Begin(Rect rect, ScrollState state, Vector2 content, bool scrollX, bool scrollY, bool nested,
+    public static Opened Begin(Rect rect, ScrollState state, Vector2 content, bool scrollX, bool scrollY,
         bool interactive)
     {
         var max = Max(rect, content, scrollX, scrollY);
-        var view = new Opened(state, rect, max, nested, interactive);
+        var view = new Opened(state, rect, max, interactive);
 
         HandleThumbs(view);
         if (interactive) SteamDeck.HandleTouchScreenScrollViewScroll(rect, ref state.pos);
@@ -218,16 +217,18 @@ internal static class ScrollView
         var e = Event.current;
         if (e.type != EventType.ScrollWheel || !view.Rect.Contains(e.mousePosition)) return;
 
-        var next = Clamp(view.State.pos + e.delta * WheelStep, view.Max);
-        var moves = next != view.State.pos;
+        var state = view.State;
+        var mouse = UI.MousePositionOnUIInverted;
+        var owner = WheelLatch.Owner(e.delta, mouse);
+        if (owner != null && owner != state) return;
 
-        // A nested view that cannot move that way, or that is crossed in the middle of the outer view's scroll gesture,
-        // leaves the wheel to the view around it. The outermost one starts the gesture latch.
-        if (view.Nested && (WheelLatch.Active || !moves)) return;
-        if (!view.Nested) WheelLatch.Touch();
-        if (!moves) return;
+        // A new gesture goes to the first view that can move; the ones inside are asked before the ones around them.
+        var next = Clamp(state.pos + e.delta * WheelStep, view.Max);
+        if (owner == null && next == state.pos) return;
 
-        view.State.pos = next;
+        // The owner takes the wheel at its end too, so the view around it does not get it.
+        WheelLatch.Claim(state, e.delta, mouse);
+        state.pos = next;
         e.Use();
     }
 

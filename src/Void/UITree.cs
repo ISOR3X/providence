@@ -369,8 +369,7 @@ public unsafe class UITree : IDisposable
                     var state = Nodes.Upsert(Frame.Records[i].key, "scroll", () => new ScrollState());
                     var view = ScrollView.Begin(rect, state,
                         new Vector2(layout.content_width, layout.content_height),
-                        (layout.flags & NODE_SCROLL_X) != 0, (layout.flags & NODE_SCROLL_Y) != 0, InScrollView(),
-                        !masked);
+                        (layout.flags & NODE_SCROLL_X) != 0, (layout.flags & NODE_SCROLL_Y) != 0, !masked);
                     // The children are in the content's coordinates, which start where the view is, less the scrolling.
                     var origin = rect.position - state.pos;
                     var seen = new Rect(visible.position - origin, visible.size);
@@ -421,14 +420,6 @@ public unsafe class UITree : IDisposable
 
                 break;
         }
-    }
-
-    private bool InScrollView()
-    {
-        foreach (var scope in _scopes)
-            if (scope.ScrollView != null)
-                return true;
-        return false;
     }
 
     /// <summary>Closes the innermost scroll view or clip. The mouse is not hidden when this is called.</summary>

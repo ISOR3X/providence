@@ -14,8 +14,15 @@ internal static class ScrollViewTests
         yield return new TestCase("scroll", "a thumb shows how far the view is scrolled, and drags it", Thumbs);
         yield return new TestCase("scroll", "content gets the full width, and the wheel scrolls it", Wheel,
             NeedsPaint: true);
-        yield return new TestCase("scroll", "a nested view at its end leaves the wheel to the outer one", Nested,
+        yield return new TestCase("scroll", "a gesture that reaches the end of a nested view stops there", EndStops,
             NeedsPaint: true);
+        yield return new TestCase("scroll", "a new gesture at the end of a nested view scrolls the outer one", Chains,
+            NeedsPaint: true);
+        yield return new TestCase("scroll", "turning the wheel back goes to the view under the mouse", Reverses,
+            NeedsPaint: true);
+        yield return new TestCase("scroll", "an outer gesture is not taken by a nested view it crosses", Crosses,
+            NeedsPaint: true);
+        yield return new TestCase("scroll", "a gesture ends when the wheel turns back or the mouse moves", Ends);
         yield return new TestCase("scroll", "a press on the thumb does not reach the content", ThumbPress,
             NeedsPaint: true);
         yield return new TestCase("scroll", "the mouse on a thumb is hidden from the content", ThumbHover,
@@ -83,28 +90,115 @@ internal static class ScrollViewTests
         Expect(Widgets.mouseOverScrollViewStack.Count == 0, "a scroll view was left on the stack");
     }
 
-    private static void Nested()
+    private static void Ends()
     {
-        using var tree = new UITree();
-        var state = default(ScrollState);
+        var owner = new object();
+        var (down, at) = (new Vector2(0f, 1f), new Vector2(100f, 100f));
+        WheelLatch.Reset();
+        Expect(WheelLatch.Owner(down, at) == null, "there is an owner before any gesture");
+        WheelLatch.Claim(owner, down, at);
+        Expect(WheelLatch.Owner(down * 3f, at) == owner, "a faster turn lost the owner");
+        Expect(WheelLatch.Owner(down, at + new Vector2(WheelLatch.MouseSlack - 1f, 0f)) == owner,
+            "a small move of the mouse ended the gesture");
+        Expect(WheelLatch.Owner(down, at + new Vector2(WheelLatch.MouseSlack + 1f, 0f)) == null,
+            "the gesture went on after the mouse moved away");
+        Expect(WheelLatch.Owner(-down, at) == null, "the gesture went on after the wheel turned back");
+        WheelLatch.Reset();
+        Expect(WheelLatch.Owner(down, at) == null && !WheelLatch.Active, "the gesture went on after a pause");
+    }
 
-        void Build(UIBranch root)
+    private static void EndStops()
+    {
+        using var scene = new NestedScene();
+        scene.Wheel(1f);
+        Expect(scene.Inner == 20f && scene.Outer == 0f, $"one notch: {scene}");
+        Expect(scene.Wheel(1f), "the wheel was passed on at the end");
+        Expect(scene.Inner == 20f && scene.Outer == 0f, $"past the end: {scene}");
+    }
+
+    private static void Chains()
+    {
+        using var scene = new NestedScene();
+        scene.Wheel(1f);
+        WheelLatch.Reset(); // The wheel came to rest.
+        scene.Wheel(1f);
+        Expect(scene.Inner == 20f && scene.Outer == ScrollView.WheelStep, $"{scene}");
+    }
+
+    private static void Reverses()
+    {
+        using var scene = new NestedScene();
+        scene.Wheel(1f);
+        WheelLatch.Reset();
+        scene.Wheel(1f); // The outer view's gesture.
+        scene.Wheel(-1f);
+        Expect(scene.Inner == 0f && scene.Outer == ScrollView.WheelStep, $"{scene}");
+    }
+
+    private static void Crosses()
+    {
+        using var scene = new NestedScene();
+        scene.Wheel(1f);
+        WheelLatch.Reset();
+        scene.Wheel(1f);
+        scene.Inner = 0f; // It could move now.
+        scene.Wheel(1f);
+        Expect(scene.Inner == 0f && scene.Outer == 2f * ScrollView.WheelStep, $"{scene}");
+    }
+
+    /// <summary>
+    ///     A view that can scroll by 20 at the top of one that can scroll much further, and the wheel turned with the
+    ///     mouse on both.
+    /// </summary>
+    private sealed class NestedScene : IDisposable
+    {
+        private readonly UITree _tree = new();
+        private ScrollState? _outer;
+        private ScrollState? _inner;
+
+        public NestedScene()
+        {
+            WheelLatch.Reset();
+        }
+
+        public float Outer => _outer?.pos.y ?? 0f;
+
+        public float Inner
+        {
+            get => _inner?.pos.y ?? 0f;
+            set => _inner!.pos.y = value;
+        }
+
+        public bool Wheel(float notches)
+        {
+            // High enough to still be on the nested view after the outer one has moved it up.
+            return Send(_tree, Build, new Vector2(50f, 10f), new Vector2(0f, notches));
+        }
+
+        private void Build(UIBranch root)
         {
             root.Div(outer =>
             {
-                state = Keep(outer);
-                // Content that fits: it cannot move.
-                outer.Div(inner => inner.Div(style: Box().Height(20f).FlexNone()),
-                    style: Column().Height(50f).FlexNone().OverflowYScroll());
-                outer.Div(style: Box().Height(300f).FlexNone());
-            }, style: Column().Size(100f, 100f).OverflowYScroll());
+                _outer = Keep(outer);
+                outer.Div(inner =>
+                {
+                    _inner = Keep(inner);
+                    inner.Div(style: Box().Height(120f).FlexNone());
+                }, style: Column().Height(100f).FlexNone().OverflowYScroll());
+                outer.Div(style: Box().Height(600f).FlexNone());
+            }, style: Column().Size(100f, 200f).OverflowYScroll());
         }
 
-        // As if no outer view was just scrolled, which would hold the wheel back from the inner one anyway.
-        WheelLatch.Reset();
-        Send(tree, Build, new Vector2(50f, 25f), new Vector2(0f, 1f));
-        Expect(state?.pos.y == ScrollView.WheelStep, $"the outer view is at {state?.pos}");
-        WheelLatch.Reset();
+        public void Dispose()
+        {
+            _tree.Dispose();
+            WheelLatch.Reset();
+        }
+
+        public override string ToString()
+        {
+            return $"the nested view is at {Inner}, the outer one at {Outer}";
+        }
     }
 
     private static void ThumbPress()

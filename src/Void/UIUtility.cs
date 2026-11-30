@@ -4,29 +4,6 @@ using Color = UnityEngine.Color;
 
 namespace Void;
 
-/// <summary>
-///     Remembers when the outermost scroll view last took a wheel event. For a moment afterwards, nested scroll views and
-///     wheel-driven inputs let the wheel pass, so one continuous scroll gesture is not stolen by whatever it sweeps over.
-/// </summary>
-public static class WheelLatch
-{
-    private const float HoldSeconds = 0.25f;
-    private static float _last = float.NegativeInfinity;
-
-    public static bool Active => Time.realtimeSinceStartup - _last < HoldSeconds;
-
-    public static void Touch()
-    {
-        _last = Time.realtimeSinceStartup;
-    }
-
-    /// <summary>Forgets the last wheel event, for tests.</summary>
-    internal static void Reset()
-    {
-        _last = float.NegativeInfinity;
-    }
-}
-
 public static class UIUtility
 {
     public const float ButtonHeight = 30f;
