@@ -321,8 +321,16 @@ public unsafe class UITree : IDisposable
                 var layout = Frame.Layouts[i];
                 var rect = new Rect(layout.x + nodeShift.x, layout.y + nodeShift.y, layout.width, layout.height);
 
+                // A node that is not displayed has an empty rect, but would still have its callbacks run and its content
+                // painted: it is left out with everything in it.
+                if (Frame.Styles[i]?.display == TaffyDisplay.None)
+                {
+                    i = (int)Frame.Records[i].subtree_end - 1;
+                    continue;
+                }
+
                 // An overlay waits until the rest is drawn.
-                if (i != start && (Frame.Inputs[i].Flags & Interact.Overlay) != 0)
+                if (i != start &&(Frame.Inputs[i].Flags & Interact.Overlay) != 0)
                 {
                     _overlays.Add((i, windowOffset, depth + 1));
                     i = (int)Frame.Records[i].subtree_end - 1;

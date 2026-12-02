@@ -15,13 +15,21 @@ public static class ComponentHeading
     /// <param name="first">The first heading in a list has no top margin, so the list does not start with a gap.</param>
     public static void Heading(this UIBranch b, string label, bool first = false)
     {
-        b.Div(b2 => { b2.Text(label); }, r =>
+        b.HeadingNode(label, first);
+    }
+
+    /// <summary><see cref="Heading" />, giving back its node, for a layout that may hide it again.</summary>
+    internal static UINode HeadingNode(this UIBranch b, string label, bool first = false,
+        [System.Runtime.CompilerServices.CallerFilePath] string? file = null,
+        [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
+    {
+        return b.Div(b2 => { b2.Text(label); }, r =>
             {
                 using (new GUIColor(Widgets.SeparatorLineColor))
                 {
                     Widgets.DrawLineHorizontal(r.x, r.yMax, r.width);
                 }
             },
-            style: first ? FirstStyle : LaterStyle);
+            style: first ? FirstStyle : LaterStyle, file: file, line: line);
     }
 }

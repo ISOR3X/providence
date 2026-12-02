@@ -82,6 +82,94 @@ public class PawnLayout : ObjectLayout<Pawn>
         }, style: TwoColumns());
     });
 
+    // Prototype: the General tab again, written on UIBranch (see LayoutUI). Switched with a debug action to compare.
+    private static bool _uiBranch = true;
+
+    private static readonly Style InfoStyle = Row(GenUI.GapLabel);
+
+    private static readonly Style BasicStyle = Grid().GapX(GenUI.GapLabel)
+        .GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr());
+
+    private static readonly Style AgeStyle = AutoFit(240f).ItemsStart().AlignContent(TaffyAlignContent.Start);
+    private static readonly Style IdentityStyle = AutoFit(340f);
+    private static readonly Style HeadingColumns = HeadingOverSection();
+    private static readonly Style RelationColumns = TwoColumns();
+    private static readonly Style FactionStyle = AutoFit(240f);
+    private static readonly Style Stack = Column(GenUI.GapTiny);
+
+    [LudeonTK.DebugAction("Providence", "Toggle UIBranch pawn layout",
+        allowedGameStates = LudeonTK.AllowedGameStates.Invalid)]
+    private static void ToggleUIBranch()
+    {
+        _uiBranch = !_uiBranch;
+        Messages.Message("Pawn General tab: " + (_uiBranch ? "UIBranch" : "LayoutBuilder"),
+            RimWorld.MessageTypeDefOf.SilentInput, false);
+    }
+
+    protected override void DrawBody(UIBranch b, LayoutScope scope)
+    {
+        if (_uiBranch && scope.Category == SectionCategory.General) b.Layout(scope, DrawGeneral);
+        else base.DrawBody(b, scope);
+    }
+
+    private static void DrawGeneral(UIBranch b)
+    {
+        b.Group("Info", b2 =>
+        {
+            b2.Section<PawnSection_Preview>();
+            b2.Section<PawnSection_Info>();
+        }, InfoStyle);
+
+        b.Group("Basic", b2 =>
+        {
+            b2.Section<PawnSection_Name>();
+            b2.Region(b3 =>
+            {
+                b3.Section<PawnSection_Age>();
+                b3.Section<PawnSection_Backstory>();
+            }, AgeStyle);
+        }, BasicStyle);
+
+        b.Group("Identity", b2 =>
+        {
+            b2.Section<PawnSection_Xenotype>();
+            b2.Section<PawnSection_Sex>();
+            b2.Section<PawnSection_Lifestage>();
+            b2.Section<PawnSection_FavColor>();
+            b2.Slot(Slots.Identity);
+        }, IdentityStyle);
+
+        b.Group<PawnSection_Genes>("Genes");
+
+        // Each column is a heading over its section.
+        b.Region(b2 =>
+        {
+            b2.Group<PawnSection_Traits>("Traits");
+            b2.Group<PawnSection_Abilities>("Abilities");
+        }, HeadingColumns);
+
+        b.Group<PawnSection_Skills>("Skills");
+
+        b.Group("Relations", b2 =>
+        {
+            b2.Region(b3 =>
+            {
+                b3.Section<PawnSection_Faction>();
+                b3.Region(b4 =>
+                {
+                    b4.Section<PawnSection_EmpireTitle>();
+                    b4.Section<PawnSection_EmpireHonor>();
+                }, Stack);
+            }, FactionStyle);
+            b2.Region(b3 =>
+            {
+                b3.Section<PawnSection_Ideology>();
+                b3.Section<PawnSection_IdeologyCertainty>();
+                b3.Section<PawnSection_IdeologyRole>();
+            }, Stack);
+        }, RelationColumns);
+    }
+
     private static readonly LayoutNode Appearance = LayoutBuilder.Build(b =>
     {
         b.Div(b2 =>
