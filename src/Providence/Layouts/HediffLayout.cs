@@ -1,6 +1,4 @@
-using UnityEngine;
 using Verse;
-using Verse.ProfilerUI;
 using Void;
 using Void.Native;
 using static Void.Styles;
@@ -20,48 +18,42 @@ public class HediffLayout : ObjectLayout<Hediff>
         public static readonly Slot<Hediff> Stats = new("providence.hediff.stats", SectionCategory.Health);
     }
 
-    private static readonly LayoutNode General = LayoutBuilder.Build(b =>
-    {
-        b.Group<HediffSection_Info>("Info");
-        
-        b.Group("Stage", b2 =>
-        {
-            b2.Sec<HediffSection_Stage>();
-            b2.Sec<HediffSection_Severity>();
-        }, style: AutoFit(240f));
-
-        b.Group("Duration", b2 =>
-        {
-            b2.Sec<HediffSection_Age>();
-            b2.Sec<HediffSection_Permanent>();
-        }, style: AutoFit(240f));
-
-        b.Group("Recovery", b2 =>
-        {
-            b2.Sec<HediffSection_Immunity>();
-            b2.Sec<HediffSection_Tended>();
-            b2.Sec<HediffSection_TendQuality>();
-            b2.Sec<HediffSection_Bleeding>();
-        }, style: TwoColumns());
-    });
-    
     /// <summary>Two columns of equal width.</summary>
-    private static Style TwoColumns()
-    {
-        return Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
-            .GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr());
-    }
+    private static readonly Style TwoColumns = Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
+        .GridCols(TrackSizingFunction.Fr(), TrackSizingFunction.Fr());
 
+    /// <summary>As many columns as fit.</summary>
+    private static readonly Style AutoFit = Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
+        .GridCols(TrackSizingFunction.AutoFit(240f));
 
-    /// <summary>As many columns of at least <paramref name="min" /> as fit.</summary>
-    private static Style AutoFit(float min)
-    {
-        return Grid(GenUI.GapTiny).GapX(GenUI.GapLabel).GridCols(TrackSizingFunction.AutoFit(min));
-    }
-
-    protected override LayoutNode? Arrange(SectionCategory category, Hediff target)
+    protected override Action<LayoutBranch>? Arrange(SectionCategory category, Hediff target)
     {
         if (category == SectionCategory.General) return General;
         return null;
+    }
+
+    private static void General(LayoutBranch b)
+    {
+        b.Group<HediffSection_Info>("Info");
+
+        b.Group("Stage", b2 =>
+        {
+            b2.Section<HediffSection_Stage>();
+            b2.Section<HediffSection_Severity>();
+        }, AutoFit);
+
+        b.Group("Duration", b2 =>
+        {
+            b2.Section<HediffSection_Age>();
+            b2.Section<HediffSection_Permanent>();
+        }, AutoFit);
+
+        b.Group("Recovery", b2 =>
+        {
+            b2.Section<HediffSection_Immunity>();
+            b2.Section<HediffSection_Tended>();
+            b2.Section<HediffSection_TendQuality>();
+            b2.Section<HediffSection_Bleeding>();
+        }, TwoColumns);
     }
 }

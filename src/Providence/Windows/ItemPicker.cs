@@ -20,33 +20,6 @@ internal static class ItemPicker
     public static void Open(IEditorContext ctx, string title, IEnumerable<ThingDef> defs,
         List<RowFilter<ThingDef>> extraFilters, Action<Thing> give)
     {
-        Open(ctx, title, defs, extraFilters, give, null);
-    }
-
-    /// <summary>
-    ///     Picks a thing and how many of it, up to <paramref name="maxAmount" />, which may be more than one stack
-    ///     holds. The amount takes the place of the stack count; the thing handed over is the example to make them from.
-    /// </summary>
-    public static void OpenWithAmount(IEditorContext ctx, string title, IEnumerable<ThingDef> defs,
-        List<RowFilter<ThingDef>> extraFilters, int maxAmount, Action<Thing, int> give)
-    {
-        var amount = 1;
-
-        Open(ctx, title, defs, extraFilters, thing => give(thing, amount),
-            b => b.FormField("Amount", b2 => b2.InputNumber(amount, v => amount = v, 1, maxAmount)));
-    }
-
-    public static void DrawDefIcon(Rect r, ThingDef def)
-    {
-        using (new GUIColor(StuffColor(def)))
-        {
-            Widgets.DefIcon(r, def);
-        }
-    }
-
-    private static void Open(IEditorContext ctx, string title, IEnumerable<ThingDef> defs,
-        List<RowFilter<ThingDef>> extraFilters, Action<Thing> give, Action<UIBranch>? countRow)
-    {
         // The thing that would be given for the selected def. It is made once per selection, so what is edited in the
         // details is what gets given.
         Thing? draft = null;
@@ -80,7 +53,7 @@ internal static class ItemPicker
             {
                 if (selected == null)
                     row.Text("No item selected", Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
-                else ThingPanel.Draw(row, Draft(selected), ctx, countRow);
+                else ThingPanel.Draw(row, Draft(selected), ctx);
             }, style: Column(GenUI.GapTiny).MinHeight(
                 (StandardComponentSize.ButtonHeight_Default + GenUI.GapTiny) * 3 - GenUI.GapTiny)),
             onRowHover: (r, def) => UIUtility.DefIconPreview(r, def, StuffColor(def), 0.6f),
@@ -91,6 +64,14 @@ internal static class ItemPicker
                 give(made);
             },
             closeOnApply: true));
+    }
+
+    public static void DrawDefIcon(Rect r, ThingDef def)
+    {
+        using (new GUIColor(StuffColor(def)))
+        {
+            Widgets.DefIcon(r, def);
+        }
     }
 
     private static Thing Make(ThingDef def)

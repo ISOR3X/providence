@@ -19,7 +19,6 @@ public class MapSection_Resources() : SectionWorker<Map>("Resources", SectionCat
     private const float RowHeight = 28f;
     private const int RowsVisible = 10;
     private const int RefreshFrames = 120;
-    private const int MaxAmount = 10000;
 
     private int _collectedAt;
     private List<ThingDef> _resources = [];
@@ -76,20 +75,19 @@ public class MapSection_Resources() : SectionWorker<Map>("Resources", SectionCat
     private void OpenAdd(Map map, IEditorContext ctx)
     {
         // Only what the table counts, so that what is added shows up in it.
-        ItemPicker.OpenWithAmount(ctx, "Add resource",
+        ItemPicker.Open(ctx, "Add resource",
             DefDatabase<ThingDef>.AllDefs.Where(d => d.category == ThingCategory.Item && d.CountAsResource &&
                                                      d.PlayerAcquirable),
             [
                 new RowFilter_Property<ThingDef>("Category",
                     d => d.thingCategories?.Select(c => c.LabelCap.ToString()))
             ],
-            MaxAmount,
-            (thing, amount) =>
+            thing =>
             {
                 // The game goes on behind the picker, so the map may be gone by now.
                 if (!Find.Maps.Contains(map)) return;
                 var label = thing.def.label;
-                Report(label, ItemPlacement.Add(map, thing, amount));
+                Report(label, ItemPlacement.Add(map, thing, thing.stackCount));
                 _source = null; // Collected anew at the next draw.
             });
     }

@@ -1,6 +1,5 @@
 using Verse;
 using Void;
-using Void.Components;
 using Void.Native;
 using static Void.Styles;
 
@@ -13,29 +12,31 @@ namespace Providence;
 /// </summary>
 public static class ThingPanel
 {
-    /// <param name="countRow">Draws in the place of the stack count, for a caller that asks how many itself.</param>
-    public static void Draw(UIBranch b, Thing thing, IEditorContext ctx, Action<UIBranch>? countRow = null)
+    private static readonly Style PanelStyle = Row(GenUI.GapLabel);
+
+    private static readonly Style GridStyle = Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
+        .GridCols(TrackSizingFunction.AutoFit(240f))
+        .AlignContent(TaffyAlignContent.Start).Flex1();
+
+    public static void Draw(UIBranch b, Thing thing, IEditorContext ctx)
     {
         var sections = SectionWorker.For(thing).OfType<ThingSection>().ToList();
         var scope = new LayoutScope(thing, ctx, SectionCategory.General, sections);
 
-        b.Div(b2 =>
+        LayoutBranch.Root(b, scope).Region(b2 =>
         {
-            scope.Section<ThingSection_Preview>(b2);
+            b2.Section<ThingSection_Preview>();
 
             // Only the sections that have no label of their own get a heading: the others are one labeled row.
-            b2.Div(b3 =>
+            b2.Region(b3 =>
             {
-                scope.Section<ThingSection_HitPoints>(b3);
-                scope.Section<ThingSection_Quality>(b3);
-                scope.Section<ThingSection_Material>(b3);
-                if (countRow != null) countRow(b3);
-                else scope.Section<ThingSection_StackCount>(b3);
-                scope.Section<ThingSection_Style>(b3);
-                scope.Section<ThingSection_Tainted>(b3);
-            }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
-                .GridCols(TrackSizingFunction.AutoFit(240f))
-                .AlignContent(TaffyAlignContent.Start).Flex1());
-        }, style: Row(GenUI.GapLabel));
+                b3.Section<ThingSection_HitPoints>();
+                b3.Section<ThingSection_Quality>();
+                b3.Section<ThingSection_Material>();
+                b3.Section<ThingSection_StackCount>();
+                b3.Section<ThingSection_Style>();
+                b3.Section<ThingSection_Tainted>();
+            }, GridStyle);
+        }, PanelStyle);
     }
 }

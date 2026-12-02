@@ -13,9 +13,9 @@ namespace Providence;
 ///         reflection, like sections; the first one that applies to the object is used.
 ///     </para>
 ///     <para>
-///         Sections added by mods are not arranged: they go into the <see cref="Slot" />s the layout hosts (a slot node
-///         in the tree, or <see cref="SlotHost.Draw{T}" /> in code), and the rest below everything else, in the tab's
-///         bottom slot. That one is drawn for every layout, so a mod's section always shows up.
+///         Sections added by mods are not arranged: they go into the <see cref="Slot" />s the layout hosts, and the
+///         rest below everything else, in the tab's bottom slot. That one is drawn for every layout, so a mod's section
+///         always shows up.
 ///     </para>
 /// </summary>
 public class ObjectLayout
@@ -41,11 +41,9 @@ public class ObjectLayout
     }
 
     /// <summary>
-    ///     Describes one tab as a tree (see <see cref="LayoutBuilder" />), or returns null to stack its sections in order.
-    ///     Headings and containers with nothing visible under them are left out. Return a tree built once, not one
-    ///     built per call.
+    ///     What draws one tab, on a <see cref="LayoutBranch" />, or null to stack its sections in order.
     /// </summary>
-    public virtual LayoutNode? Arrange(SectionCategory category, object target)
+    public virtual Action<LayoutBranch>? Arrange(SectionCategory category, object target)
     {
         return null;
     }
@@ -53,22 +51,11 @@ public class ObjectLayout
     /// <summary>Draws one tab: its layout, then the bottom slot for the sections of mods.</summary>
     public void DrawCategory(UIBranch b, LayoutScope scope)
     {
-        DrawBody(b, scope);
-        SlotHost.DrawBottom(b, scope);
-    }
-
-    /// <summary>
-    ///     Draws the tab's own sections: the tree from <see cref="Arrange" />, or all of them stacked when there is none.
-    ///     <para>
-    ///         Override to draw by hand instead, placing sections with <see cref="LayoutScope.Section{TSection}" />. Check
-    ///         <see cref="LayoutScope.Has{TSection}" /> before drawing a heading, or it shows over nothing.
-    ///     </para>
-    /// </summary>
-    protected virtual void DrawBody(UIBranch b, LayoutScope scope)
-    {
-        var root = Arrange(scope.Category, scope.Target);
-        if (root != null) scope.Draw(b, root);
+        var layout = Arrange(scope.Category, scope.Target);
+        if (layout != null) layout(LayoutBranch.Root(b, scope));
         else scope.DrawStacked(b);
+
+        SlotHost.DrawBottom(b, scope);
     }
 }
 
@@ -80,15 +67,13 @@ public abstract class ObjectLayout<T> : ObjectLayout where T : class
         return obj is T;
     }
 
-    public sealed override LayoutNode? Arrange(SectionCategory category, object target)
+    public sealed override Action<LayoutBranch>? Arrange(SectionCategory category, object target)
     {
         return Arrange(category, (T)target);
     }
 
-    /// <summary>
-    ///     Describes one tab of <paramref name="target" /> as a tree, or returns null for the tabs that are just stacked.
-    /// </summary>
-    protected virtual LayoutNode? Arrange(SectionCategory category, T target)
+    /// <summary>What draws one tab of <paramref name="target" />, or null for the tabs that are just stacked.</summary>
+    protected virtual Action<LayoutBranch>? Arrange(SectionCategory category, T target)
     {
         return null;
     }
@@ -106,37 +91,20 @@ public sealed class LayoutScope(object target, IEditorContext context, SectionCa
     public IEditorContext Context { get; } = context;
     public SectionCategory Category { get; } = category;
 
+    /// <summary>When set, takes note of the sections drawn: how a test finds those a layout forgot.</summary>
+    internal ICollection<SectionWorker>? Placed { get; set; }
+
     /// <summary>
     ///     Draws <typeparamref name="TSection" />, if it belongs to this tab and applies to the target. Returns whether it
-    ///     was drawn. It has no heading: put one over it where the layout wants one (<see cref="LayoutBuilder.Group" />).
+    ///     was drawn. It has no heading: put one over it where the layout wants one (<c>Group</c> of
+    ///     <see cref="LayoutBranch" />).
     /// </summary>
-    public bool Section<TSection>(UIBranch b, Style? style = null) where TSection : SectionWorker
+    internal bool Section<TSection>(UIBranch b, Style? style = null) where TSection : SectionWorker
     {
         return Place(typeof(TSection), b, style);
     }
 
-    /// <summary>
-    ///     Whether <typeparamref name="TSection" /> is in this tab for the target, so a layout drawn by hand can leave out
-    ///     the heading of one that is not.
-    /// </summary>
-    public bool Has<TSection>() where TSection : SectionWorker
-    {
-        return sections.Any(s => s is TSection);
-    }
-
-    /// <summary>Draws a layout tree. Nodes with no visible section under them are left out.</summary>
-    public void Draw(UIBranch b, LayoutNode root)
-    {
-        root.Render(b, this, new LayoutState());
-    }
-
-    /// <summary>Whether a section of this type is in the tab.</summary>
-    internal bool CanPlace(Type type)
-    {
-        return sections.Any(type.IsInstanceOfType);
-    }
-
-    internal bool Place(Type type, UIBranch b, Style? style)
+    private bool Place(Type type, UIBranch b, Style? style)
     {
         var worker = sections.FirstOrDefault(type.IsInstanceOfType);
         if (worker == null)
@@ -149,6 +117,7 @@ public sealed class LayoutScope(object target, IEditorContext context, SectionCa
             return false;
         }
 
+        Placed?.Add(worker);
         DrawWorker(b, worker, Target, Context, false, false, style);
         return true;
     }
@@ -163,6 +132,7 @@ public sealed class LayoutScope(object target, IEditorContext context, SectionCa
         foreach (var worker in sections)
         {
             if (worker is ModSectionWorker) continue;
+            Placed?.Add(worker);
             DrawWorker(b, worker, Target, Context, true, first, null);
             first = false;
         }

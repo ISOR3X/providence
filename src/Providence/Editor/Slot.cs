@@ -4,7 +4,7 @@ using Void;
 namespace Providence;
 
 /// <summary>
-///     A place in a tab where sections from other mods can be put: a layout hosts one (<see cref="LayoutBuilder.Slot" />,
+///     A place in a tab where sections from other mods can be put: a layout hosts one (<c>Slot</c> of <see cref="LayoutBranch" />,
 ///     or <see cref="SlotHost.Draw{T}" /> from code), and a <see cref="ModSectionWorker{T}" /> names it to appear there.
 ///     <para>
 ///         A slot is a static field, so a section refers to it by name in code (a typo does not compile) and one mod can

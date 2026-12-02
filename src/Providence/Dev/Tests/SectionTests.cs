@@ -1,4 +1,3 @@
-using System.Reflection;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;
@@ -51,32 +50,20 @@ internal static class SectionTests
     }
 
     /// <summary>
-    ///     A layout that arranges a tab as a tree has to name every section of that tab, or the section is never drawn:
-    ///     there is no safety net that stacks the ones it forgot. Layouts that draw by hand are not checked.
+    ///     A layout has to place every section of its tab, or the section is never drawn: there is no safety net that
+    ///     stacks the ones it forgot. Each tab is drawn, noting what it places.
     /// </summary>
     private static void Coverage()
     {
         foreach (var target in Targets())
+        foreach (var tab in SectionWorker.ForCategorised(target))
         {
-            var layout = ObjectLayout.For(target);
-            var byHand = typeof(ObjectLayout).GetMethod("DrawBody", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            var drawsByHand = layout.GetType().GetMethod("DrawBody", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .DeclaringType != byHand.DeclaringType;
-            if (drawsByHand) continue;
-
-            foreach (var tab in SectionWorker.ForCategorised(target))
-            {
-                var tree = layout.Arrange(tab.Key, target);
-                // No tree: the tab is stacked, which draws all of it.
-                if (tree == null) continue;
-
-                var sections = new HashSet<Type>();
-                tree.Collect(sections, []);
-                foreach (var worker in tab)
-                    if (worker is not ModSectionWorker && !sections.Any(t => t.IsInstanceOfType(worker)))
-                        Expect(false, $"{worker.GetType().Name} is in the {tab.Key.Label} tab of " +
-                                      $"{target.GetType().Name} but {layout.GetType().Name} does not place it");
-            }
+            var placed = new HashSet<SectionWorker>();
+            Build(target, tab, placed);
+            foreach (var worker in tab)
+                if (worker is not ModSectionWorker && !placed.Contains(worker))
+                    Expect(false, $"{worker.GetType().Name} is in the {tab.Key.Label} tab of " +
+                                  $"{target.GetType().Name} but its layout does not place it");
         }
     }
 
@@ -184,10 +171,11 @@ internal static class SectionTests
     }
 
     /// <summary>Builds one tab the way the editor does, and returns how many nodes it came to.</summary>
-    private static int Build(object target, IGrouping<SectionCategory, SectionWorker> tab)
+    private static int Build(object target, IGrouping<SectionCategory, SectionWorker> tab,
+        ICollection<SectionWorker>? placed = null)
     {
         using var tree = new UITree();
-        var scope = new LayoutScope(target, new TestContext(), tab.Key, [.. tab]);
+        var scope = new LayoutScope(target, new TestContext(), tab.Key, [.. tab]) { Placed = placed };
         tree.Build(b => ObjectLayout.For(target).DrawCategory(b, scope));
         return tree.NodeCount;
     }
