@@ -57,6 +57,17 @@ public static class ComponentVariantExtension
             surface.Text with { a = surface.Text.a * DisabledTextAlpha });
     }
 
+    /// <summary>
+    ///     The sunken, bordered background that a group of buttons of this variant sits in, like the segments of the
+    ///     frame profiler. Only Soft has one; the others draw nothing.
+    /// </summary>
+    public static void DrawTrack(this ComponentVariant variant, Rect rect)
+    {
+        if (variant != ComponentVariant.Soft) return;
+        Widgets.DrawBoxSolid(rect, ProfilerGui.Divider);
+        Widgets.DrawBoxSolid(rect.ContractedBy(1f), ProfilerGui.SunkenBackground);
+    }
+
     public static void Draw(this ComponentVariant variant, Rect rect, ComponentColor color, bool disabled)
     {
         var hovered = !disabled && Mouse.IsOver(rect);

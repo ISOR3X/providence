@@ -123,10 +123,17 @@ public abstract class Window_Picker<T>(
 
         b.Div(panel =>
         {
-            foreach (var filter in _filters) filter.DrawFilter(panel);
+            foreach (var filter in _filters)
+            {
+                filter.DrawFilter(panel);
+                panel.Div().Height(1f).Paint(r =>
+                {
+                    ProfilerGui.Fill(r,ProfilerGui.Divider);
+                });
+            }
         }, style: FilterStyles.Get(Mathf.RoundToInt(_filtersWidth)));
 
-        b.Splitter(_filtersWidth, w => _filtersWidth = w, MinFiltersWidth, MaxFiltersWidth);
+        b.Splitter(_filtersWidth, w => _filtersWidth = w, 180f, 240f);
     }
 
     protected override void DoTitleBarLeadingButtons(UIBranch b)
@@ -185,6 +192,7 @@ public abstract class Window_Picker<T>(
                 {
                     DrawContent(b4, _view);
                     DrawToolbarRow(b4);
+                    DrawChips(b4);
                 }, style: Column(GenUI.GapTiny).WidthFull().Flex1().MinHeight(0).Padding(GenUI.GapTiny));
 
                 b3.Div(draw: r => { ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider); },
@@ -214,6 +222,33 @@ public abstract class Window_Picker<T>(
                 }, style: Column(GenUI.GapTiny).WidthFull().Padding(GenUI.GapTiny));
             }, style: Column().HeightFull().Flex1());
         }, style: Row().HeightFull());
+    }
+
+    /// <summary>
+    ///     One chip per filter that is not in its default state, above the content, so what narrows the rows can be
+    ///     seen and undone without opening the panel. Nothing is drawn while every filter is at its default.
+    /// </summary>
+    private void DrawChips(UIBranch b)
+    {
+        var active = _filters.Where(f => f.Chip != null).ToList();
+        if (active.Count == 0) return;
+
+        b.Div(strip =>
+        {
+            foreach (var filter in active)
+            {
+                var chip = filter.Chip!.Value;
+                var node = strip.Chip(chip.Text, onClose: _ => filter.Reset(), size: ComponentSize.Small);
+                if (chip.Tooltip != null) node.Tooltip(() => chip.Tooltip);
+            }
+
+            if (active.Count > 1)
+                strip.Button("Clear all", variant: ComponentVariant.Ghost, size: ComponentSize.Small, onClick: _ =>
+                {
+                    foreach (var filter in active) filter.Reset();
+                });
+        }, style: Row().FlexWrap().ItemsCenter().WidthFull().FlexNone().Gap(GenUI.GapTiny).JustifyStart()
+            .AlignContent(TaffyAlignContent.FlexStart));
     }
 
     private void DrawToolbarRow(UIBranch root)

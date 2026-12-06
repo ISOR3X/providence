@@ -33,6 +33,18 @@ public sealed class RowFilter_Wearable(Pawn pawn) : RowFilter<ThingDef>
             .OnHover(Widgets.DrawHighlight).Tooltip(() => "Only apparel that can be worn together with everything already worn.");
     }
 
+    protected override FilterChip? BuildChip()
+    {
+        return _enabled
+            ? new FilterChip("Won't replace", "Only apparel that can be worn together with everything already worn.")
+            : null;
+    }
+
+    public override void Reset()
+    {
+        Set(false);
+    }
+
     private void Set(bool value)
     {
         if (value == _enabled) return;

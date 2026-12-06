@@ -30,6 +30,18 @@ public class RowFilter_ContentSource<T>(Func<T, ModContentPack?> contentPack) : 
         return _selected == null || contentPack(row) == _selected;
     }
 
+    protected override FilterChip? BuildChip()
+    {
+        return _selected == null ? null : new FilterChip($"Content source: {_selected.Name}");
+    }
+
+    public override void Reset()
+    {
+        if (_selected == null) return;
+        _selected = null;
+        MarkDirty();
+    }
+
     public override void DrawFilter(UIBranch b)
     {
         b.Div(b2 =>

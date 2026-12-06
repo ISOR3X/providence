@@ -18,6 +18,7 @@ public sealed class RowFilter_Toggle<TRow>(string label, Func<TRow, bool> passes
     bool initiallyOn = false) : RowFilter<TRow>
 {
     private bool _enabled = initiallyOn;
+    private readonly bool _default = initiallyOn;
 
     public override bool Passes(TRow row)
     {
@@ -30,6 +31,17 @@ public sealed class RowFilter_Toggle<TRow>(string label, Func<TRow, bool> passes
             size: ComponentSize.Small, labelWidth: Dimension.Auto(), onClick: () => Set(!_enabled),
             style: Box().WidthFull());
         if (tooltip != null) row.OnHover(Widgets.DrawHighlight).Tooltip(() => tooltip);
+    }
+
+    protected override FilterChip? BuildChip()
+    {
+        if (_enabled == _default) return null;
+        return new FilterChip(_enabled ? label : $"{label}: off", tooltip);
+    }
+
+    public override void Reset()
+    {
+        Set(_default);
     }
 
     private void Set(bool value)

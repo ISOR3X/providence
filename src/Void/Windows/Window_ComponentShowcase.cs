@@ -101,6 +101,7 @@ internal class Window_ComponentShowcase : Window
 
     private bool _checked = true;
     private string _section = Sections[0];
+    private string _mode = "Include";
     private int _scale = 64;
     private int _stepped = 50;
     private int _picked = 3;
@@ -490,6 +491,36 @@ internal class Window_ComponentShowcase : Window
             r.Tabs(Sections, _section, s => s, s => _section = s);
             r.Text($"Selected: {_section}");
         });
+        Section(page, "Variants",
+            "Ghost is a plain row of buttons, for sections. Soft sits in a sunken track like the frame profiler's segments, for modes.",
+            r =>
+            {
+                r.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Ghost, id: "ghost");
+                r.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Soft, id: "soft");
+            });
+        Section(page, "Solid", "The game's own tabs, opening into a menu section below them.", r =>
+        {
+            r.Div(box =>
+            {
+                box.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Solid, id: "solid");
+                box.Div(panel => panel.Text($"Selected: {_section}"), style: Column().Height(80f).Padding(GenUI.Gap))
+                    .Paint(Widgets.DrawMenuSection);
+            }, style: Column().Width(450f));
+        });
+        Section(page, "Sizes", "Soft in each size; the filter panel would use Small.", r =>
+        {
+            r.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Soft,
+                size: ComponentSize.Small, id: "soft-small");
+            r.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Soft,
+                size: ComponentSize.Default, id: "soft-default");
+            r.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Soft,
+                size: ComponentSize.Large, id: "soft-large");
+            r.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Ghost,
+                size: ComponentSize.Small, id: "ghost-small");
+        });
+        Section(page, "Two options", "A mode toggle such as Include / Exclude, in a narrow column.", r =>
+            r.Tabs(["Include", "Exclude"], _mode, m => m, m => _mode = m, variant: ComponentVariant.Soft,
+                size: ComponentSize.Small, id: "mode"));
     }
 
     private void HorizontalListTab(UIBranch page)
