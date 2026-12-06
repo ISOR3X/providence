@@ -25,7 +25,7 @@ namespace Providence;
 ///     b.Group&lt;PawnSection_Skills&gt;("Skills");
 ///     </code>
 /// </example>
-public readonly ref struct LayoutBranch
+internal readonly ref struct LayoutBranch
 {
     private readonly LayoutPass _pass;
 
@@ -36,9 +36,9 @@ public readonly ref struct LayoutBranch
     }
 
     /// <summary>The branch of the tree this one adds to, for what is not a section: text, buttons, custom drawing.</summary>
-    public UIBranch Ui { get; }
+    private UIBranch Ui { get; }
 
-    /// <summary>The start of a layout of the tab <paramref name="scope" /> is for, in <paramref name="ui" />.</summary>
+    /// <summary>The start of a layout run with <paramref name="scope" />, in <paramref name="ui" />.</summary>
     internal static LayoutBranch Root(UIBranch ui, LayoutScope scope)
     {
         return new LayoutBranch(ui, new LayoutPass(scope));
@@ -60,9 +60,7 @@ public readonly ref struct LayoutBranch
     /// </summary>
     public void Slot(Slot slot, Style? style = null)
     {
-        if (!SlotHost.Has(slot.Id, _pass.Scope.Target)) return;
-        SlotHost.Draw(Ui, slot.Id, _pass.Scope.Target, _pass.Scope.Context, style);
-        _pass.Placed++;
+        if (SlotHost.Draw(Ui, slot.Id, _pass.Scope.Target, _pass.Scope.Context, style)) _pass.Placed++;
     }
 
     /// <summary>A container, hidden when nothing was placed in it.</summary>
@@ -99,7 +97,7 @@ public readonly ref struct LayoutBranch
         Group(heading, b => b.Section<TSection>(style), null, file, line);
     }
 
-    /// <summary>What one run of a layout keeps: the tab it is for, and how many sections were placed so far.</summary>
+    /// <summary>What one run of a layout keeps: the scope it draws with, and how many sections were placed so far.</summary>
     private sealed class LayoutPass(LayoutScope scope)
     {
         public readonly LayoutScope Scope = scope;

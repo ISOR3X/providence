@@ -15,7 +15,7 @@ public class HediffSection_Tended() : HediffSection("Tend")
         return h.TryGetComp<HediffComp_TendDuration>() != null;
     }
 
-    public override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
         var tend = h.TryGetComp<HediffComp_TendDuration>();
 

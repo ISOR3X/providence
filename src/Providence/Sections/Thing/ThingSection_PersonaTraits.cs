@@ -18,7 +18,7 @@ public class ThingSection_PersonaTraits() : ThingSection("Persona weapon traits"
         return thing.HasComp<CompBladelinkWeapon>() || thing.HasComp<CompGeneratedNames>();
     }
 
-    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var link = t.TryGetComp<CompBladelinkWeapon>();
 

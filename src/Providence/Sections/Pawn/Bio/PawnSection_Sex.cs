@@ -15,7 +15,7 @@ public class PawnSection_Sex() : SectionWorker<Pawn>("Sex")
         return obj is Pawn { story: not null } p && p.RaceProps.Humanlike;
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         b.FormField("Sex", b2 => b2.Button(t.gender.GetLabel().CapitalizeFirst(), t.gender.GetIcon(),
             onClick: _ => OpenMenu(t), style: Box().Width(180f)), labelWidth: StandardComponentSize.LabelSpacing_Large);

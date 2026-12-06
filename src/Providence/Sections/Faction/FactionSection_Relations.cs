@@ -22,7 +22,7 @@ public class FactionSection_Relations() : SectionWorker<Faction>("Relations")
         return obj is Faction;
     }
 
-    public override void DrawSectionContents(UIBranch b, Faction t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Faction t, IEditorContext ctx)
     {
         var others = Find.FactionManager.AllFactionsInViewOrder.Where(f => f != t).ToList();
         if (others.Count == 0)

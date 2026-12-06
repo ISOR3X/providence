@@ -16,7 +16,7 @@ namespace Providence.Compat.VFEE;
 [RequiresMod("OskarPotocki.VFE.Empire")]
 public class PawnSection_Vassals() : SlottedSectionWorker<Pawn>("Vassals")
 {
-    public override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
 
     public override int Order => 110;
 
@@ -26,7 +26,7 @@ public class PawnSection_Vassals() : SlottedSectionWorker<Pawn>("Vassals")
         return obj is Pawn { royalty: not null } && Current.Game?.World != null;
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn pawn, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn pawn, IEditorContext ctx)
     {
         var component = WorldComponent_Vassals.Instance;
         var vassals = component.AllVassalsOf(pawn).ToList();

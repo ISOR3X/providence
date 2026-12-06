@@ -8,7 +8,7 @@ namespace Providence;
 
 public class PawnSection_Preview() : SectionWorker<Pawn>("Preview")
 {
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         b.Div(draw: r =>
         {

@@ -16,7 +16,7 @@ public class PawnSection_IdeologyRole() : SectionWorker<Pawn>("Role")
         return ModsConfig.IdeologyActive && obj is Pawn { Ideo: not null };
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var role = t.Ideo.GetRole(t);
         b.FormField("Ideology role", b2 => b2.Button(role?.Label ?? "None", role?.Icon ?? Widgets.PlaceholderIconTex,

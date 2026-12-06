@@ -20,7 +20,7 @@ public class PawnSection_Info() : SectionWorker<Pawn>("Info")
         return obj is Pawn;
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         b.Div(b2 =>
         {

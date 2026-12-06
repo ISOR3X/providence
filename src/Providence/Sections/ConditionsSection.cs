@@ -24,7 +24,7 @@ public abstract class ConditionsSection<T>() : SectionWorker<T>("Conditions")
         return true;
     }
 
-    public override void DrawSectionContents(UIBranch b, T t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, T t, IEditorContext ctx)
     {
         var manager = Manager(t);
         b.Div(b2 =>

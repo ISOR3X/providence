@@ -18,7 +18,7 @@ public class PawnSection_Lifestage() : SectionWorker<Pawn>("Life stage")
         return obj is Pawn { ageTracker: not null };
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var stage = t.DevelopmentalStage;
         b.FormField("Life stage",

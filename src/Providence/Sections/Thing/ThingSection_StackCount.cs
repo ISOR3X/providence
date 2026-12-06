@@ -15,7 +15,7 @@ public class ThingSection_StackCount() : ThingSection("Stack")
         return thing.def.stackLimit > 1;
     }
 
-    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         b.FormField("Count", b2 => b2.InputNumber(t.stackCount, v => t.stackCount = v, 1, t.def.stackLimit));
     }

@@ -27,7 +27,7 @@ public abstract class Slot
 
     public string Id { get; }
 
-    internal abstract Type TargetType { get; }
+    protected abstract Type TargetType { get; }
 
     public override string ToString()
     {
@@ -38,7 +38,7 @@ public abstract class Slot
 /// <summary>A <see cref="Slot" /> in the tab of a <typeparamref name="T" />, for sections of a <typeparamref name="T" />.</summary>
 public sealed class Slot<T>(string id) : Slot(id) where T : class
 {
-    internal override Type TargetType => typeof(T);
+    protected override Type TargetType => typeof(T);
 }
 
 /// <summary>Draws the sections that were put in a slot.</summary>
@@ -89,32 +89,41 @@ public static class SlotHost
         return false;
     }
 
-    internal static void Draw(UIBranch b, string id, object target, IEditorContext ctx, Style? style)
+    /// <summary>Draws a slot, and returns whether anything was drawn.</summary>
+    internal static bool Draw(UIBranch b, string id, object target, IEditorContext ctx, Style? style)
     {
-        if (!Has(id, target)) return;
+        if (!BySlot.TryGetValue(id, out var workers)) return false;
+
+        // Asked once for each section: a container is only opened for sections that show.
+        List<SlottedSectionWorker>? shown = null;
+        foreach (var w in workers)
+            if (SectionGuard.Show(w, target))
+                (shown ??= []).Add(w);
+        if (shown == null) return false;
+
         if (_depth >= MaxDepth)
         {
             Log.ErrorOnce($"[Providence] Slot '{id}' is hosted {MaxDepth} deep; a section hosts a slot it is in.",
                 id.GetHashCode());
-            return;
+            return false;
         }
 
         _depth++;
         try
         {
-            if (style == null) DrawSections(b, id, target, ctx);
-            else b.Div(b2 => DrawSections(b2, id, target, ctx), style: style, id: "slot:" + id);
+            if (style == null) DrawSections(b, shown, target, ctx);
+            else b.Div(b2 => DrawSections(b2, shown, target, ctx), style: style, id: "slot:" + id);
         }
         finally
         {
             _depth--;
         }
+
+        return true;
     }
 
-    private static void DrawSections(UIBranch b, string id, object target, IEditorContext ctx)
+    private static void DrawSections(UIBranch b, List<SlottedSectionWorker> shown, object target, IEditorContext ctx)
     {
-        foreach (var w in BySlot[id])
-            if (SectionGuard.Show(w, target))
-                LayoutScope.DrawWorker(b, w, target, ctx, w.Style);
+        foreach (var w in shown) LayoutScope.DrawWorker(b, w, target, ctx, w.Style);
     }
 }

@@ -14,7 +14,7 @@ public class PawnSection_Name() : SectionWorker<Pawn>("Name")
         return obj is Pawn { Faction: not null, Name: not null };
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         b.Div(b2 =>
         {

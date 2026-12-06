@@ -15,7 +15,7 @@ public class ThingSection_Material() : ThingSection("Material")
         return thing.def.MadeFromStuff;
     }
 
-    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var stuff = t.Stuff;
         b.FormField("Material", b2 => b2.Button(stuff != null ? CrumbInfo.Label(stuff) : "None",

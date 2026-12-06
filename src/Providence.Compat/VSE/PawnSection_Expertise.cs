@@ -28,7 +28,7 @@ public class PawnSection_Expertise() : SlottedSectionWorker<Pawn>("Expertise")
     /// <summary>The highest level an expertise has; <c>ExpertiseRecord.Learn</c> stops at it.</summary>
     private const int MaxLevel = 20;
 
-    public override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
 
     public override int Order => 100;
 
@@ -37,7 +37,7 @@ public class PawnSection_Expertise() : SlottedSectionWorker<Pawn>("Expertise")
         return obj is Pawn { skills: not null };
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn pawn, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn pawn, IEditorContext ctx)
     {
         var tracker = pawn.Expertise();
 

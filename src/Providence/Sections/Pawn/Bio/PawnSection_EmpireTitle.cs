@@ -15,7 +15,7 @@ public class PawnSection_EmpireTitle() : SectionWorker<Pawn>("Imperial title")
         return obj is Pawn { royalty: not null } && ModsConfig.RoyaltyActive && Faction.OfEmpire != null;
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var empire = Faction.OfEmpire;
         var title = t.royalty.GetCurrentTitle(empire);

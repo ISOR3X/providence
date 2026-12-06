@@ -30,7 +30,7 @@ public class PawnSection_Face() : SlottedSectionWorker<Pawn>("Face")
 
     private FacePart _tab = FaceParts.Head;
 
-    public override Slot AttachTo => TabWorker.Of<PawnAppearanceTab>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<PawnAppearanceTab>().Bottom;
 
     public override int Order => 100;
 
@@ -39,7 +39,7 @@ public class PawnSection_Face() : SlottedSectionWorker<Pawn>("Face")
         return obj is Pawn { story: not null } pawn && FaceParts.All.Any(part => part.On(pawn));
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn pawn, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn pawn, IEditorContext ctx)
     {
         b.Heading(Label);
 

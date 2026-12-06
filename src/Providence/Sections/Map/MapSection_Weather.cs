@@ -15,7 +15,7 @@ public class MapSection_Weather() : SectionWorker<Map>("Weather")
         return obj is Map;
     }
 
-    public override void DrawSectionContents(UIBranch b, Map t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Map t, IEditorContext ctx)
     {
         var manager = t.weatherManager;
         b.FormField("Weather", b2 => b2.Button(CrumbInfo.Label(manager.curWeather),

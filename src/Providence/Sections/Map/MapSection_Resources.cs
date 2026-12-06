@@ -26,7 +26,7 @@ public class MapSection_Resources() : SectionWorker<Map>("Resources")
     // Weak, like the editor's own target: a static section must not keep a finished game's map alive.
     private System.WeakReference<Map>? _source;
 
-    public override void DrawSectionContents(UIBranch b, Map map, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Map map, IEditorContext ctx)
     {
         // The same list for a while, so the table keeps its sorting.
         if (_source == null || !_source.TryGetTarget(out var last) || !ReferenceEquals(last, map) ||

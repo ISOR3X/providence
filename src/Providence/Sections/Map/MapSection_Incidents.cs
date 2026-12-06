@@ -17,7 +17,7 @@ public class MapSection_Incidents() : SectionWorker<Map>("Incidents")
         return obj is Map;
     }
 
-    public override void DrawSectionContents(UIBranch b, Map t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Map t, IEditorContext ctx)
     {
         b.Button("Fire incident...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
             onClick: _ => OpenTable(t, ctx), style: Box().SelfStart());

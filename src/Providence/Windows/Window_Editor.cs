@@ -17,7 +17,7 @@ internal class Window_Editor : DevWindow, IEditorContext
     /// <summary>Static for the same reason: the sidebar stays hidden when the editor is opened again.</summary>
     private static bool _sidebarOpen = true;
 
-    /// <summary>The open tab's category. Static for the same reason; falls back to the first tab if there is no such one.</summary>
+    /// <summary>The open tab's id. Static for the same reason; falls back to the first tab if there is no such one.</summary>
     private static string? _tabId;
 
     /// <summary>What is open and where it has been, in the game being played.</summary>
@@ -93,8 +93,8 @@ internal class Window_Editor : DevWindow, IEditorContext
             target = near;
         }
 
-        // Each category with something to show is a tab. The one that was open stays so across objects that have it too.
-        var tabs = TabWorkers.For(target);
+        // Each tab with something to show is shown. The one that was open stays so across objects that have it too.
+        var tabs = TabWorker.For(target);
         var current = tabs.FirstOrDefault(t => t.Id == _tabId) ?? tabs.FirstOrDefault();
 
         b.Div(b2 =>
@@ -134,15 +134,15 @@ internal class Window_Editor : DevWindow, IEditorContext
         }, style: Row().HeightFull());
     }
 
-    private static void DrawTabs(UIBranch b, List<TabEntry> tabs, TabEntry? current)
+    private static void DrawTabs(UIBranch b, List<TabWorker> tabs, TabWorker? current)
     {
-        b.Tabs([.. tabs], current, c => c.Label, c => _tabId = c.Id,
+        b.Tabs(tabs, current, c => c.Label, c => _tabId = c.Id,
             style: Box().PadBottom(1f))
             .Paint(r => ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider));
     }
 
     /// <summary>The open tab.</summary>
-    private void DrawContent(UIBranch b, object t, TabEntry? tab)
+    private void DrawContent(UIBranch b, object t, TabWorker? tab)
     {
         if (tab == null) return;
 

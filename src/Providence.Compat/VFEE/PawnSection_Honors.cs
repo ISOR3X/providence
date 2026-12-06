@@ -20,7 +20,7 @@ namespace Providence.Compat.VFEE;
 [RequiresMod("OskarPotocki.VFE.Empire")]
 public class PawnSection_Honors() : SlottedSectionWorker<Pawn>("Honors")
 {
-    public override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
 
     public override int Order => 111;
 
@@ -30,7 +30,7 @@ public class PawnSection_Honors() : SlottedSectionWorker<Pawn>("Honors")
         return obj is Pawn { royalty: not null } && Current.Game != null;
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn pawn, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn pawn, IEditorContext ctx)
     {
         var tracker = pawn.Honors();
         var honors = tracker.AllHonors.ToList();

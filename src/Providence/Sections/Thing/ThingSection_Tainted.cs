@@ -15,7 +15,7 @@ public class ThingSection_Tainted() : ThingSection("Tainted")
         return thing is Apparel;
     }
 
-    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var apparel = (Apparel)t;
         b.LabeledCheckbox("Worn by corpse", apparel.WornByCorpse, v => apparel.WornByCorpse = v)

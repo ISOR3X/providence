@@ -16,7 +16,7 @@ public class PawnSection_EmpireHonor() : SectionWorker<Pawn>("Honor")
         return obj is Pawn { royalty: not null } && ModsConfig.RoyaltyActive && Faction.OfEmpire != null;
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var empire = Faction.OfEmpire;
         // No next title at the top rank, and no current one without a title: nothing to earn honor towards.

@@ -11,7 +11,7 @@ public class PawnSection_ShapeHead() : SectionWorker<Pawn>("Head")
         return obj is Pawn p && p.kindDef.RaceProps.Humanlike;
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var currentHead = t.story.headType;
         var heads = DefDatabase<HeadTypeDef>.AllDefsListForReading

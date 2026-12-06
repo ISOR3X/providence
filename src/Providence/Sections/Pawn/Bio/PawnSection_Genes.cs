@@ -32,7 +32,7 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes")
         return ModsConfig.BiotechActive && obj is Pawn { genes: not null } p && p.RaceProps.Humanlike;
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         // Endogenes first, then xenogenes; a new list each frame, which the table sorts again (it remembers how).
         var genes = new List<Gene>([.. t.genes.Endogenes, .. t.genes.Xenogenes]);

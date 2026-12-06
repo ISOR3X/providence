@@ -15,7 +15,7 @@ public class ThingSection_Quality() : ThingSection("Quality")
         return thing.HasComp<CompQuality>();
     }
 
-    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var comp = t.TryGetComp<CompQuality>();
         b.FormField("Quality", b2 => b2.Button(comp.Quality.GetLabel().CapitalizeFirst(),

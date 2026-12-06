@@ -14,7 +14,7 @@ public class PawnSection_Age() : SectionWorker<Pawn>("Age")
         return obj is Pawn { ageTracker: not null };
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var tracker = t.ageTracker;
 

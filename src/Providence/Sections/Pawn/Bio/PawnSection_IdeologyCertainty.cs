@@ -16,7 +16,7 @@ public class PawnSection_IdeologyCertainty() : SectionWorker<Pawn>("Certainty")
         return ModsConfig.IdeologyActive && obj is Pawn { ideo.Ideo: not null };
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var percent = Mathf.RoundToInt(t.ideo.Certainty * 100f);
         b.FormField("Ideology certainty", b2 =>

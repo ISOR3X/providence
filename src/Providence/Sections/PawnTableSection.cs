@@ -39,7 +39,7 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
 
     protected abstract IEnumerable<Pawn> Pawns(T source);
 
-    public override void DrawSectionContents(UIBranch b, T t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, T t, IEditorContext ctx)
     {
         if (_source == null || !_source.TryGetTarget(out var last) || !ReferenceEquals(last, t) ||
             Time.frameCount - _collectedAt >= RefreshFrames)

@@ -5,7 +5,7 @@ namespace Providence;
 
 /// <summary>
 ///     A section of the editor: a piece of UI for editing one thing of an object. It does not know where it is shown:
-///     an <see cref="TabWorker" /> places it, or it attaches itself to a slot (<see cref="SlottedSectionWorker{T}" />).
+///     a <see cref="TabWorker" /> places it, or it attaches itself to a slot (<see cref="SlottedSectionWorker{T}" />).
 /// </summary>
 public abstract class SectionWorker(string label)
 {
@@ -22,6 +22,12 @@ public abstract class SectionWorker(string label)
     /// </summary>
     public static IReadOnlyList<SectionWorker> All => ExtensionPoint<SectionWorker>.All;
 
+    /// <summary>The section of type <typeparamref name="TSection" />, or null when it could not be created.</summary>
+    internal static SectionWorker? Of<TSection>() where TSection : SectionWorker
+    {
+        return Holder<TSection>.Worker;
+    }
+
     public string Label { get; } = label;
 
     public static IEnumerable<SectionWorker> For(object obj)
@@ -31,6 +37,12 @@ public abstract class SectionWorker(string label)
 
     public abstract bool ShowFor(object obj);
     public abstract void DrawSectionContents(UIBranch b, object obj, IEditorContext ctx);
+
+    // Looked up once for each type.
+    private static class Holder<TSection> where TSection : SectionWorker
+    {
+        internal static readonly SectionWorker? Worker = All.OfType<TSection>().FirstOrDefault();
+    }
 }
 
 public abstract class SectionWorker<T>(string label) : SectionWorker(label) where T : class
@@ -45,7 +57,7 @@ public abstract class SectionWorker<T>(string label) : SectionWorker(label) wher
         DrawSectionContents(b, (T)obj, ctx);
     }
 
-    public abstract void DrawSectionContents(UIBranch b, T t, IEditorContext ctx);
+    protected abstract void DrawSectionContents(UIBranch b, T t, IEditorContext ctx);
 }
 
 /// <summary>
@@ -70,7 +82,7 @@ public abstract class SlottedSectionWorker(string label) : SectionWorker(label)
 public abstract class SlottedSectionWorker<T>(string label) : SlottedSectionWorker(label) where T : class
 {
     /// <summary>The slot the section is drawn in; a static field of whoever declared it, so a typo does not compile.</summary>
-    public abstract Slot AttachTo { get; }
+    protected abstract Slot AttachTo { get; }
 
     internal override string SlotId => AttachTo.Id;
 
@@ -84,5 +96,5 @@ public abstract class SlottedSectionWorker<T>(string label) : SlottedSectionWork
         DrawSectionContents(b, (T)obj, ctx);
     }
 
-    public abstract void DrawSectionContents(UIBranch b, T t, IEditorContext ctx);
+    protected abstract void DrawSectionContents(UIBranch b, T t, IEditorContext ctx);
 }

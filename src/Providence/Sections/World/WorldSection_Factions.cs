@@ -19,7 +19,7 @@ public class WorldSection_Factions() : SectionWorker<World>("Factions")
 {
     private const float RowHeight = 28f;
 
-    public override void DrawSectionContents(UIBranch b, World w, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, World w, IEditorContext ctx)
     {
         var factions = w.factionManager.AllFactionsListForReading;
         if (factions.Count == 0)

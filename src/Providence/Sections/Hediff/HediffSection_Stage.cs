@@ -17,7 +17,7 @@ public class HediffSection_Stage() : HediffSection("Stage")
         return h.def.stages is { Count: > 1 };
     }
 
-    public override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
         // A level's stages are its levels, which the slider sets.
         var disabled = h is Hediff_Level;

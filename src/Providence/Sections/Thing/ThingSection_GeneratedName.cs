@@ -16,7 +16,7 @@ public class ThingSection_GeneratedName() : ThingSection("Persona weapon name")
         return thing.HasComp<CompBladelinkWeapon>() || thing.HasComp<CompGeneratedNames>();
     }
 
-    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var names = t.TryGetComp<CompGeneratedNames>();
 

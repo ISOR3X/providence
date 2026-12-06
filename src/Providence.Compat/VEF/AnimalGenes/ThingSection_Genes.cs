@@ -30,7 +30,7 @@ public class ThingSection_Genes() : SlottedSectionWorker<Thing>("Animal genes")
     // Looked up once, and again only if the game reloads its content; ContentFinder searches every mod on each call.
     private static readonly CachedTexture StabilityIcon = new("UI/VRE_Stability");
 
-    public override Slot AttachTo => TabWorker.Of<ThingGeneralTab>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<ThingGeneralTab>().Bottom;
 
     public override int Order => 200;
 
@@ -50,7 +50,7 @@ public class ThingSection_Genes() : SlottedSectionWorker<Thing>("Animal genes")
         return Comp(obj) != null;
     }
 
-    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var comp = Comp(t)!;
         // In the families' order unless a header is clicked, which keeps a row where it is when its level changes (the

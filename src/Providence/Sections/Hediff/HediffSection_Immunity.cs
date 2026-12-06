@@ -20,7 +20,7 @@ public class HediffSection_Immunity() : HediffSection("Immunity")
         return h.TryGetComp<HediffComp_Immunizable>() != null;
     }
 
-    public override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
         var handler = h.pawn.health.immunity;
         var record = handler.ImmunityListForReading.FirstOrDefault(r => r.hediffDef == h.def);

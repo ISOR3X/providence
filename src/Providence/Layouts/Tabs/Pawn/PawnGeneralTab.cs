@@ -7,7 +7,7 @@ namespace Providence;
 
 /// <summary>
 ///     The General tab of a pawn: who they are, what they can do, who they belong to. Mods add to it through
-///     <see cref="Identity" />, or at its bottom. Headings get no extra top margin when placed by hand, so spacing
+///     <see cref="Identity" />, or at its bottom. The first heading has no extra top margin, so spacing
 ///     between sections comes from the tab's gap.
 /// </summary>
 public class PawnGeneralTab() : TabWorker<Pawn>("general", "General")

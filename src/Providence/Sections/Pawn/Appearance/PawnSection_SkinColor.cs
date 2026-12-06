@@ -15,7 +15,7 @@ public class PawnSection_SkinColor() : SectionWorker<Pawn>("Skin color")
         return obj is Pawn { story: not null } p && p.kindDef.RaceProps.Humanlike;
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var color = t.story.SkinColor;
         b.LabeledColorPicker("Skin color", color, onClick: _ => Open(t, ctx));

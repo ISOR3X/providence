@@ -33,7 +33,7 @@ public class WorldSection_Sites() : SectionWorker<World>("Settlements and sites"
     // Weak, like the editor's own target: a static section must not keep a finished game's world alive.
     private System.WeakReference<World>? _source;
 
-    public override void DrawSectionContents(UIBranch b, World w, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, World w, IEditorContext ctx)
     {
         if (_source == null || !_source.TryGetTarget(out var last) || !ReferenceEquals(last, w) ||
             Time.frameCount - _collectedAt >= RefreshFrames)

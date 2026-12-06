@@ -16,7 +16,7 @@ namespace Providence.Compat.VQEA;
 [RequiresMod("vanillaquestsexpanded.ancients")]
 public class AncientsSection_KickablePower() : SlottedSectionWorker<Thing>("Kickable power")
 {
-    public override Slot AttachTo => TabWorker.Of<ThingGeneralTab>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<ThingGeneralTab>().Bottom;
 
     public override int Order => 100;
 
@@ -25,7 +25,7 @@ public class AncientsSection_KickablePower() : SlottedSectionWorker<Thing>("Kick
         return obj is Thing t && t.TryGetComp<CompKickablePower>() != null;
     }
 
-    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var comp = t.TryGetComp<CompKickablePower>()!;
 

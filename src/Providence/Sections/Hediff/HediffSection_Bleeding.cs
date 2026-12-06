@@ -14,7 +14,7 @@ public class HediffSection_Bleeding() : HediffSection("Bleeding")
         return h.Bleeding;
     }
 
-    public override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
         b.FormField("Bleeding", b2 => b2.Text($"{h.BleedRateScaled.ToStringPercent()} per day"))
             .OnHover(Widgets.DrawHighlight).Tooltip(() => "Calculated from severity, body part and race, and stops once the injury is tended, permanent or old. Can't be edited directly.");

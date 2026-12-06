@@ -23,7 +23,7 @@ public class ThingSection_Style() : ThingSection("Style")
         return ModsConfig.IdeologyActive && Styles.ContainsKey(thing.def);
     }
 
-    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var current = t.GetStyleDef();
         b.FormField("Style", b2 => b2.Button(Name(current), onClick: _ => OpenMenu(t),

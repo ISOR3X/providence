@@ -15,7 +15,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory")
         return obj is Pawn { story: not null };
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         b.Div(b2 =>
         {

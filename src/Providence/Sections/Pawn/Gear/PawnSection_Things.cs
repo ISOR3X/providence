@@ -34,7 +34,7 @@ public abstract class PawnSection_Things(string label, string addLabel)
         return obj is Pawn p && p.kindDef.RaceProps.Humanlike;
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         // A new list each frame, so the table is not sortable: it would forget its order at every one of them.
         var things = Things(t).ToList();

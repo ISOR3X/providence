@@ -62,7 +62,7 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
         return obj is Pawn { story: not null, style: not null } p && p.kindDef.RaceProps.Humanlike;
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var items = _items ??= AllItems();
 

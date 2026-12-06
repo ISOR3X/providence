@@ -39,7 +39,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
         return obj is Pawn { health.hediffSet: not null };
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         // A new list each frame, so the table is not sortable: it would forget its order at every one of them.
         var hediffs = VisibleHediffs(t);

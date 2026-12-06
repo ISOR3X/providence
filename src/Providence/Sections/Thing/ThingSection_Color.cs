@@ -15,7 +15,7 @@ public class ThingSection_Color() : ThingSection("Color")
         return thing.HasComp<CompColorable>();
     }
 
-    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var color = t.DrawColor;
         b.FormField("Color", b2 =>

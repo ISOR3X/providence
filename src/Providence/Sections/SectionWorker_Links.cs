@@ -11,7 +11,7 @@ public abstract class SectionWorker_Links<T, K>(string header)
 {
     protected abstract IEnumerable<K> GetLinks(T t);
 
-    public override void DrawSectionContents(UIBranch b, T t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, T t, IEditorContext ctx)
     {
         b.Div(b2 =>
         {

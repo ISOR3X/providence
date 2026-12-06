@@ -15,7 +15,7 @@ public class ThingSection_HitPoints() : ThingSection("Hit points")
         return thing.def.useHitPoints;
     }
 
-    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         var max = t.MaxHitPoints;
         b.LabeledSlider("Hit points", t.HitPoints, v => t.HitPoints = v, 1, max,

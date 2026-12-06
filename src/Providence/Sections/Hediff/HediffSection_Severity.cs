@@ -17,7 +17,7 @@ namespace Providence;
 /// </summary>
 public class HediffSection_Severity() : HediffSection("Severity")
 {
-    public override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
         var edit = EditOf(h);
         var reason = !HasSeverity(h) ? "An implant, added part or missing part has no severity." : null;

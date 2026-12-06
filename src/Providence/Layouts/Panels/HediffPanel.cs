@@ -9,10 +9,10 @@ namespace Providence;
 /// </summary>
 public static class HediffPanel
 {
+    private static readonly LayoutContainer Layout = LayoutContainer.Build(b => b.Section<HediffSection_Part>());
+
     public static void Draw(UIBranch b, Hediff h, IEditorContext ctx)
     {
-        var scope = new LayoutScope(h, ctx, "general",
-            [.. SectionWorker.For(h).OfType<HediffSection>()]);
-        LayoutBranch.Root(b, scope).Section<HediffSection_Part>();
+        Layout.DrawRoot(b, h, ctx);
     }
 }

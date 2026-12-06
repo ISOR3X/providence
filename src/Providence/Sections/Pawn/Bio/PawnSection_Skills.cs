@@ -33,7 +33,7 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills")
         return obj is Pawn { skills: not null };
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         b.Div(b2 =>
         {

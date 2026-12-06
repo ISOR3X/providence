@@ -18,7 +18,7 @@ public class ThingSection_Preview() : ThingSection("Preview")
         return true;
     }
 
-    public override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         b.Div(draw: r =>
         {

@@ -12,7 +12,7 @@ public class PawnSection_ShapeBody() : SectionWorker<Pawn>("Body")
         return obj is Pawn p && p.kindDef.RaceProps.Humanlike;
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var currentBody = t.story.bodyType;
         var bodies = DefDatabase<BodyTypeDef>.AllDefsListForReading

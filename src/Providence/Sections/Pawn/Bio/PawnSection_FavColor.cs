@@ -19,7 +19,7 @@ public class PawnSection_FavColor() : SectionWorker<Pawn>("Favorite color")
                !p.DevelopmentalStage.Baby();
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var color = t.story.favoriteColor;
         b.FormField("Favorite color", b2 =>

@@ -16,7 +16,7 @@ public class PawnSection_Ideology() : SectionWorker<Pawn>("Ideoligion")
         return ModsConfig.IdeologyActive && obj is Pawn { ideo: not null };
     }
 
-    public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var ideo = t.ideo.Ideo;
         b.FormField("Ideoligion", b2 => b2.Button(ideo?.name ?? "None", ideo?.Icon ?? Widgets.PlaceholderIconTex,

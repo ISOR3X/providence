@@ -14,7 +14,7 @@ public class HediffSection_Permanent() : HediffSection("Permanent")
         return h.TryGetComp<HediffComp_GetsPermanent>() != null;
     }
 
-    public override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
+    protected override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
         var permanent = h.TryGetComp<HediffComp_GetsPermanent>();
         b.LabeledCheckbox("Permanent", permanent.IsPermanent, v => permanent.IsPermanent = v);

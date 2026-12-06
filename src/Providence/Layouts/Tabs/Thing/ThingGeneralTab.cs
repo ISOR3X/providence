@@ -15,7 +15,7 @@ public class ThingGeneralTab() : TabWorker<Thing>("general", "General")
 
     private static readonly Style AutoFit = LayoutStyles.AutoFit(240f);
 
-    public override bool AppliesTo(object target)
+    protected override bool AppliesTo(object target)
     {
         return target is Thing and not Pawn;
     }

@@ -57,7 +57,7 @@ internal static class SectionTests
     {
         foreach (var target in Targets())
         {
-            var held = TabWorkers.For(target).SelectMany(t => t.Sections).ToHashSet();
+            var held = TabWorker.For(target).SelectMany(t => t.SectionsFor(target)).ToHashSet();
             foreach (var worker in SectionWorker.For(target))
                 if (worker is not SlottedSectionWorker && !held.Contains(worker))
                     Expect(false, $"{worker.GetType().Name} applies to {target.GetType().Name} but no tab holds it");
@@ -67,7 +67,7 @@ internal static class SectionTests
     private static void EveryTabDraws()
     {
         foreach (var target in Targets())
-        foreach (var tab in TabWorkers.For(target))
+        foreach (var tab in TabWorker.For(target))
         {
             var before = Errors.Count;
             var nodes = Build(target, tab);
@@ -84,7 +84,7 @@ internal static class SectionTests
         {
             TestSections.Drawn.Clear();
             var pawn = Colonist;
-            var tabs = TabWorkers.For(pawn);
+            var tabs = TabWorker.For(pawn);
             var general = tabs.First(t => t.Id == "general");
             var own = tabs.FirstOrDefault(t => t.Id == "tests");
             Expect(own != null, "a section in a category of its own did not make a tab");
@@ -118,7 +118,7 @@ internal static class SectionTests
         {
             SectionGuard.Reset();
             var pawn = Colonist;
-            var general = TabWorkers.For(pawn).First(t => t.Id == "general");
+            var general = TabWorker.For(pawn).First(t => t.Id == "general");
             // Past the limit, so it is turned off and does not keep logging.
             for (var i = 0; i < 5; i++) Build(pawn, general);
 
@@ -168,7 +168,7 @@ internal static class SectionTests
     }
 
     /// <summary>Builds one tab the way the editor does, and returns how many nodes it came to.</summary>
-    private static int Build(object target, TabEntry tab)
+    private static int Build(object target, TabWorker tab)
     {
         using var tree = new UITree();
         tree.Build(b => tab.Draw(b, target, new TestContext()));
@@ -216,14 +216,14 @@ internal static class TestSections
 
     internal sealed class FakeBottom() : SlottedSectionWorker<Pawn>("Fake bottom")
     {
-        public override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+        protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
 
         public override bool ShowFor(object obj)
         {
             return Enabled && obj is Pawn;
         }
 
-        public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+        protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
         {
             Count("bottom");
         }
@@ -231,14 +231,14 @@ internal static class TestSections
 
     internal sealed class FakeIdentity() : SlottedSectionWorker<Pawn>("Fake identity")
     {
-        public override Slot AttachTo => PawnGeneralTab.Identity;
+        protected override Slot AttachTo => PawnGeneralTab.Identity;
 
         public override bool ShowFor(object obj)
         {
             return Enabled && obj is Pawn;
         }
 
-        public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+        protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
         {
             Count("identity");
         }
@@ -247,7 +247,7 @@ internal static class TestSections
     /// <summary>A section that attaches to the same slot by itself, first in it.</summary>
     internal sealed class FakeAttached() : SlottedSectionWorker<Pawn>("Fake attached")
     {
-        public override Slot AttachTo => PawnGeneralTab.Identity;
+        protected override Slot AttachTo => PawnGeneralTab.Identity;
 
         public override int Order => -10;
 
@@ -256,7 +256,7 @@ internal static class TestSections
             return Enabled && obj is Pawn;
         }
 
-        public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+        protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
         {
             Count("attached");
         }
@@ -265,14 +265,14 @@ internal static class TestSections
     /// <summary>A section that hosts a slot, and one in it from "another mod".</summary>
     internal sealed class FakeHost() : SlottedSectionWorker<Pawn>("Fake host")
     {
-        public override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+        protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
 
         public override bool ShowFor(object obj)
         {
             return Enabled && obj is Pawn;
         }
 
-        public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+        protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
         {
             Count("host");
             SlotHost.Draw(b, Extra, t, ctx);
@@ -281,14 +281,14 @@ internal static class TestSections
 
     internal sealed class FakeGuest() : SlottedSectionWorker<Pawn>("Fake guest")
     {
-        public override Slot AttachTo => Extra;
+        protected override Slot AttachTo => Extra;
 
         public override bool ShowFor(object obj)
         {
             return Enabled && obj is Pawn;
         }
 
-        public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+        protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
         {
             Count("guest");
         }
@@ -296,14 +296,14 @@ internal static class TestSections
 
     internal sealed class FakeOwnCategory() : SlottedSectionWorker<Pawn>("Fake own")
     {
-        public override Slot AttachTo => TabWorker.Of<OwnTab>().Bottom;
+        protected override Slot AttachTo => TabWorker.Of<OwnTab>().Bottom;
 
         public override bool ShowFor(object obj)
         {
             return Enabled && obj is Pawn;
         }
 
-        public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+        protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
         {
             Count("own");
         }
@@ -311,14 +311,14 @@ internal static class TestSections
 
     internal sealed class FakeThrowsInDraw() : SlottedSectionWorker<Pawn>("Fake throws in draw")
     {
-        public override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+        protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
 
         public override bool ShowFor(object obj)
         {
             return Enabled && Throws && obj is Pawn;
         }
 
-        public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+        protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
         {
             b.Div(b2 => throw new InvalidOperationException("FakeThrows: on purpose, in draw"));
         }
@@ -326,7 +326,7 @@ internal static class TestSections
 
     internal sealed class FakeThrowsInShow() : SlottedSectionWorker<Pawn>("Fake throws in show")
     {
-        public override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+        protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
 
         public override bool ShowFor(object obj)
         {
@@ -334,7 +334,7 @@ internal static class TestSections
             return false;
         }
 
-        public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+        protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
         {
         }
     }
@@ -359,14 +359,14 @@ internal static class TestSections
     [RequiresMod("providence.tests.not.a.mod")]
     internal sealed class FakeNeedsMissingMod() : SlottedSectionWorker<Pawn>("Fake needs a mod")
     {
-        public override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+        protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
 
         public override bool ShowFor(object obj)
         {
             return true;
         }
 
-        public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+        protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
         {
         }
     }
