@@ -56,11 +56,11 @@
         <Publicize Include="Assembly-CSharp"/>
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="Krafs.Publicizer" Version="2.3.0">
+        <PackageReference Include="Krafs.Publicizer" Version="2.3.2">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.4979-alpha"/>
-        <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.3"/>
+        <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5028" />
+        <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.10" />
     </ItemGroup>
 </Project>
