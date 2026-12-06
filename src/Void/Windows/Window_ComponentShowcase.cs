@@ -91,6 +91,7 @@ internal class Window_ComponentShowcase : Window
     private string _digits = "12345";
     private string _event = "nothing yet";
     private string _ghost = "Ghost input";
+    private bool _hints = true;
     private string _large = "Large";
     private int _lastPicked = -1;
     private bool _leftOpen = true;
@@ -168,6 +169,7 @@ internal class Window_ComponentShowcase : Window
                         case Tab.Tabs: TabsTab(page); break;
                         case Tab.HorizontalList: HorizontalListTab(page); break;
                         case Tab.Panels: PanelsTab(page); break;
+                        case Tab.Menus: MenusTab(page); break;
                         case Tab.Styling: StylingTab(page); break;
                         case Tab.Layers: LayersTab(page); break;
                     }
@@ -573,6 +575,43 @@ internal class Window_ComponentShowcase : Window
             }, Border).Column().Size(480f, 140f).P(1f));
     }
 
+    private void MenusTab(UIBranch page)
+    {
+        Section(page, "Submenu",
+            "A game float menu whose Save, Load and Export rows open a menu of their own, to the right. Choosing an " +
+            "option closes them all; the toggle keeps them open; a click elsewhere closes them all.", r =>
+            {
+                r.Button("Open menu", onClick: _ => Find.WindowStack.Add(new FloatMenu(DemoMenu())), id: "menu");
+                r.HamburgerButton(() => Find.WindowStack.Add(new FloatMenu(DemoMenu())), id: "hamburger");
+                r.Text($"Last click: {_event}", HintStyle);
+            });
+    }
+
+    private List<FloatMenuOption> DemoMenu()
+    {
+        return
+        [
+            new FloatMenuOptionSubmenu("Save",
+            [
+                new FloatMenuOption("Save pawn", () => Click("Save pawn")),
+                new FloatMenuOption("Save pawn as...", () => Click("Save pawn as")),
+                new FloatMenuOptionSubmenu("Export",
+                [
+                    new FloatMenuOption("As XML", () => Click("Export as XML")),
+                    new FloatMenuOption("As text", () => Click("Export as text")),
+                    new FloatMenuOptionToggle("Include hints", () => _hints, v => _hints = v)
+                ])
+            ]),
+            new FloatMenuOptionSubmenu("Load",
+            [
+                new FloatMenuOption("Load pawn", () => Click("Load pawn")),
+                new FloatMenuOption("Load from clipboard", () => Click("Load from clipboard"))
+                    { Disabled = true }
+            ]),
+            new FloatMenuOption("Settings", () => Click("Settings"))
+        ];
+    }
+
     private void StylingTab(UIBranch page)
     {
         Section(page, "On the node", "The builder methods work on what Div and the components return.", r =>
@@ -710,6 +749,7 @@ internal class Window_ComponentShowcase : Window
         Tabs,
         HorizontalList,
         Panels,
+        Menus,
         Styling,
         Layers
     }

@@ -58,19 +58,47 @@ internal class Window_Editor : DevWindow, IEditorContext
 
     protected override void DoTitleBarLeadingButtons(UIBranch b)
     {
+        b.HamburgerButton(() =>
+        {
+            State.Target.TryGetTarget(out var target);
+            Find.WindowStack.Add(new FloatMenu(MenuOptions(target)));
+        }).Tooltip(() => "Menu");
+
         b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open)
             .Tooltip(() => _sidebarOpen ? "Hide the explorer" : "Show the explorer");
     }
 
-    protected override void DoTitleBarButtons(UIBranch b)
+    /// <summary>
+    ///     The rows of the menu in the title bar: Save and Load, each with what <paramref name="target" /> can do. A
+    ///     pawn can be saved and loaded; with nothing else to offer, a row without an action shows that.
+    /// </summary>
+    private List<FloatMenuOption> MenuOptions(object? target)
     {
-        if (!State.Target.TryGetTarget(out var target)) return;
+        var pawn = target as Pawn;
 
-        if (target is not Pawn pawn) return;
+        return
+        [
+            new FloatMenuOptionSubmenu("Save",
+            [
+                pawn != null
+                    ? new FloatMenuOption(pawn.LabelShortCap,
+                        () => Find.WindowStack.Add(new Window_SavePawn(pawn, this)), pawn, Color.white)
+                    : NoOptions()
+            ]),
+            new FloatMenuOptionSubmenu("Load",
+            [
+                pawn != null
+                    ? new FloatMenuOption(pawn.LabelShortCap, () => Window_LoadPawn.Open(this, Navigate), pawn,
+                        Color.white)
+                    : NoOptions()
+            ])
+        ];
+    }
 
-        b.Button("Save", size: ComponentSize.Small,
-            onClick: _ => Find.WindowStack.Add(new Window_SavePawn(pawn, this)));
-        b.Button("Load", size: ComponentSize.Small, onClick: _ => Window_LoadPawn.Open(this, Navigate));
+    /// <summary>A row that does nothing, in the game's disabled look (a float menu option without an action).</summary>
+    private static FloatMenuOption NoOptions()
+    {
+        return new FloatMenuOption("No options available", null);
     }
 
     [DebugAction("Providence", "Open editor", allowedGameStates = AllowedGameStates.Invalid)]
