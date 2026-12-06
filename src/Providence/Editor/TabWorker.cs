@@ -31,15 +31,10 @@ public abstract class TabWorker
     /// <summary>Every tab, in no particular order.</summary>
     public static IReadOnlyList<TabWorker> All => ExtensionPoint<TabWorker>.All;
 
-    /// <summary>The tab of type <typeparamref name="TTab" />, for a mod to name its slots by.</summary>
-    public static TTab Of<TTab>() where TTab : TabWorker
-    {
-        return All.OfType<TTab>().First();
-    }
-
     /// <summary>
     ///     Names the tab among those of other kinds of object (every kind has a "general" one), and is what the editor
-    ///     remembers the open tab by. Same id's across tab workers for different objects mean switching objects opens the tab with the same id.
+    ///     remembers the open tab by. Same id's across tab workers for different objects mean switching objects opens the tab
+    ///     with the same id.
     /// </summary>
     public string Id { get; }
 
@@ -55,6 +50,12 @@ public abstract class TabWorker
     public Slot Bottom { get; }
 
     private LayoutContainer Layout => field ??= LayoutContainer.Build(Describe);
+
+    /// <summary>The tab of type <typeparamref name="TTab" />, for a mod to name its slots by.</summary>
+    public static TTab Of<TTab>() where TTab : TabWorker
+    {
+        return All.OfType<TTab>().First();
+    }
 
     protected abstract bool AppliesTo(object target);
 

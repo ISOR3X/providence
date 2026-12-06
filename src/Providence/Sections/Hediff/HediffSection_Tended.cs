@@ -1,10 +1,6 @@
-using Providence.Components;
-using RimWorld;
-using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 
 namespace Providence;
 
@@ -29,6 +25,9 @@ public class HediffSection_Tended() : HediffSection("Tend")
             tend.tendTicksLeft = -1;
             tend.tendQuality = 0f;
         }
-        else h.Tended(1f, 1f);
+        else
+        {
+            h.Tended(1f, 1f);
+        }
     }
 }

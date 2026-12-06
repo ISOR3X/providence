@@ -4,8 +4,10 @@ using Void;
 namespace Providence;
 
 /// <summary>
-///     A place in a tab where sections from other mods can be put: a layout hosts one (<c>Slot</c> of <see cref="LayoutBranch" />,
-///     or <see cref="SlotHost.Draw{T}" /> from code), and a <see cref="SlottedSectionWorker{T}" /> names it to appear there.
+///     A place in a tab where sections from other mods can be put: a layout hosts one (<c>Slot</c> of
+///     <see cref="LayoutBranch" />,
+///     or <see cref="SlotHost.Draw{T}" /> from code), and a <see cref="SlottedSectionWorker{T}" /> names it to appear
+///     there.
 ///     <para>
 ///         A slot is a static field, so a section refers to it by name in code (a typo does not compile) and one mod can
 ///         use a slot another declared. Its id is global, so prefix it with your mod's: a second slot with the same id
@@ -49,9 +51,9 @@ public static class SlotHost
     // Sections by the slot they are in, in the order they are drawn. Built once, with the workers.
     private static Dictionary<string, List<SlottedSectionWorker>>? _bySlot;
 
-    private static Dictionary<string, List<SlottedSectionWorker>> BySlot => _bySlot ??= Index();
-
     private static int _depth;
+
+    private static Dictionary<string, List<SlottedSectionWorker>> BySlot => _bySlot ??= Index();
 
     private static Dictionary<string, List<SlottedSectionWorker>> Index()
     {

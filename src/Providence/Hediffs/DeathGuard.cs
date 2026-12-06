@@ -1,4 +1,3 @@
-using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -18,7 +17,8 @@ public static class DeathGuard
     private static Dialog_MessageBox? _dialog;
 
     /// <summary>
-    ///     Why the pawn should be dead in its present state (the same checks as <see cref="Pawn_HealthTracker.ShouldBeDead" />,
+    ///     Why the pawn should be dead in its present state (the same checks as <see cref="Pawn_HealthTracker.ShouldBeDead" />
+    ///     ,
     ///     to name the one that fails), or null when it should not be. Worded as a clause that stands alone, for
     ///     "{edit} would kill {pawn} ({cause})": "consciousness drops too low", "the torso is destroyed".
     /// </summary>
@@ -33,7 +33,9 @@ public static class DeathGuard
         if (health.ShouldBeDeadFromRequiredCapacity() is { } capacity) return $"{capacity.label} drops too low";
         if (PawnCapacityUtility.CalculatePartEfficiency(health.hediffSet, pawn.RaceProps.body.corePart) <= 0.0001f)
             return $"the {pawn.RaceProps.body.corePart.Label} is destroyed";
-        return health.ShouldBeDeadFromLethalDamageThreshold() ? "the total damage is too high" : "its condition is fatal";
+        return health.ShouldBeDeadFromLethalDamageThreshold()
+            ? "the total damage is too high"
+            : "its condition is fatal";
     }
 
     /// <summary>

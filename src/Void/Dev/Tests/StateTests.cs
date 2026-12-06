@@ -14,9 +14,9 @@ internal static class StateTests
         yield return new TestCase("state", "nodes from one call site have their own state",
             StatePerNode);
         yield return new TestCase("state", "inputs from one call site are focused on their own",
-            FocusPerNode, NeedsPaint: true);
+            FocusPerNode, true);
         yield return new TestCase("state", "collapsibles from one call site open on their own",
-            CollapsiblesApart, NeedsPaint: true);
+            CollapsiblesApart, true);
         yield return new TestCase("state", "state and context are found by type",
             TypedStateAndContext);
         yield return new TestCase("state", "a build that throws is replaced by a notice and tried again",
@@ -68,7 +68,7 @@ internal static class StateTests
                     {
                         var index = i;
                         root.Div(row => names[index] = row.InputNumber(20, _ => committed.Add(index), 0, 10)
-                            .ControlName("VoidInputNumber"), style: Box().Height(30f).FlexNone());
+                            .ControlName("VoidInputNumber"), style: Box().H(30f).FlexNone());
                     }
                 }, Column().Size(400f, 300f));
                 tree.Draw(new Rect(0f, 0f, 400f, 300f));
@@ -102,7 +102,7 @@ internal static class StateTests
                         root.Collapsible($"Section {index}", c =>
                         {
                             built.Add(index);
-                            c.Div(style: Box().Height(20f));
+                            c.Div(style: Box().H(20f));
                         });
                     }
                 }, Column().Size(400f, 300f));
@@ -115,7 +115,8 @@ internal static class StateTests
             }
         }
 
-        Expect(built.SequenceEqual([0]), $"after opening the first, [{string.Join(",", built)}] were open, expected [0]");
+        Expect(built.SequenceEqual([0]),
+            $"after opening the first, [{string.Join(",", built)}] were open, expected [0]");
     }
 
     private static void TypedStateAndContext()

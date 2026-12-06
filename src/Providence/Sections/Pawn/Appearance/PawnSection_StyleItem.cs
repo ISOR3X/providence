@@ -6,7 +6,6 @@ using Verse;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -22,11 +21,18 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
     private const int RowsVisible = 10;
 
     // A fixed size, so the table does not change height as the search narrows its rows.
-    private static readonly Style TableStyle = Box().Height(TableHeight(RowsVisible, RowHeight));
+    private static readonly Style TableStyle = Box().H(TableHeight(RowsVisible));
+    private readonly TextFilter<T> _filter = new(def => def.LabelCap);
 
     private List<T>? _items;
     private string _query = "";
-    private readonly TextFilter<T> _filter = new(def => def.LabelCap);
+
+    /// <summary>Where the preview portraits look: the head by default.</summary>
+    protected virtual Vector3 PortraitOffset => new(0f, 0f, 0.35f);
+
+    protected virtual float PortraitZoom => 2f;
+
+    protected virtual bool PortraitShowsClothes => false;
 
     /// <summary>Everything that can be picked; built once, since the table keeps its sorting for the same list.</summary>
     protected abstract List<T> AllItems();
@@ -40,13 +46,6 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
     {
         return pawn.story.HairColor;
     }
-
-    /// <summary>Where the preview portraits look: the head by default.</summary>
-    protected virtual Vector3 PortraitOffset => new(0f, 0f, 0.35f);
-
-    protected virtual float PortraitZoom => 2f;
-
-    protected virtual bool PortraitShowsClothes => false;
 
     /// <summary>
     ///     Why the pawn cannot have this at all, if so. The section then says so in place of the table, which is better
@@ -68,30 +67,28 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
 
         if (UnavailableReason(t) is { } reason)
         {
-            b.Div(b2 =>
-            {
-                b2.Text(reason, Box().TextColor(ColoredText.SubtleGrayColor));
-            }, style: Column().WidthFull().HeightFull().ItemsCenter().JustifyCenter());
+            b.Div(b2 => { b2.Text(reason, Box().TextColor(ColoredText.SubtleGrayColor)); },
+                style: Column().WFull().HFull().ItemsCenter().JustifyCenter());
             return;
         }
 
         b.Div(b2 =>
         {
             b2.Table(_filter.Get(items, _query), GetColumns(t), RowHeight, def => def.defName,
-                drawRow: (r, def) =>
+                (r, def) =>
                 {
                     if (Current(t) == def) Widgets.DrawHighlightSelected(r);
                 },
-                onRowClick: def => Set(def, t),
-                onRowHover: (r, def) => UIUtility.DefIconPreview(r, def, IconColor(t)),
+                def => Set(def, t),
+                (r, def) => UIUtility.DefIconPreview(r, def, IconColor(t)),
                 style: TableStyle);
 
             b2.Div(b3 =>
             {
                 b3.Button("Browse...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                     onClick: _ => OpenGrid(items, t, ctx));
-                b3.Search(_query, v => _query = v).MarginLeft(Dimension.Auto());
-            }, style: Row(GenUI.GapTiny).WidthFull());
+                b3.Search(_query, v => _query = v).ML(Dimension.Auto());
+            }, style: Row(GenUI.GapTiny).WFull());
         }, style: Column(GenUI.GapTiny));
     }
 
@@ -110,20 +107,19 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
             },
             ctx.Window,
             Label,
-            filters:
             [
                 new RowFilter_Property<T>("Gender", d => d.styleGender.ToString().ReadableCamelCase()),
                 new RowFilter_Property<T>("Style", d => d.StyleItemCategory.LabelCap.ToString()),
                 new RowFilter_DefContentSource<T>()
             ],
-            searchText: d => d.LabelCap,
-            current: () => original,
-            detailsSlot: (b, _, _) => b.Div(b2 =>
+            d => d.LabelCap,
+            () => original,
+            (b, _, _) => b.Div(b2 =>
             {
                 foreach (var rot in (Rot4[])[Rot4.South, Rot4.East, Rot4.North])
                     b2.PawnPortrait(pawn, rot, PortraitOffset, PortraitZoom, false, PortraitShowsClothes,
-                        Box().Height(128f), id: "portrait" + rot.AsInt);
-            }, style: Row().JustifyAround().WidthFull().MarginTop(GenUI.GapSmall)),
+                        Box().H(128f), "portrait" + rot.AsInt);
+            }, style: Row().JustifyAround().WFull().MT(GenUI.GapSmall)),
             rowTooltip: d => d.LabelCap,
             onPreview: d => Set(d, pawn),
             onRevert: () => Set(original, pawn)));
@@ -139,7 +135,7 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
                 comparison: StringComparison.CurrentCultureIgnoreCase, align: TableCellAlign.Start, sortable: true),
             new TableColumn<T>("Gender", (cell, def) => cell.Icon(GenderIcon(def)))
             {
-                Width = TableColumnWidth.Fill(1f),
+                Width = TableColumnWidth.Fill(),
                 SortKey = def => GenderOrder(def),
                 Align = TableCellAlign.Center
             },

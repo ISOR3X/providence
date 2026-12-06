@@ -12,9 +12,9 @@ internal static class DebugOverlayTests
     public static IEnumerable<TestCase> Cases()
     {
         yield return new TestCase("debug", "the overlay finds the node at a place and describes it",
-            FindsAndDescribes, NeedsPaint: true);
+            FindsAndDescribes, true);
         yield return new TestCase("debug", "nothing is recorded with debug drawing off", OffRecordsNothing,
-            NeedsPaint: true);
+            true);
     }
 
     // A scroll view of 100 by 40 with a child twice its height, and a node below it.

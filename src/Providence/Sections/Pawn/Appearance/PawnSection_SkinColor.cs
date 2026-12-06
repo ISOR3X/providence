@@ -1,12 +1,9 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
-using static Void.Styles;
 
 public class PawnSection_SkinColor() : SectionWorker<Pawn>("Skin color")
 {
@@ -18,7 +15,7 @@ public class PawnSection_SkinColor() : SectionWorker<Pawn>("Skin color")
     protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var color = t.story.SkinColor;
-        b.LabeledColorPicker("Skin color", color, onClick: _ => Open(t, ctx));
+        b.LabeledColorPicker("Skin color", color, _ => Open(t, ctx));
     }
 
     /// <summary>
@@ -36,8 +33,8 @@ public class PawnSection_SkinColor() : SectionWorker<Pawn>("Skin color")
                 PawnAppearance.TrySetSkinColor(c, pawn);
             },
             PawnAppearance.GetSkinColorsFor(pawn), "Skin color",
-            onPreview: c => SetOverride(pawn, c),
-            onRevert: () => SetOverride(pawn, originalOverride)));
+            c => SetOverride(pawn, c),
+            () => SetOverride(pawn, originalOverride)));
     }
 
     private static void SetOverride(Pawn pawn, Color? color)

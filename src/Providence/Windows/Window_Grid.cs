@@ -1,4 +1,3 @@
-using Providence.Components;
 using UnityEngine;
 using Verse;
 using Verse.Sound;
@@ -55,11 +54,11 @@ public class Window_Grid<T>(
         {
             foreach (var item in view)
             {
-                var cell = items.Div(draw: r => DrawCell(r, item), style: Box().Width(_cellSize).Height(_cellSize))
+                var cell = items.Div(draw: r => DrawCell(r, item), style: Box().W(_cellSize).H(_cellSize))
                     .OnClick(_ => Select(item)).OnHover(r => OnRowHover(r, item));
                 if (RowTooltip is { } tooltip) cell.Tooltip(() => tooltip(item));
             }
-        }, style: Row().OverflowYAuto().FlexWrap().Flex1().MinHeight(0f).Gap(GenUI.GapTiny).JustifyStart()
+        }, style: Row().OverflowYAuto().FlexWrap().Flex1().MinH(0f).Gap(GenUI.GapTiny).JustifyStart()
             .ItemsStart().AlignContent(TaffyAlignContent.FlexStart));
     }
 

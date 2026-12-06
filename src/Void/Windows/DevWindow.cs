@@ -10,8 +10,12 @@ namespace Void;
 public abstract class DevWindow : Window
 {
     private const float TitleBarHeight = 30f;
-    private readonly bool _hasSettings;
+
+    private static readonly Style DefaultContentStyle =
+        Column(GenUI.GapSmall).WFull().Flex1().MinH(0f).P(GenUI.GapSmall);
+
     private readonly WindowGrip _grip = new();
+    private readonly bool _hasSettings;
 
     protected readonly UITree _tree = new();
 
@@ -32,13 +36,6 @@ public abstract class DevWindow : Window
         resizeable = false;
 
         _hasSettings = Overrides(nameof(DrawSettings));
-    }
-
-    private bool Overrides(string method)
-    {
-        return GetType()
-            .GetMethod(method, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!
-            .DeclaringType != typeof(DevWindow);
     }
 
     protected abstract string Title { get; }
@@ -64,8 +61,12 @@ public abstract class DevWindow : Window
     /// </summary>
     protected virtual Style? ContentStyle => null;
 
-    private static readonly Style DefaultContentStyle =
-        Column(GenUI.GapSmall).WidthFull().Flex1().MinHeight(0f).Padding(GenUI.GapSmall);
+    private bool Overrides(string method)
+    {
+        return GetType()
+            .GetMethod(method, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!
+            .DeclaringType != typeof(DevWindow);
+    }
 
     /// <summary>Override to give the window a settings sidebar; the title bar then shows a Settings button.</summary>
     protected virtual void DrawSettings(UIBranch b)
@@ -101,10 +102,10 @@ public abstract class DevWindow : Window
             b.Div(DoWindowContents, style: ContentStyle?.Merge(DefaultContentStyle) ?? DefaultContentStyle);
 
             if (_hasSettings && _settingsOpen)
-                b.Div(DrawSettings, style: Column(GenUI.GapSmall).Absolute().InsetTop(TitleBarHeight)
-                    .InsetBottom(0f)
-                    .InsetRight(0f)
-                    .Width(260f).Padding(GenUI.GapSmall), draw: r =>
+                b.Div(DrawSettings, style: Column(GenUI.GapSmall).Absolute().Top(TitleBarHeight)
+                    .Bottom(0f)
+                    .Right(0f)
+                    .W(260f).P(GenUI.GapSmall), draw: r =>
                 {
                     ProfilerGui.Fill(r, isFocused ? ProfilerGui.TitleBar : ProfilerGui.TitleBarUnfocused);
                     ProfilerGui.Fill(r.LeftPartPixels(1f), ProfilerGui.Divider);
@@ -157,7 +158,7 @@ public abstract class DevWindow : Window
                 // Takes the room between the buttons, so the ones after it are at the right.
                 b2.Div(draw: r => ProfilerGui.Run(r.x + GenUI.GapSmall - GenUI.GapTiny, r.y, r.height, Title,
                         isFocused ? ProfilerGui.TextMain : ProfilerGui.TextDim),
-                    style: Box().Flex1().MinWidth(0f).HeightFull());
+                    style: Box().Flex1().MinW(0f).HFull());
                 DoTitleBarButtons(b2);
                 if (_hasSettings)
                     b2.Button("Settings", onClick: _ => _settingsOpen = !_settingsOpen,
@@ -170,8 +171,8 @@ public abstract class DevWindow : Window
                 ProfilerGui.Fill(r, isFocused ? ProfilerGui.TitleBar : ProfilerGui.TitleBarUnfocused);
                 ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider);
             },
-            style: Row(GenUI.GapTiny).Height(TitleBarHeight).WidthFull().ItemsCenter()
-                .Padding(GenUI.GapTiny)
+            style: Row(GenUI.GapTiny).H(TitleBarHeight).WFull().ItemsCenter()
+                .P(GenUI.GapTiny)
                 .FlexNone());
     }
 

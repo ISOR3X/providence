@@ -1,4 +1,3 @@
-using Verse;
 using Void;
 
 namespace Providence;
@@ -22,13 +21,13 @@ public abstract class SectionWorker(string label)
     /// </summary>
     public static IReadOnlyList<SectionWorker> All => ExtensionPoint<SectionWorker>.All;
 
+    public string Label { get; } = label;
+
     /// <summary>The section of type <typeparamref name="TSection" />, or null when it could not be created.</summary>
     internal static SectionWorker? Of<TSection>() where TSection : SectionWorker
     {
         return Holder<TSection>.Worker;
     }
-
-    public string Label { get; } = label;
 
     public static IEnumerable<SectionWorker> For(object obj)
     {

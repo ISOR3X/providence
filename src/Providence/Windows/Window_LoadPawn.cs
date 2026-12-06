@@ -2,7 +2,6 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.Sound;
-using RimWorld.Planet;
 using Void;
 using Void.Components;
 using static Void.Styles;
@@ -18,7 +17,7 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
 {
     private const float RowHeight = 56f;
     private const float PortraitSize = 48f;
-    private static readonly Style PortraitStyle = Box().Width(PortraitSize).Height(PortraitSize).FlexNone();
+    private static readonly Style PortraitStyle = Box().W(PortraitSize).H(PortraitSize).FlexNone();
 
     private readonly List<PresetEntry> _entries;
     private readonly Action<Pawn> _onLoaded;
@@ -43,6 +42,7 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
             Messages.Message("No saved items found", MessageTypeDefOf.RejectInput);
             return;
         }
+
         Find.WindowStack.Add(new Window_LoadPawn(l, owner, onLoaded));
     }
 
@@ -67,15 +67,15 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
 
     protected override void DrawContent(UIBranch area, IReadOnlyList<PresetEntry> view)
     {
-        area.List(view, DrawRow, RowHeight, itemKey: e => e.Path,
-            rowNode: (node, e, i) => node.Paint(r =>
+        area.List(view, DrawRow, RowHeight, e => e.Path,
+            (node, e, i) => node.Paint(r =>
             {
                 if (i % 2 == 1) Widgets.DrawLightHighlight(r);
                 if (IsHighlighted(e)) Widgets.DrawHighlightSelected(r);
                 Widgets.DrawHighlightIfMouseover(r);
                 MouseoverSounds.DoRegion(r);
             }).OnClick(_ => Select(e)),
-            style: Box().Flex1().MinHeight(0f));
+            style: Box().Flex1().MinH(0f));
     }
 
     private void DrawRow(UIBranch row, PresetEntry entry)
@@ -94,21 +94,20 @@ public sealed class Window_LoadPawn : Window_Picker<PresetEntry>
                 b2.Text(entry.Name, Box().NoWrap().Flex1());
                 b2.Text(Describe(entry.Summary).Colorize(ColoredText.SubtleGrayColor),
                     Box().NoWrap().Font(GameFont.Tiny));
-            }, style: Column().Flex1().MinWidth(0f).JustifyCenter());
-            
+            }, style: Column().Flex1().MinW(0f).JustifyCenter());
+
             b.Div(b2 =>
             {
                 b2.Text(Path.GetFileNameWithoutExtension(entry.Path).Colorize(ColoredText.SubtleGrayColor),
                     Box().NoWrap().FlexNone().Font(GameFont.Tiny));
                 b2.Text(entry.Saved.ToString("yyyy-MM-dd HH:mm").Colorize(ColoredText.SubtleGrayColor),
                     Box().NoWrap().FlexNone().Font(GameFont.Tiny));
-            }, style: Column().Flex1().MinWidth(0f).JustifyCenter().ItemsEnd());
+            }, style: Column().Flex1().MinW(0f).JustifyCenter().ItemsEnd());
 
-            
 
             b.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                onClick: _ => ConfirmDelete(entry), style: Box().HeightFull());
-        }, style: Row(GenUI.Gap).ItemsCenter().HeightFull().WidthFull().Padding(GenUI.GapTiny));
+                onClick: _ => ConfirmDelete(entry), style: Box().HFull());
+        }, style: Row(GenUI.Gap).ItemsCenter().HFull().WFull().P(GenUI.GapTiny));
     }
 
     private static string Describe(PawnSummary summary)

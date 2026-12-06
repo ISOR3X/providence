@@ -113,7 +113,8 @@ public static class PersistenceUtility
             Scribe_Deep.Look(ref identity, "identity");
 
             // Before PostLoadInit, so that vanilla's ideo fallback sees the right faction.
-            pawn?.SetFactionDirect(identity == null ? Current.Game?.World?.factionManager?.OfPlayer : identity.Resolve());
+            pawn?.SetFactionDirect(
+                identity == null ? Current.Game?.World?.factionManager?.OfPlayer : identity.Resolve());
             isolation.FinalizeLoading();
 
             if (pawn == null) return null;

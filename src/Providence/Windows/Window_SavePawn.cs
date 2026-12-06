@@ -41,17 +41,19 @@ public sealed class Window_SavePawn(Pawn pawn, Window owner) : OwnedWindow(owner
 
         b.Div(b2 =>
         {
-            b2.Input(_name, v => _name = v, placeholder: "Name", autoFocus: true, style: Box().WidthFull());
-            b2.Text((overwrites ? "A preset with this name exists and will be replaced." : "").Colorize(ColoredText.ThreatColor),
+            b2.Input(_name, v => _name = v, placeholder: "Name", autoFocus: true, style: Box().WFull());
+            b2.Text(
+                (overwrites ? "A preset with this name exists and will be replaced." : "").Colorize(ColoredText
+                    .ThreatColor),
                 Box().NoWrap());
 
             b2.Div(b3 =>
             {
-                b3.Button("Cancel", onClick: _ => Close(), style: Box().PadX(GenUI.Gap).MarginLeft(Dimension.Auto()));
+                b3.Button("Cancel", onClick: _ => Close(), style: Box().PX(GenUI.Gap).ML(Dimension.Auto()));
                 b3.Button(overwrites ? "Replace" : "Save", disabled: empty, onClick: _ => Save(),
-                    style: Box().PadX(GenUI.Gap).Width(96f));
-            }, style: Row(GenUI.GapTiny).WidthFull());
-        }, style: Column(GenUI.GapTiny).Flex1().MinHeight(0f).Padding(GenUI.GapTiny));
+                    style: Box().PX(GenUI.Gap).W(96f));
+            }, style: Row(GenUI.GapTiny).WFull());
+        }, style: Column(GenUI.GapTiny).Flex1().MinH(0f).P(GenUI.GapTiny));
     }
 
     private void Save()

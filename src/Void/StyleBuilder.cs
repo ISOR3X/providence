@@ -49,7 +49,8 @@ public static class Styles
 }
 
 /// <summary>
-///     Chainable setters for <see cref="Style" /> and for a <see cref="UINode" /> (see <see cref="UINode.EditStyle" />), named after Tailwind and GPUI (<c>flex-1</c>, <c>items-center</c>,
+///     Chainable setters for <see cref="Style" /> and for a <see cref="UINode" /> (see <see cref="UINode.EditStyle" />),
+///     named after Tailwind and GPUI (<c>flex-1</c>, <c>items-center</c>,
 ///     <c>justify-between</c>, <c>size-full</c>) wherever those have a name for the idiom. Spacing takes lengths, not a
 ///     scale: pass the <c>GenUI.Gap*</c> constants.
 ///     <para>
@@ -115,14 +116,14 @@ public static class StyleBuilder
     }
 
     // Size.
-    public static T Width<T>(this T s, TaffyDimension width) where T : IStyleable
+    public static T W<T>(this T s, TaffyDimension width) where T : IStyleable
     {
         var style = s.EditStyle();
         style.width = width;
         return s;
     }
 
-    public static T Height<T>(this T s, TaffyDimension height) where T : IStyleable
+    public static T H<T>(this T s, TaffyDimension height) where T : IStyleable
     {
         var style = s.EditStyle();
         style.height = height;
@@ -137,14 +138,14 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T WidthFull<T>(this T s) where T : IStyleable
+    public static T WFull<T>(this T s) where T : IStyleable
     {
         var style = s.EditStyle();
         style.width = Dimension.Percent(1f);
         return s;
     }
 
-    public static T HeightFull<T>(this T s) where T : IStyleable
+    public static T HFull<T>(this T s) where T : IStyleable
     {
         var style = s.EditStyle();
         style.height = Dimension.Percent(1f);
@@ -159,28 +160,28 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T MinWidth<T>(this T s, TaffyDimension width) where T : IStyleable
+    public static T MinW<T>(this T s, TaffyDimension width) where T : IStyleable
     {
         var style = s.EditStyle();
         style.minWidth = width;
         return s;
     }
 
-    public static T MinHeight<T>(this T s, TaffyDimension height) where T : IStyleable
+    public static T MinH<T>(this T s, TaffyDimension height) where T : IStyleable
     {
         var style = s.EditStyle();
         style.minHeight = height;
         return s;
     }
 
-    public static T MaxWidth<T>(this T s, TaffyDimension width) where T : IStyleable
+    public static T MaxW<T>(this T s, TaffyDimension width) where T : IStyleable
     {
         var style = s.EditStyle();
         style.maxWidth = width;
         return s;
     }
 
-    public static T MaxHeight<T>(this T s, TaffyDimension height) where T : IStyleable
+    public static T MaxH<T>(this T s, TaffyDimension height) where T : IStyleable
     {
         var style = s.EditStyle();
         style.maxHeight = height;
@@ -384,14 +385,14 @@ public static class StyleBuilder
     }
 
     // Padding and margin. An edge that was not set keeps the default.
-    public static T Padding<T>(this T s, TaffyEdges padding) where T : IStyleable
+    public static T P<T>(this T s, TaffyEdges padding) where T : IStyleable
     {
         var style = s.EditStyle();
         style.padding = padding;
         return s;
     }
 
-    public static T PadX<T>(this T s, TaffyDimension p) where T : IStyleable
+    public static T PX<T>(this T s, TaffyDimension p) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.padding ?? default;
@@ -401,7 +402,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T PadY<T>(this T s, TaffyDimension p) where T : IStyleable
+    public static T PY<T>(this T s, TaffyDimension p) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.padding ?? default;
@@ -411,7 +412,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T PadTop<T>(this T s, TaffyDimension p) where T : IStyleable
+    public static T PT<T>(this T s, TaffyDimension p) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.padding ?? default;
@@ -420,7 +421,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T PadRight<T>(this T s, TaffyDimension p) where T : IStyleable
+    public static T PR<T>(this T s, TaffyDimension p) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.padding ?? default;
@@ -429,7 +430,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T PadBottom<T>(this T s, TaffyDimension p) where T : IStyleable
+    public static T PB<T>(this T s, TaffyDimension p) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.padding ?? default;
@@ -438,7 +439,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T PadLeft<T>(this T s, TaffyDimension p) where T : IStyleable
+    public static T PL<T>(this T s, TaffyDimension p) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.padding ?? default;
@@ -447,14 +448,14 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T Margin<T>(this T s, TaffyEdges margin) where T : IStyleable
+    public static T M<T>(this T s, TaffyEdges margin) where T : IStyleable
     {
         var style = s.EditStyle();
         style.margin = margin;
         return s;
     }
 
-    public static T MarginX<T>(this T s, TaffyDimension m) where T : IStyleable
+    public static T MX<T>(this T s, TaffyDimension m) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.margin ?? default;
@@ -464,7 +465,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T MarginY<T>(this T s, TaffyDimension m) where T : IStyleable
+    public static T MY<T>(this T s, TaffyDimension m) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.margin ?? default;
@@ -474,7 +475,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T MarginTop<T>(this T s, TaffyDimension m) where T : IStyleable
+    public static T MT<T>(this T s, TaffyDimension m) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.margin ?? default;
@@ -483,7 +484,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T MarginRight<T>(this T s, TaffyDimension m) where T : IStyleable
+    public static T MR<T>(this T s, TaffyDimension m) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.margin ?? default;
@@ -492,7 +493,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T MarginBottom<T>(this T s, TaffyDimension m) where T : IStyleable
+    public static T MB<T>(this T s, TaffyDimension m) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.margin ?? default;
@@ -501,7 +502,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T MarginLeft<T>(this T s, TaffyDimension m) where T : IStyleable
+    public static T ML<T>(this T s, TaffyDimension m) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.margin ?? default;
@@ -543,7 +544,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T InsetTop<T>(this T s, TaffyDimension d) where T : IStyleable
+    public static T Top<T>(this T s, TaffyDimension d) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.inset ?? default;
@@ -552,7 +553,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T InsetRight<T>(this T s, TaffyDimension d) where T : IStyleable
+    public static T Right<T>(this T s, TaffyDimension d) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.inset ?? default;
@@ -561,7 +562,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T InsetBottom<T>(this T s, TaffyDimension d) where T : IStyleable
+    public static T Bottom<T>(this T s, TaffyDimension d) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.inset ?? default;
@@ -570,7 +571,7 @@ public static class StyleBuilder
         return s;
     }
 
-    public static T InsetLeft<T>(this T s, TaffyDimension d) where T : IStyleable
+    public static T Left<T>(this T s, TaffyDimension d) where T : IStyleable
     {
         var style = s.EditStyle();
         var e = style.inset ?? default;
@@ -707,7 +708,7 @@ public static class StyleBuilder
         style.justifyContent = TaffyAlignContent.SpaceEvenly;
         return s;
     }
-    
+
     public static T JustifyStretch<T>(this T s) where T : IStyleable
     {
         var style = s.EditStyle();
@@ -840,11 +841,5 @@ public static class StyleBuilder
         var style = s.EditStyle();
         style.wordWrap = false;
         return s;
-    }
-
-    /// <summary>Applies <paramref name="apply" /> when <paramref name="condition" /> holds.</summary>
-    public static T When<T>(this T s, bool condition, Func<T, T> apply) where T : IStyleable
-    {
-        return condition ? apply(s) : s;
     }
 }

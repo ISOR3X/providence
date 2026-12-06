@@ -1,13 +1,7 @@
 using Providence;
-using Providence.Components;
-using RimWorld;
-using RimWorld.Planet;
-using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>Shown, not changed: the life stage follows from the age.</summary>
@@ -25,7 +19,7 @@ public class PawnSection_Lifestage() : SectionWorker<Pawn>("Life stage")
             b2 =>
             {
                 b2.Button(stage.ToString().ReadableCamelCase(), stage.Icon().Texture, disabled: true,
-                    style: Box().Width(StandardComponentSize.ButtonWidth_Default));
+                    style: Box().W(StandardComponentSize.ButtonWidth_Default));
             }, labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 }

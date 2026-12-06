@@ -3,11 +3,9 @@ using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
-using Verse.ProfilerUI;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -25,7 +23,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
     private const int RowsVisible = 10;
 
     // Keyed on the color: styles are never freed, so one per color seen, not one per row and frame.
-    private static readonly StyleCache<Color> LabelStyles = new(c => Box().NoWrap().MinWidth(0f).TextColor(c));
+    private static readonly StyleCache<Color> LabelStyles = new(c => Box().NoWrap().MinW(0f).TextColor(c));
 
     // The unit after a severity in the table.
     private static readonly Style UnitStyle = Box().NoWrap().TextColor(ColoredText.SubtleGrayColor);
@@ -50,11 +48,11 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
             if (hediffs.Count == 0) b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
             else
                 b2.Table(hediffs, GetColumns(t, ctx), RowHeight, h => h.loadID.ToString(),
-                    drawRow: (r, h) =>
+                    (r, h) =>
                     {
                         if (h == selected) Widgets.DrawHighlightSelected(r);
                     },
-                    onRowClick: h => _selected = h == selected ? null : new System.WeakReference<Hediff>(h),
+                    h => _selected = h == selected ? null : new System.WeakReference<Hediff>(h),
                     rowTooltip: h => h.GetTooltip(t, false),
                     style: TableMaxRows(RowsVisible, RowHeight));
 
@@ -63,7 +61,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
                 b3.Button("Add hediff", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                     onClick: _ => OpenTable(t, ctx), id: "add");
                 b3.Button("Heal injuries", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                    onClick: _ => HealthUtility.HealNonPermanentInjuriesAndRestoreLegs(t), id: "heal")
+                        onClick: _ => HealthUtility.HealNonPermanentInjuriesAndRestoreLegs(t), id: "heal")
                     .Tooltip(() => "Heals every injury that is not permanent.");
                 b3.Button("Tend all", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                     onClick: _ => TendAll(t), id: "tend");
@@ -72,7 +70,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
                         $"Remove every hediff from {t.LabelShortCap}? Missing parts and implants go too.",
                         t.health.RemoveAllHediffs, true)), id: "clear");
                 b3.Button("Table options", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                    style: Box().MarginLeft(Dimension.Auto()), onClick: _ => OpenTableOptions(), id: "options");
+                    style: Box().ML(Dimension.Auto()), onClick: _ => OpenTableOptions(), id: "options");
             }, style: Row(GenUI.GapTiny));
         }, style: Column(GenUI.GapSmall));
     }
@@ -105,14 +103,14 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
                 : "WholeBody".Translate(), LabelStyles.Get(h.Part != null
                 ? HealthUtility.GetPartConditionLabel(pawn, h.Part).Second
                 : HealthUtility.RedColor))) { Width = TableColumnWidth.Fill(4f), Align = TableCellAlign.Start },
-            TableColumn<Hediff>.Text("Stage", StageText, TableColumnWidth.Fill(1f), ColoredText.SubtleGrayColor),
+            TableColumn<Hediff>.Text("Stage", StageText, TableColumnWidth.Fill(), ColoredText.SubtleGrayColor),
             new TableColumn<Hediff>("Severity", (cell, h) =>
             {
                 // A level is not shown here: under a severity header its number reads as a severity. It is edited in
                 // the options below.
                 if (!HediffSection_Severity.HasSeverity(h) || h is Hediff_Level)
                 {
-                    cell.Text("-", UnitStyle);  
+                    cell.Text("-", UnitStyle);
                     return;
                 }
 
@@ -120,7 +118,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
                 // cell.InputNumber(edit.Value, edit.Set, edit.Min, edit.Max,
                 //     size: ComponentSize.Small, style: Box().Width(80f), id: "severity");
                 cell.Text(edit.Value + edit.Suffix.Trim(), UnitStyle);
-            }) { Width = TableColumnWidth.Fill(1f), Align = TableCellAlign.Start },
+            }) { Width = TableColumnWidth.Fill(), Align = TableCellAlign.Start },
             // TableColumn<Hediff>.Text("Tended", h => h.TryGetComp<HediffComp_TendDuration>() is { IsTended: true }
             //     ? "Yes"
             //     : "", TableColumnWidth.Fixed(80f), ColoredText.SubtleGrayColor, align: TableCellAlign.Center),
@@ -192,15 +190,19 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
             detailsSlot: (b, _, selected) => b.Div(row =>
             {
                 if (selected == null)
-                    row.Text("No item selected", Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
+                {
+                    row.Text("No item selected",
+                        Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WFull()
+                            .HFull());
+                }
                 else
                 {
                     var h = Draft(selected);
                     HediffPanel.Draw(row, h, ctx);
                     if (h.Part != assigned) part = h.Part;
                 }
-            }, style: Column(GenUI.GapTiny).MinHeight(
-                (StandardComponentSize.ButtonHeight_Default + GenUI.GapTiny) - GenUI.GapTiny)),
+            }, style: Column(GenUI.GapTiny).MinH(
+                StandardComponentSize.ButtonHeight_Default + GenUI.GapTiny - GenUI.GapTiny)),
             rowTooltip: def => def.description,
             onApply: def =>
             {

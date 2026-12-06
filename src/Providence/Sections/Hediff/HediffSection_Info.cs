@@ -1,5 +1,3 @@
-using Providence.Components;
-using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
@@ -15,7 +13,7 @@ public class HediffSection_Info() : HediffSection("Info")
         b.Div(b2 =>
         {
             Badge(b2, h.LabelCap, h.LabelColor,
-                tooltip: h.pawn == null ? null : () => h.GetTooltip(h.pawn, false));
+                h.pawn == null ? null : () => h.GetTooltip(h.pawn, false));
 
             var c = h is { Part: not null, pawn: not null }
                 ? HealthUtility.GetPartConditionLabel(h.pawn, h.Part).Second
@@ -27,8 +25,8 @@ public class HediffSection_Info() : HediffSection("Info")
 
     private static void Badge(UIBranch b, string text, Color color, Func<string?>? tooltip = null)
     {
-        var badge = b.Div(b2 => { b2.Text(text, style: Box().Font(GameFont.Tiny)); },
-            style: Box().SelfStart().PadX(GenUI.GapSmall),
+        var badge = b.Div(b2 => { b2.Text(text, Box().Font(GameFont.Tiny)); },
+            style: Box().SelfStart().PX(GenUI.GapSmall),
             draw: r =>
             {
                 Widgets.DrawRectFast(r, color with { a = 0.4f });

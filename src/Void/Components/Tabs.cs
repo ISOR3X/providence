@@ -12,20 +12,20 @@ public static partial class Components
     private const float VanillaTabMaxWidth = 200f;
 
     // A pixel less than a tab, so the tabs reach over the top border of what comes after the row.
-    private static readonly Style VanillaTabsStyle = Row().Height(TabDrawer.TabHeight - 1f).ItemsStart().FlexNone();
+    private static readonly Style VanillaTabsStyle = Row().H(TabDrawer.TabHeight - 1f).ItemsStart().FlexNone();
 
     // Tabs share the row's width up to a maximum, each but the first overlapping the one before it.
     private static readonly Style FirstVanillaTabStyle =
-        Box().Flex1().MinWidth(0f).MaxWidth(VanillaTabMaxWidth).Height(TabDrawer.TabHeight);
+        Box().Flex1().MinW(0f).MaxW(VanillaTabMaxWidth).H(TabDrawer.TabHeight);
 
     private static readonly Style VanillaTabStyle =
-        Box().MarginLeft(-TabDrawer.TabHoriztonalOverlap).Merge(FirstVanillaTabStyle);
+        Box().ML(-TabDrawer.TabHoriztonalOverlap).Merge(FirstVanillaTabStyle);
 
     // Not modified after this: styles passed to Div are merged over it into new ones.
     private static readonly Style TabsStyle = Row();
 
     // A segmented control: the buttons sit in a sunken track, which is inset a little around them.
-    private static readonly Style SegmentsStyle = Row().SelfStart().Padding(2f);
+    private static readonly Style SegmentsStyle = Row().SelfStart().P(2f);
 
     extension(UIBranch branch)
     {
@@ -50,7 +50,8 @@ public static partial class Components
             [CallerLineNumber] int line = 0)
         {
             var key = UIBranch.ResolveKey(id, file, line);
-            if (variant == ComponentVariant.Solid) return branch.VanillaTabs(tabs, selected, label, onSelect, style, key);
+            if (variant == ComponentVariant.Solid)
+                return branch.VanillaTabs(tabs, selected, label, onSelect, style, key);
 
             var baseStyle = variant == ComponentVariant.Soft ? SegmentsStyle : TabsStyle;
 
@@ -66,7 +67,7 @@ public static partial class Components
                             : ComponentVariant.Ghost,
                         size: size, onClick: _ => onSelect(t), id: "tab:" + text);
                 }
-            }, draw: r => variant.DrawTrack(r), style: style == null ? baseStyle : style.Merge(baseStyle), id: key);
+            }, r => variant.DrawTrack(r), style: style == null ? baseStyle : style.Merge(baseStyle), id: key);
         }
 
         private UINode VanillaTabs<T>(IReadOnlyList<T> tabs, T? selected, Func<T, string> label, Action<T> onSelect,

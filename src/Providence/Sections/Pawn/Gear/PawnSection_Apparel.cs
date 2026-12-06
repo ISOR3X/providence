@@ -1,12 +1,9 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
-using static Void.Styles;
 
 public class PawnSection_Apparel() : PawnSection_Things("Apparel", "Add apparel")
 {
@@ -43,7 +40,7 @@ public class PawnSection_Apparel() : PawnSection_Things("Apparel", "Add apparel"
     {
         var tainted = things.OfType<Apparel>().Where(a => a.WornByCorpse).ToList();
         b.Button("Clean all", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-            onClick: _ => tainted.ForEach(a => a.WornByCorpse = false), disabled: tainted.Count == 0, id: "clean")
+                onClick: _ => tainted.ForEach(a => a.WornByCorpse = false), disabled: tainted.Count == 0, id: "clean")
             .Tooltip(() => "Clears the tainted mark of every piece.");
     }
 }

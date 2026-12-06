@@ -1,12 +1,7 @@
 using Providence;
-using Providence.Components;
-using RimWorld;
-using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
-using static Void.Styles;
 
 public class ThingSection_StackCount() : ThingSection("Stack")
 {

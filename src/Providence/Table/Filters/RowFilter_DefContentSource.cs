@@ -12,10 +12,9 @@ namespace Providence;
 /// <param name="contentPack">The mod a row comes from, if any.</param>
 public class RowFilter_ContentSource<T>(Func<T, ModContentPack?> contentPack) : RowFilter<T>
 {
-    private ModContentPack? _selected;
-
     // Only the mods that have a row to show, so the menu has no entries that filter everything away.
     private IReadOnlyList<ModContentPack> _packs = [];
+    private ModContentPack? _selected;
 
     protected override void Initialize(IReadOnlyList<T> allRows)
     {

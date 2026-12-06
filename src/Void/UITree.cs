@@ -1,4 +1,3 @@
-using RimWorld;
 using UnityEngine;
 using Verse;
 using Void.Dev;
@@ -22,13 +21,30 @@ namespace Void;
 /// </summary>
 public unsafe class UITree : IDisposable
 {
+    private static int _created;
+
+    /// <summary>A rect that holds everything, for where nothing cuts a node off.</summary>
+    private static readonly Rect Everywhere = new(-100000f, -100000f, 200000f, 200000f);
+
     internal readonly FrameBuffer Frame = new();
     internal readonly NodeTable Nodes = new();
 
+    /// <summary>Scratch list of <see cref="HitTest" />: the same nodes before they are ordered and the hidden dropped.</summary>
+    private readonly List<Candidate> _candidates = [];
+
+    /// <summary>The rects the nodes in <see cref="_hits" /> are drawn with: see <see cref="ClickEvent.Rect" />.</summary>
+    private readonly List<Rect> _hitDrawRects = [];
+
+    private readonly List<Rect> _hitRects = [];
+
+    /// <summary>Scratch stack of <see cref="HitTest" />, one entry per open ancestor.</summary>
+    private readonly List<HitScope> _hitStack = [];
+
     /// <summary>
-    ///     The scroll views and clips currently open while drawing, innermost last.
+    ///     The nodes with something to do with the mouse that the mouse is over, topmost first, and where they are on
+    ///     screen. See <see cref="HitTest" />.
     /// </summary>
-    private readonly List<Scope> _scopes = [];
+    private readonly List<int> _hits = [];
 
     /// <summary>
     ///     The overlays still to draw, found while drawing what is below them: the node, and where it is in the window
@@ -36,36 +52,13 @@ public unsafe class UITree : IDisposable
     /// </summary>
     private readonly List<(int node, Vector2 shift, int depth)> _overlays = [];
 
-    /// <summary>Scratch stack of <see cref="HitTest" />, one entry per open ancestor.</summary>
-    private readonly List<HitScope> _hitStack = [];
-
-    /// <summary>The nodes with something to do with the mouse that the mouse is over, topmost first, and where they are on screen. See <see cref="HitTest" />.</summary>
-    private readonly List<int> _hits = [];
-    private readonly List<Rect> _hitRects = [];
-
-    /// <summary>The rects the nodes in <see cref="_hits" /> are drawn with: see <see cref="ClickEvent.Rect" />.</summary>
-    private readonly List<Rect> _hitDrawRects = [];
-
-    /// <summary>Scratch list of <see cref="HitTest" />: the same nodes before they are ordered and the hidden dropped.</summary>
-    private readonly List<Candidate> _candidates = [];
-
-    /// <summary>The nodes in <see cref="_hits" /> are the ones whose mark is the current stamp, so looking one up costs nothing.</summary>
-    private int[] _hoverMark = new int[64];
-    private int _hoverStamp;
+    /// <summary>
+    ///     The scroll views and clips currently open while drawing, innermost last.
+    /// </summary>
+    private readonly List<Scope> _scopes = [];
 
     /// <summary>Scratch stack of <see cref="Resolve" />: where each open ancestor's subtree ends, and its text style.</summary>
     private readonly List<(int end, TextStyle text)> _textStack = [];
-
-    /// <summary>The node a click began on, until the mouse is released: a click is a press and a release on the same node.</summary>
-    private (ulong key, uint generation, MouseButton button)? _pressed;
-
-    /// <summary>Made the first time the tree is painted with <see cref="VoidSettings.drawDebug" /> on.</summary>
-    private DebugOverlay? _debugOverlay;
-
-    /// <summary>The overlay that notes what is drawn: only during a paint with debug drawing on.</summary>
-    internal DebugOverlay? Debugging { get; private set; }
-
-    private static int _created;
 
     /// <summary>How many times the tree was built, so a rebuild within a frame is not mistaken for the same build.</summary>
     private int _buildCount;
@@ -73,10 +66,21 @@ public unsafe class UITree : IDisposable
     /// <summary>The frame (<see cref="Time.frameCount" />) the tree was last built in.</summary>
     private int _builtFrame = -1;
 
+    /// <summary>Made the first time the tree is painted with <see cref="VoidSettings.drawDebug" /> on.</summary>
+    private DebugOverlay? _debugOverlay;
+
     private bool _disposed;
 
     /// <summary>Whether the last build threw.</summary>
     private bool _failed;
+
+    /// <summary>
+    ///     The nodes in <see cref="_hits" /> are the ones whose mark is the current stamp, so looking one up costs
+    ///     nothing.
+    /// </summary>
+    private int[] _hoverMark = new int[64];
+
+    private int _hoverStamp;
 
     /// <summary>
     ///     Whether an input event was handled since the last build. IMGUI sends several events in a frame (Layout, input,
@@ -90,10 +94,13 @@ public unsafe class UITree : IDisposable
 
     private VoidTree* _native = void_tree_new();
 
+    /// <summary>The node a click began on, until the mouse is released: a click is a press and a release on the same node.</summary>
+    private (ulong key, uint generation, MouseButton button)? _pressed;
+
     private float _rootHeight;
 
-    /// <summary>A rect that holds everything, for where nothing cuts a node off.</summary>
-    private static readonly Rect Everywhere = new(-100000f, -100000f, 200000f, 200000f);
+    /// <summary>The overlay that notes what is drawn: only during a paint with debug drawing on.</summary>
+    internal DebugOverlay? Debugging { get; private set; }
 
     /// <summary>Tells trees apart where their nodes would otherwise share a name, such as IMGUI control names.</summary>
     internal int Id { get; } = ++_created;
@@ -330,7 +337,7 @@ public unsafe class UITree : IDisposable
                 }
 
                 // An overlay waits until the rest is drawn.
-                if (i != start &&(Frame.Inputs[i].Flags & Interact.Overlay) != 0)
+                if (i != start && (Frame.Inputs[i].Flags & Interact.Overlay) != 0)
                 {
                     _overlays.Add((i, windowOffset, depth + 1));
                     i = (int)Frame.Records[i].subtree_end - 1;
@@ -382,7 +389,8 @@ public unsafe class UITree : IDisposable
                     var origin = rect.position - state.pos;
                     var seen = new Rect(visible.position - origin, visible.size);
                     _scopes.Add(new Scope(subtreeEnd, view, Intersect(state.VisibleRect, seen),
-                        Vector2.zero, layout.x + windowOffset.x - state.pos.x, layout.y + windowOffset.y - state.pos.y));
+                        Vector2.zero, layout.x + windowOffset.x - state.pos.x,
+                        layout.y + windowOffset.y - state.pos.y));
                 }
                 else if ((layout.flags & (NODE_CLIP_X | NODE_CLIP_Y)) != 0 && subtreeEnd > i + 1)
                 {
@@ -445,46 +453,6 @@ public unsafe class UITree : IDisposable
         if ((flags & NODE_CLIP_X) == 0) (rect.x, rect.width) = (Everywhere.x, Everywhere.width);
         if ((flags & NODE_CLIP_Y) == 0) (rect.y, rect.height) = (Everywhere.y, Everywhere.height);
         return rect;
-    }
-
-    /// <summary>
-    ///     Hides the mouse from draw callbacks: moves it far away (hover) and marks mouse events as used (clicks, drags,
-    ///     scrolling). It remembers what it replaced, and puts it back on <see cref="Lift" />. That is only right in the
-    ///     clip that was current when it was set, so it has to be lifted before the clip changes.
-    /// </summary>
-    private struct MouseMask(bool maskType)
-    {
-        private bool _on;
-        private bool _typeHidden;
-        private Vector2 _position;
-        private EventType _type;
-
-        public void Set(bool on)
-        {
-            if (on == _on) return;
-            if (!on)
-            {
-                Lift();
-                return;
-            }
-
-            var current = Event.current;
-            _position = current.mousePosition;
-            _type = current.type;
-            _typeHidden = maskType && CanHide(_type);
-            current.mousePosition = new Vector2(-10000f, -10000f);
-            if (_typeHidden) current.type = EventType.Used;
-            _on = true;
-        }
-
-        public void Lift()
-        {
-            if (!_on) return;
-            var current = Event.current;
-            current.mousePosition = _position;
-            if (_typeHidden) current.type = _type;
-            _on = false;
-        }
     }
 
     /// <summary>
@@ -671,6 +639,46 @@ public unsafe class UITree : IDisposable
     private static bool CanHide(EventType type)
     {
         return type is EventType.MouseDown or EventType.MouseUp or EventType.MouseDrag or EventType.ScrollWheel;
+    }
+
+    /// <summary>
+    ///     Hides the mouse from draw callbacks: moves it far away (hover) and marks mouse events as used (clicks, drags,
+    ///     scrolling). It remembers what it replaced, and puts it back on <see cref="Lift" />. That is only right in the
+    ///     clip that was current when it was set, so it has to be lifted before the clip changes.
+    /// </summary>
+    private struct MouseMask(bool maskType)
+    {
+        private bool _on;
+        private bool _typeHidden;
+        private Vector2 _position;
+        private EventType _type;
+
+        public void Set(bool on)
+        {
+            if (on == _on) return;
+            if (!on)
+            {
+                Lift();
+                return;
+            }
+
+            var current = Event.current;
+            _position = current.mousePosition;
+            _type = current.type;
+            _typeHidden = maskType && CanHide(_type);
+            current.mousePosition = new Vector2(-10000f, -10000f);
+            if (_typeHidden) current.type = EventType.Used;
+            _on = true;
+        }
+
+        public void Lift()
+        {
+            if (!_on) return;
+            var current = Event.current;
+            current.mousePosition = _position;
+            if (_typeHidden) current.type = _type;
+            _on = false;
+        }
     }
 
     /// <summary>What every part of drawing one event shares.</summary>

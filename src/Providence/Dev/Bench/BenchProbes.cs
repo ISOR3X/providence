@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Tracing;
 using HarmonyLib;
-using Verse;
 using Void;
 
 namespace Providence.Bench;
@@ -51,12 +50,35 @@ internal static class BenchPhases
         Bytes[phase] += GC.GetAllocatedBytesForCurrentThread() - StartBytes[phase];
     }
 
-    private static void BuildPre() => Begin(Build);
-    private static void BuildPost() => End(Build);
-    private static void LayOutPre() => Begin(LayOut);
-    private static void LayOutPost() => End(LayOut);
-    private static void DrawPre() => Begin(Draw);
-    private static void DrawPost() => End(Draw);
+    private static void BuildPre()
+    {
+        Begin(Build);
+    }
+
+    private static void BuildPost()
+    {
+        End(Build);
+    }
+
+    private static void LayOutPre()
+    {
+        Begin(LayOut);
+    }
+
+    private static void LayOutPost()
+    {
+        End(LayOut);
+    }
+
+    private static void DrawPre()
+    {
+        Begin(Draw);
+    }
+
+    private static void DrawPost()
+    {
+        End(Draw);
+    }
 }
 
 /// <summary>

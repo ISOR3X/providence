@@ -1,12 +1,9 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
 
 public class PawnSection_IdeologyRole() : SectionWorker<Pawn>("Role")
@@ -20,7 +17,7 @@ public class PawnSection_IdeologyRole() : SectionWorker<Pawn>("Role")
     {
         var role = t.Ideo.GetRole(t);
         b.FormField("Ideology role", b2 => b2.Button(role?.Label ?? "None", role?.Icon ?? Widgets.PlaceholderIconTex,
-            role != null ? t.Ideo.Color : Color.white, onClick: _ => OpenMenu(t, role), style: Box().Width(180f))
+                role != null ? t.Ideo.Color : Color.white, _ => OpenMenu(t, role), style: Box().W(180f))
             .Tooltip(() => role?.GetTip()), labelWidth: 140f);
     }
 

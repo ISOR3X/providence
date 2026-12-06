@@ -13,14 +13,20 @@ internal static class PersistenceTests
     {
         yield return new TestCase("persistence", "round trip", () => RoundTrip(Colonist, Dir));
         yield return new TestCase("persistence", "fresh ids", () => FreshIds(Colonist, Dir));
-        yield return new TestCase("persistence", "other faction wins over the saved load id", () => OtherFaction(Colonist, Dir));
-        yield return new TestCase("persistence", "unknown faction def falls back to the colony", () => UnknownFaction(Colonist, Dir));
+        yield return new TestCase("persistence", "other faction wins over the saved load id",
+            () => OtherFaction(Colonist, Dir));
+        yield return new TestCase("persistence", "unknown faction def falls back to the colony",
+            () => UnknownFaction(Colonist, Dir));
         yield return new TestCase("persistence", "no faction stays none", () => NoFaction(Colonist, Dir));
-        yield return new TestCase("persistence", "previous ideos and precept thoughts are dropped", () => IdeoLeftovers(Colonist, Dir));
-        yield return new TestCase("persistence", "loading renumbers nothing outside the file", () => LeavesWorldAlone(Colonist, Dir));
-        yield return new TestCase("persistence", "portraits and pawn ids stay distinct after a load", () => CachesSurvive(Colonist, Dir));
+        yield return new TestCase("persistence", "previous ideos and precept thoughts are dropped",
+            () => IdeoLeftovers(Colonist, Dir));
+        yield return new TestCase("persistence", "loading renumbers nothing outside the file",
+            () => LeavesWorldAlone(Colonist, Dir));
+        yield return new TestCase("persistence", "portraits and pawn ids stay distinct after a load",
+            () => CachesSurvive(Colonist, Dir));
         yield return new TestCase("persistence", "corrupt file fails cleanly", () => Corrupt(Dir));
-        yield return new TestCase("persistence", "library lists summary and thumbnail, delete removes both", () => Library(Colonist, Dir));
+        yield return new TestCase("persistence", "library lists summary and thumbnail, delete removes both",
+            () => Library(Colonist, Dir));
     }
 
     private static void RoundTrip(Pawn colonist, string dir)
@@ -58,7 +64,8 @@ internal static class PersistenceTests
         try
         {
             colonist.SetFactionDirect(other);
-            path = PersistenceUtility.SavePawn(colonist, "other", dir) ?? throw new InvalidOperationException("save failed");
+            path = PersistenceUtility.SavePawn(colonist, "other", dir) ??
+                   throw new InvalidOperationException("save failed");
         }
         finally
         {
@@ -79,7 +86,8 @@ internal static class PersistenceTests
 
     private static void UnknownFaction(Pawn colonist, string dir)
     {
-        var path = PersistenceUtility.SavePawn(colonist, "unknown", dir) ?? throw new InvalidOperationException("save failed");
+        var path = PersistenceUtility.SavePawn(colonist, "unknown", dir) ??
+                   throw new InvalidOperationException("save failed");
         var doc = new XmlDocument();
         doc.Load(path);
         var node = doc.DocumentElement!["identity"]!;
@@ -112,7 +120,8 @@ internal static class PersistenceTests
         var ideo = Find.IdeoManager.IdeosListForReading.First();
         var precept = ideo.PreceptsListForReading.First();
         colonist.ideo.PreviousIdeos.Add(ideo);
-        var memoryDef = DefDatabase<ThoughtDef>.AllDefs.First(d => d.IsMemory && d.thoughtClass == typeof(Thought_Memory));
+        var memoryDef =
+            DefDatabase<ThoughtDef>.AllDefs.First(d => d.IsMemory && d.thoughtClass == typeof(Thought_Memory));
         var memory = (Thought_Memory)ThoughtMaker.MakeThought(memoryDef);
         memory.sourcePrecept = precept;
         colonist.needs.mood.thoughts.memories.Memories.Add(memory);
@@ -170,7 +179,8 @@ internal static class PersistenceTests
     private static List<string> WorldIds()
     {
         var ids = new List<string>();
-        ids.AddRange(PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead.Select(p => $"pawn {p.LabelShort} {p.thingIDNumber}"));
+        ids.AddRange(
+            PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead.Select(p => $"pawn {p.LabelShort} {p.thingIDNumber}"));
         ids.AddRange(Find.FactionManager.AllFactionsListForReading.Select(f => $"faction {f.Name} {f.loadID}"));
         ids.AddRange(Find.IdeoManager.IdeosListForReading.Select(i => $"ideo {i.name} {i.id}"));
         ids.Add($"colonist {Find.CurrentMap.mapPawns.FreeColonists.First().thingIDNumber}");
@@ -197,14 +207,17 @@ internal static class PersistenceTests
             return PortraitsCache.Get(p, new Vector2(64f, 64f), Rot4.South);
         }
 
-        var pawns = PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead.Where(p => p.RaceProps.Humanlike).Take(12).ToList();
+        var pawns = PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead.Where(p => p.RaceProps.Humanlike).Take(12)
+            .ToList();
         var before = pawns.Select(p => (p, rt: Portrait(p))).ToList();
         Expect(before.Select(b => b.rt).Distinct().Count() == before.Count, "portraits shared before the load");
 
-        var savedPath = PersistenceUtility.SavePawn(colonist, "caches", dir) ?? throw new InvalidOperationException("save failed");
+        var savedPath = PersistenceUtility.SavePawn(colonist, "caches", dir) ??
+                        throw new InvalidOperationException("save failed");
         foreach (var (p, rt) in before) Expect(Portrait(p) == rt, $"after save: {p.LabelShort} portrait changed");
         var loaded = PersistenceUtility.LoadPawn(savedPath) ?? throw new InvalidOperationException("load failed");
-        foreach (var (p, rt) in before) Expect(Portrait(p) == rt, $"after load: {p.LabelShort} (colonist: {p == colonist}) portrait changed");
+        foreach (var (p, rt) in before)
+            Expect(Portrait(p) == rt, $"after load: {p.LabelShort} (colonist: {p == colonist}) portrait changed");
         PersistenceUtility.AddToWorldPawns(loaded);
         Expect(loaded.Faction == colonist.Faction, $"faction after passing to the world: {loaded.Faction}");
         Expect(loaded.apparel.WornApparelCount == colonist.apparel.WornApparelCount,
@@ -218,7 +231,8 @@ internal static class PersistenceTests
         var ids = PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead.Select(p => p.thingIDNumber).ToList();
         Expect(ids.Distinct().Count() == ids.Count, "two pawns share an id");
         Expect(Find.WorldPawns.AllPawnsAliveOrDead.Contains(loaded), "loaded pawn is not in the world pawns");
-        Expect(Find.WorldPawns.AllPawnsAliveOrDead.Count(p => ReferenceEquals(p, loaded)) == 1, "loaded pawn listed twice");
+        Expect(Find.WorldPawns.AllPawnsAliveOrDead.Count(p => ReferenceEquals(p, loaded)) == 1,
+            "loaded pawn listed twice");
     }
 
 
@@ -235,5 +249,4 @@ internal static class PersistenceTests
         // The failure is logged, which is what is wanted here.
         Errors.RemoveRange(before, Errors.Count - before);
     }
-
 }

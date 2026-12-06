@@ -1,15 +1,8 @@
-using System.Collections.Generic;
-using System.Linq;
 using Providence;
-using Providence.Components;
 using RimWorld;
-using RimWorld.Planet;
-using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
 
 public class PawnSection_Xenotype() : SectionWorker<Pawn>("Xenotype")
@@ -22,7 +15,7 @@ public class PawnSection_Xenotype() : SectionWorker<Pawn>("Xenotype")
     protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         b.FormField("Xenotype", b2 => b2.Button(t.genes.XenotypeLabelCap, t.genes.XenotypeIcon,
-            onClick: _ => OpenMenu(t), style: Box().Width(180f)), labelWidth: StandardComponentSize.LabelSpacing_Large);
+            onClick: _ => OpenMenu(t), style: Box().W(180f)), labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 
     // Mirrors the xenotype button in vanilla's starting pawn setup: every xenotype, the saved custom ones,

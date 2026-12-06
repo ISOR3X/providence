@@ -7,7 +7,6 @@ using Verse.ProfilerUI;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -17,7 +16,6 @@ using static Void.Styles;
 /// </summary>
 public class PawnSection_Traits() : SectionWorker<Pawn>("Traits")
 {
-
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { story.traits: not null };
@@ -39,7 +37,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits")
 
             b2.Button("Add trait...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenTable(t, ctx), style: Box().SelfStart());
-        }, style: Column(GenUI.GapTiny).HeightFull());
+        }, style: Column(GenUI.GapTiny).HFull());
     }
 
     private static void DrawTraits(UIBranch b, Pawn pawn)
@@ -59,7 +57,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits")
                     chips.Chip(trait.LabelCap, onClose: _ => pawn.story.traits.RemoveTrait(trait),
                             style: Box().TextColor(TraitColor(trait)))
                         .Tooltip(() => trait.TipString(pawn));
-            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
+            }, style: Row(GenUI.GapTiny).P(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
             draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with { a = 0.4f }); });
     }
 
@@ -86,7 +84,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits")
                             style: Box().TextColor(CharacterCardUtility.GetDisabledWorkTagLabelColor(pawn, tag)))
                         .Tooltip(() => CharacterCardUtility.GetWorkTypeDisabledCausedBy(pawn, tag) + "\n" +
                                        CharacterCardUtility.GetWorkTypesDisabledByWorkTag(tag));
-            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
+            }, style: Row(GenUI.GapTiny).P(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
             draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with { a = 0.4f }); });
     }
 
@@ -97,7 +95,6 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits")
         Find.WindowStack.Add(new Window_Table<TraitRecord>(
             [.. DefDatabase<TraitDef>.AllDefs.SelectMany(d => d.degreeDatas.Select(g => new TraitRecord(d, g)))],
             [
-
                 // Coloured when it does not fit; the reasons are in the row's tooltip and the details.
                 TableColumn<TraitRecord>.Text("Trait",
                     r =>
@@ -128,7 +125,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits")
                     "The rules the game keeps to when it gives out traits: no conflicting trait or passion, allowed " +
                     "by the backstories, and the work it needs is not disabled. Leave off to ignore them.")
             ],
-            searchText: r => r.Degree.LabelCap,
+            r => r.Degree.LabelCap,
             detailsSlot: (b, _, selected) => DrawDetails(b, fit, selected),
             rowTooltip: r => FitReasons.Tooltip(fit, r, r.ToTrait().TipString(pawn)),
             onApply: r =>
@@ -145,7 +142,7 @@ public class PawnSection_Traits() : SectionWorker<Pawn>("Traits")
         if (selected == null)
         {
             b.Text("No trait selected",
-                Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
+                Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WFull().HFull());
             return;
         }
 

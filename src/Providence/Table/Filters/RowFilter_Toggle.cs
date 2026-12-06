@@ -1,4 +1,3 @@
-using Providence.Components;
 using Verse;
 using Void;
 using Void.Components;
@@ -14,11 +13,14 @@ namespace Providence;
 /// <param name="passesWhenOn">Whether a row passes while the checkbox is on.</param>
 /// <param name="tooltip">Said when hovering the checkbox, to explain what it keeps.</param>
 /// <param name="initiallyOn">Whether the checkbox is on when the window opens.</param>
-public sealed class RowFilter_Toggle<TRow>(string label, Func<TRow, bool> passesWhenOn, string? tooltip = null,
+public sealed class RowFilter_Toggle<TRow>(
+    string label,
+    Func<TRow, bool> passesWhenOn,
+    string? tooltip = null,
     bool initiallyOn = false) : RowFilter<TRow>
 {
-    private bool _enabled = initiallyOn;
     private readonly bool _default = initiallyOn;
+    private bool _enabled = initiallyOn;
 
     public override bool Passes(TRow row)
     {
@@ -29,7 +31,7 @@ public sealed class RowFilter_Toggle<TRow>(string label, Func<TRow, bool> passes
     {
         var row = b.FormField(label, b2 => b2.Checkbox(_enabled, Set, size: ComponentSize.Small),
             size: ComponentSize.Small, labelWidth: Dimension.Auto(), onClick: () => Set(!_enabled),
-            style: Box().WidthFull());
+            style: Box().WFull());
         if (tooltip != null) row.OnHover(Widgets.DrawHighlight).Tooltip(() => tooltip);
     }
 

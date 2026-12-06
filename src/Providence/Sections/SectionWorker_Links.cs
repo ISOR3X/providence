@@ -1,7 +1,4 @@
 using Providence.Components;
-using RimWorld;
-using RimWorld.Planet;
-using Verse;
 using Void;
 
 namespace Providence;

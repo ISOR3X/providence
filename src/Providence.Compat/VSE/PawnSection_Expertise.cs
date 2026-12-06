@@ -2,13 +2,12 @@ using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
-using VSE;
-using VSE.Expertise;
-using VSE.Passions;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
+using VSE;
+using VSE.Expertise;
+using VSE.Passions;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -46,10 +45,10 @@ public class PawnSection_Expertise() : SlottedSectionWorker<Pawn>("Expertise")
         {
             if (tracker.AllExpertise.Count == 0)
                 b2.Text("None",
-                    Box().TextColor(ColoredText.SubtleGrayColor).Height(StandardComponentSize.ButtonHeight_Default));
+                    Box().TextColor(ColoredText.SubtleGrayColor).H(StandardComponentSize.ButtonHeight_Default));
 
             foreach (var record in tracker.AllExpertise.ToList()) DrawExpertise(b2, tracker, record);
-        }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapSmall).GridCols(TrackSizingFunction.AutoFill(240f)).MaxHeight(
+        }, style: Grid(GenUI.GapTiny).GapX(GenUI.GapSmall).GridCols(TrackSizingFunction.AutoFill(240f)).MaxH(
             (RowHeight + GenUI.GapTiny) * 4 - GenUI.GapTiny).OverflowAuto());
         b.Div(b2 =>
         {
@@ -65,12 +64,12 @@ public class PawnSection_Expertise() : SlottedSectionWorker<Pawn>("Expertise")
         b.FormField(record.def.LabelCap, b2 =>
             {
                 b2.InputNumber(record.Level, v => SetLevel(record, v), 0, MaxLevel,
-                    variant: ComponentVariant.Ghost,
-                    style: Box().Flex1().Height(RowHeight))
+                        variant: ComponentVariant.Ghost,
+                        style: Box().Flex1().H(RowHeight))
                     .Paint(r => Widgets.FillableBar(r, record.Level / (float)MaxLevel,
                         SkillUI.SkillBarFillTex, InspectPaneFiller.HealthTex, false));
                 b2.Button("×", variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                    style: Box().Width(20f).Padding(0f).TextColor(ColoredText.SubtleGrayColor),
+                    style: Box().W(20f).P(0f).TextColor(ColoredText.SubtleGrayColor),
                     onClick: _ => SetActive(tracker, record.def, false));
             }, labelWidth: 120f)
             .OnHover(Widgets.DrawHighlight).Tooltip(() => record.FullDescription());
@@ -121,7 +120,7 @@ public class PawnSection_Expertise() : SlottedSectionWorker<Pawn>("Expertise")
                 TableColumn<ExpertiseDef>.Text("Skill", d => d.skill?.LabelCap.ToString() ?? "-",
                     TableColumnWidth.Fixed(120f), comparison: StringComparison.CurrentCultureIgnoreCase,
                     sortable: true),
-                TableColumns.Source<ExpertiseDef>(d => d, width: TableColumnWidth.Fill())
+                TableColumns.Source<ExpertiseDef>(d => d, TableColumnWidth.Fill())
             ],
             ctx.Window,
             "Add expertise",
@@ -131,7 +130,7 @@ public class PawnSection_Expertise() : SlottedSectionWorker<Pawn>("Expertise")
                 new RowFilter_Toggle<ExpertiseDef>("Only new", d => RecordOf(tracker, d) == null,
                     "Only the expertise the pawn does not have yet.")
             ],
-            searchText: d => d.LabelCap.ToString(),
+            d => d.LabelCap.ToString(),
             rowTooltip: d => $"{d.LabelCap.AsTipTitle()}\n{d.description}\n\n{d.Effects(1, "  - ")}",
             onApply: d => SetActive(tracker, d, true),
             isOwned: d => RecordOf(tracker, d) != null));

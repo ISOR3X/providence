@@ -28,8 +28,11 @@ internal sealed class ThingIndex
 
     private readonly Dictionary<Kind, List<ThingDef>> _defs = [];
     private readonly Map _map;
+
     /// <summary>The frame the index was last built in; null until the first build.</summary>
     private int? _builtFrame;
+
+    private List<ItemCategory> _itemCategories = [];
 
     private ThingIndex(Map map)
     {
@@ -71,11 +74,6 @@ internal sealed class ThingIndex
         if (def.EverHaulable) return Kind.Items;
         return Kind.Other;
     }
-
-    /// <summary>A group of item defs, by the category the game files them under.</summary>
-    public sealed record ItemCategory(string Key, string Label, List<ThingDef> Defs);
-
-    private List<ItemCategory> _itemCategories = [];
 
     /// <summary>The categories the items on the map fall in, sorted by label; each with its defs, sorted by label.</summary>
     public List<ItemCategory> ItemCategories()
@@ -128,4 +126,7 @@ internal sealed class ThingIndex
                 .OrderBy(c => c.Label)
         ];
     }
+
+    /// <summary>A group of item defs, by the category the game files them under.</summary>
+    public sealed record ItemCategory(string Key, string Label, List<ThingDef> Defs);
 }

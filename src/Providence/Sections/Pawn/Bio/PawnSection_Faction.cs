@@ -1,11 +1,9 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 public class PawnSection_Faction() : SectionWorker<Pawn>("Faction")
@@ -23,16 +21,16 @@ public class PawnSection_Faction() : SectionWorker<Pawn>("Faction")
             b2.Div(b3 =>
                 {
                     b3.Button(label, icon, color,
-                        onClick: _ => OpenMenu(t), style: Box().Flex1().MinWidth(0f))
+                            _ => OpenMenu(t), style: Box().Flex1().MinW(0f))
                         .Tooltip(() => Tooltip(t.Faction));
                     b3.Button("→", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                        onClick: _ => ctx.Navigate(t.Faction),
-                        disabled: t.Faction == null,
-                        style: Box().PadX(GenUI.GapTiny).Height(StandardComponentSize.ButtonHeight_Default)
-                            .Width(StandardComponentSize.ButtonHeight_Default))
+                            onClick: _ => ctx.Navigate(t.Faction),
+                            disabled: t.Faction == null,
+                            style: Box().PX(GenUI.GapTiny).H(StandardComponentSize.ButtonHeight_Default)
+                                .W(StandardComponentSize.ButtonHeight_Default))
                         .Tooltip(() => t.Faction == null ? null : "Open " + t.Faction.Name);
                 },
-                style: Row(GenUI.GapTiny).Width(StandardComponentSize.ButtonWidth_Default).JustifyBetween()
+                style: Row(GenUI.GapTiny).W(StandardComponentSize.ButtonWidth_Default).JustifyBetween()
                     .ItemsCenter());
         }, labelWidth: 140f);
     }

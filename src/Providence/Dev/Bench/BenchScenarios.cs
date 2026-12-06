@@ -65,8 +65,8 @@ internal sealed class VanillaScenario(BenchCase benchCase, string[][] cells) : I
 /// <summary>The same grid as a Void tree, rebuilt every frame the way a Window would.</summary>
 internal sealed class VoidScenario(BenchCase benchCase, string[][] cells) : IBenchScenario
 {
-    private static readonly Style RowStyle = Box().Flex().WidthFull().Height(BenchCase.RowHeight).Shrink(0f);
-    private static readonly Style CellStyle = Box().Grow().FlexBasis(0f).MinWidth(0f).Font(GameFont.Tiny);
+    private static readonly Style RowStyle = Box().Flex().WFull().H(BenchCase.RowHeight).Shrink(0f);
+    private static readonly Style CellStyle = Box().Grow().FlexBasis(0f).MinW(0f).Font(GameFont.Tiny);
 
     private readonly UITree _tree = new();
 

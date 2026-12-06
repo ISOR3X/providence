@@ -1,12 +1,9 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
 
 public class PawnSection_Ideology() : SectionWorker<Pawn>("Ideoligion")
@@ -20,7 +17,7 @@ public class PawnSection_Ideology() : SectionWorker<Pawn>("Ideoligion")
     {
         var ideo = t.ideo.Ideo;
         b.FormField("Ideoligion", b2 => b2.Button(ideo?.name ?? "None", ideo?.Icon ?? Widgets.PlaceholderIconTex,
-            ideo?.Color ?? Color.white, onClick: _ => OpenMenu(t), style: Box().Width(180f))
+                ideo?.Color ?? Color.white, _ => OpenMenu(t), style: Box().W(180f))
             .Tooltip(() => ideo == null ? null : Tooltip(t, ideo)), labelWidth: 140f);
     }
 

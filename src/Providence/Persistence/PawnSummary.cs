@@ -1,4 +1,3 @@
-using RimWorld;
 using Verse;
 
 namespace Providence;
@@ -9,11 +8,11 @@ namespace Providence;
 /// </summary>
 public sealed class PawnSummary : IExposable
 {
-    public string? Name;
     public int Age;
-    public string? Kind;
-    public string? Xenotype;
     public string? Faction;
+    public string? Kind;
+    public string? Name;
+    public string? Xenotype;
 
     public void ExposeData()
     {

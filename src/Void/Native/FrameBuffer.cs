@@ -61,23 +61,23 @@ internal sealed class FrameBuffer
 {
     private const int InitialCapacity = 64;
 
-    public LeafContext?[] Contexts = new LeafContext?[InitialCapacity];
-
     public NodeContent[] Contents = new NodeContent[InitialCapacity];
+
+    public LeafContext?[] Contexts = new LeafContext?[InitialCapacity];
 
     public int Count;
     public Action<Rect>?[] Draws = new Action<Rect>?[InitialCapacity];
+    public int HandlerCount;
 
     public HandlerSet[] HandlerSets = new HandlerSet[8];
-    public int HandlerCount;
 
     /// <summary>What each node wants from the mouse; most want nothing.</summary>
     public NodeInput[] Inputs = new NodeInput[InitialCapacity];
 
-    public NodeOut[] Layouts = new NodeOut[InitialCapacity];
-
     /// <summary>The highest index of a node that wants something from the mouse, or -1: nothing after it needs a look.</summary>
     public int LastInteractive = -1;
+
+    public NodeOut[] Layouts = new NodeOut[InitialCapacity];
 
     public NodeRecord[] Records = new NodeRecord[InitialCapacity];
 

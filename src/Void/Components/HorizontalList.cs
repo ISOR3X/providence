@@ -7,13 +7,13 @@ namespace Void.Components;
 public static partial class Components
 {
     private static readonly StyleCache<(float itemWidth, float leftMargin)> HorizontalListItemStyles = new(k =>
-        Box().HeightFull().Width(k.itemWidth).Shrink(0f).MarginLeft(k.leftMargin));
+        Box().HFull().W(k.itemWidth).Shrink(0f).ML(k.leftMargin));
 
     private static readonly StyleCache<(float contentWidth, float gap)> HorizontalListContentStyles = new(k =>
-        Row(k.gap).HeightFull().Width(k.contentWidth).Shrink(0f));
+        Row(k.gap).HFull().W(k.contentWidth).Shrink(0f));
 
     private static readonly StyleCache<float> HorizontalListViewportStyles = new(width =>
-        Box().HeightFull().Width(width).Shrink(0f).OverflowYHidden().OverflowXScroll());
+        Box().HFull().W(width).Shrink(0f).OverflowYHidden().OverflowXScroll());
 
     extension(UIBranch branch)
     {

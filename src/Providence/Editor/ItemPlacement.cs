@@ -10,13 +10,6 @@ namespace Providence;
 public static class ItemPlacement
 {
     /// <summary>
-    ///     How many items went where, with one of the stacks in storage and one of those dropped, and what those were
-    ///     dropped near.
-    /// </summary>
-    public readonly record struct Result(int Stored, int Dropped, int Lost, Thing? StoredAt, Thing? DroppedAt,
-        string DroppedNear);
-
-    /// <summary>
     ///     Places <paramref name="amount" /> of <paramref name="example" /> on the map, in as many stacks as that takes.
     ///     The example is one of them, so it is not to be used afterwards.
     /// </summary>
@@ -131,4 +124,16 @@ public static class ItemPlacement
         if (example is Apparel { WornByCorpse: true } && copy is Apparel apparel) apparel.WornByCorpse = true;
         return copy;
     }
+
+    /// <summary>
+    ///     How many items went where, with one of the stacks in storage and one of those dropped, and what those were
+    ///     dropped near.
+    /// </summary>
+    public readonly record struct Result(
+        int Stored,
+        int Dropped,
+        int Lost,
+        Thing? StoredAt,
+        Thing? DroppedAt,
+        string DroppedNear);
 }

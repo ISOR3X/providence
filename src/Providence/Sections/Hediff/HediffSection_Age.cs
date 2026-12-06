@@ -1,9 +1,7 @@
-using Providence.Components;
 using RimWorld;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 namespace Providence;
@@ -14,6 +12,6 @@ public class HediffSection_Age() : HediffSection("Age")
     protected override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
         b.FormField("Age (days)", w => w.InputNumber(h.ageTicks / GenDate.TicksPerDay,
-            v => h.ageTicks = v * GenDate.TicksPerDay, style: Box().Width(StandardComponentSize.ButtonWidth_Default)));
+            v => h.ageTicks = v * GenDate.TicksPerDay, style: Box().W(StandardComponentSize.ButtonWidth_Default)));
     }
 }

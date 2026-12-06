@@ -1,10 +1,7 @@
-using Providence.Components;
-using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 
 namespace Providence;
 
@@ -25,15 +22,15 @@ public class HediffSection_Immunity() : HediffSection("Immunity")
         var handler = h.pawn.health.immunity;
         var record = handler.ImmunityListForReading.FirstOrDefault(r => r.hediffDef == h.def);
         b.LabeledSlider("Immunity", Mathf.RoundToInt((record?.immunity ?? 0f) * 100f), v =>
+        {
+            if (record == null)
             {
-                if (record == null)
-                {
-                    record = new ImmunityRecord { hediffDef = h.def, source = h.def };
-                    handler.ImmunityListForReading.Add(record);
-                }
+                record = new ImmunityRecord { hediffDef = h.def, source = h.def };
+                handler.ImmunityListForReading.Add(record);
+            }
 
-                record.immunity = v / 100f;
-            }, 0, 100, formatValue: v => $"{v}%");
+            record.immunity = v / 100f;
+        }, 0, 100, formatValue: v => $"{v}%");
 
         var cause = handler.AnyHediffMakesFullyImmuneTo(h.def, out var source) ? source.LabelCap
             : handler.AnyGeneMakesFullyImmuneTo(h.def) ? "A gene" : null;
@@ -41,6 +38,6 @@ public class HediffSection_Immunity() : HediffSection("Immunity")
 
         b.FormField("Immune via", b2 => b2.Text(cause))
             .OnHover(Widgets.DrawHighlight).Tooltip(() =>
-            $"{cause} makes {h.pawn.LabelShortCap} immune to {h.def.label} (at least 65%), whatever the slider says.");
+                $"{cause} makes {h.pawn.LabelShortCap} immune to {h.def.label} (at least 65%), whatever the slider says.");
     }
 }

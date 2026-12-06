@@ -1,11 +1,9 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>The name and the persona traits of a bladelink weapon.</summary>
@@ -24,9 +22,9 @@ public class ThingSection_GeneratedName() : ThingSection("Persona weapon name")
         if (names != null)
             b.FormField("Name", row =>
             {
-                row.Input(names.name ?? "", v => names.name = v, style: Box().Width(180f));
+                row.Input(names.name ?? "", v => names.name = v, style: Box().W(180f));
                 row.Button(icon: ProvidenceTex.Randomize, variant: ComponentVariant.Soft,
-                    size: ComponentSize.Small, onClick: _ => names.Initialize(names.Props), id: "random")
+                        size: ComponentSize.Small, onClick: _ => names.Initialize(names.Props), id: "random")
                     .Tooltip(() => "Random name");
             });
     }

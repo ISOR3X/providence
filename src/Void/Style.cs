@@ -19,12 +19,14 @@ public unsafe class Style : IEquatable<Style>, IStyleable
     private Color? _backgroundColor;
     private Color? _color;
     private GameFont? _fontSize;
-    private TextAnchor? _textAnchor;
-    private bool? _wordWrap;
+
+    private bool _frozen;
     private TaffyTrackSizingFunction[]? _gridAutoColumns;
     private TaffyTrackSizingFunction[]? _gridAutoRows;
     private TaffyTrackSizingFunction[]? _gridTemplateColumns;
     private TaffyTrackSizingFunction[]? _gridTemplateRows;
+    private TextAnchor? _textAnchor;
+    private bool? _wordWrap;
 
     // Visual fields, which layout does not see. The text ones are inherited by a node's children (see TextStyle);
     // backgroundColor fills the node it is on, under everything else the node draws.
@@ -36,8 +38,6 @@ public unsafe class Style : IEquatable<Style>, IStyleable
     ///     changed since (see <see cref="NodeTable" />). Changing a grid track array in place is not noticed.
     /// </summary>
     internal int version;
-
-    private bool _frozen;
 
 
     public Color? backgroundColor
@@ -334,6 +334,11 @@ public unsafe class Style : IEquatable<Style>, IStyleable
                && TracksEqual(gridAutoRows, other.gridAutoRows);
     }
 
+    Style IStyleable.EditStyle()
+    {
+        return this;
+    }
+
     private T? Get<T>(ulong bit, T value) where T : struct
     {
         return (desc.set_mask & bit) != 0 ? value : null;
@@ -426,11 +431,6 @@ public unsafe class Style : IEquatable<Style>, IStyleable
         return edges is { } e
             ? new TaffyEdges(Whole(e.Top), Whole(e.Right), Whole(e.Bottom), Whole(e.Left))
             : null;
-    }
-
-    Style IStyleable.EditStyle()
-    {
-        return this;
     }
 
     /// <summary>Makes every field what it is in <paramref name="source" />, or unset for null.</summary>

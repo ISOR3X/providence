@@ -13,7 +13,7 @@ public static partial class Components
     private static readonly StyleCache<ComponentSize> CheckboxStyles = new(size =>
     {
         var side = CheckboxSide(size);
-        return Box().Width(side).Height(side).FlexNone();
+        return Box().W(side).H(side).FlexNone();
     });
 
     private static float CheckboxSide(ComponentSize size)

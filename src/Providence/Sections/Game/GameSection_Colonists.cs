@@ -1,9 +1,8 @@
-﻿using RimWorld.Planet;
-using Verse;
+﻿using Verse;
 
 namespace Providence;
 
-public class GameSection_Colonists(): PawnTableSection<Game>("Player pawns")
+public class GameSection_Colonists() : PawnTableSection<Game>("Player pawns")
 {
     protected override IEnumerable<Pawn> Pawns(Game source)
     {

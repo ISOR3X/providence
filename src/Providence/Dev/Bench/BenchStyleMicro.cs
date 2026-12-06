@@ -64,7 +64,7 @@ internal static class BenchStyleMicro
     private static void ClassRound()
     {
         for (var j = 0; j < PerFrame; j++)
-            KeepClass[j % Keep] = Styles.Box().Flex().WidthFull().Height(24f).Shrink(0f);
+            KeepClass[j % Keep] = Styles.Box().Flex().WFull().H(24f).Shrink(0f);
         _sink += (long)(KeepClass[0].height?.value ?? 0f);
     }
 

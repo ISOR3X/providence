@@ -1,8 +1,6 @@
-using Providence.Components;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 namespace Providence;
@@ -13,7 +11,7 @@ public class HediffSection_Part() : HediffSection("Body part")
     protected override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
         b.FormField("Body part", w => w.Button(h.Part?.LabelCap ?? HediffParts.NoPartLabel(h.def),
-                onClick: _ => OpenMenu(h), style: Box().Width(StandardComponentSize.ButtonWidth_Default)),
+                onClick: _ => OpenMenu(h), style: Box().W(StandardComponentSize.ButtonWidth_Default)),
             labelWidth: StandardComponentSize.LabelSpacing_Default);
     }
 

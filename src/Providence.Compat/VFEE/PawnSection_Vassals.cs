@@ -1,5 +1,4 @@
 using Providence.Components;
-using RimWorld;
 using Verse;
 using VFEEmpire;
 using Void;
@@ -16,6 +15,8 @@ namespace Providence.Compat.VFEE;
 [RequiresMod("OskarPotocki.VFE.Empire")]
 public class PawnSection_Vassals() : SlottedSectionWorker<Pawn>("Vassals")
 {
+    private const float RowHeight = 30f;
+    private const int RowsVisible = 6;
     protected override Slot AttachTo => TabWorker.Of<PawnTab_General>().Bottom;
 
     public override int Order => 110;
@@ -44,13 +45,11 @@ public class PawnSection_Vassals() : SlottedSectionWorker<Pawn>("Vassals")
                         text += "VFEE.CreatedSpecial".Translate(IntRangeToString(amount),
                             v.Type.ResourceLabelCap(amount.max), v.Type.deliveryDays ?? -1);
                     else
-                    {
                         text += "VFEE.Created".Translate(IntRangeToString(amount), v.Type.ResourceLabelCap(amount.max));
-                    }
 
                     return text;
                 },
-                style: TableMaxRows(RowsVisible, RowHeight));
+                style: TableMaxRows(RowsVisible));
 
         b.Div(row =>
         {
@@ -65,12 +64,11 @@ public class PawnSection_Vassals() : SlottedSectionWorker<Pawn>("Vassals")
         return;
 
         // Copy of VanillaFactionsExpanded-Empire\1.7\Source\VFEEmpire\VFEEmpire\UI\RoyaltyTabWorker_Vassals.cs
-        static string IntRangeToString(IntRange range) =>
-            range.min == range.max ? range.min.ToString() : $"{range.min} to {range.max}";
+        static string IntRangeToString(IntRange range)
+        {
+            return range.min == range.max ? range.min.ToString() : $"{range.min} to {range.max}";
+        }
     }
-
-    private const float RowHeight = 30f;
-    private const int RowsVisible = 6;
 
     private static IReadOnlyList<TableColumn<TitheInfo>> Columns()
     {
@@ -83,7 +81,8 @@ public class PawnSection_Vassals() : SlottedSectionWorker<Pawn>("Vassals")
                 Align = TableCellAlign.Center
             },
             TableColumn<TitheInfo>.Text("Label", v => v.Settlement.Name, TableColumnWidth.Fill(2f), sortable: true),
-            TableColumn<TitheInfo>.Text("Type", v => v.Type.LabelCap.ToString().Colorize(ColoredText.SubtleGrayColor), TableColumnWidth.Fill(1f),
+            TableColumn<TitheInfo>.Text("Type", v => v.Type.LabelCap.ToString().Colorize(ColoredText.SubtleGrayColor),
+                TableColumnWidth.Fill(),
                 sortable: true),
             new TableColumn<TitheInfo>("Next delivery", (cell, v) => cell.Text(NextDelivery(v)))
             {

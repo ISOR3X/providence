@@ -1,11 +1,9 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>The ideology styles a def can have (a different look for the same thing).</summary>
@@ -27,7 +25,7 @@ public class ThingSection_Style() : ThingSection("Style")
     {
         var current = t.GetStyleDef();
         b.FormField("Style", b2 => b2.Button(Name(current), onClick: _ => OpenMenu(t),
-            style: Box().Width(180f)));
+            style: Box().W(180f)));
     }
 
     // A style is named after the category it belongs to; the style itself has no label.

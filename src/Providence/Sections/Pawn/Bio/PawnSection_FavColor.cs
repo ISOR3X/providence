@@ -1,10 +1,8 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>
@@ -24,8 +22,11 @@ public class PawnSection_FavColor() : SectionWorker<Pawn>("Favorite color")
         var color = t.story.favoriteColor;
         b.FormField("Favorite color", b2 =>
         {
-            b2.Button("Change...", onClick: _ => OpenGrid(t, ctx), style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
-            b2.ColorSwatch(color.color, style: Box().Height(StandardComponentSize.ButtonHeight_Default).Width(StandardComponentSize.ButtonHeight_Default));
+            b2.Button("Change...", onClick: _ => OpenGrid(t, ctx),
+                style: Box().W(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
+            b2.ColorSwatch(color.color,
+                style: Box().H(StandardComponentSize.ButtonHeight_Default)
+                    .W(StandardComponentSize.ButtonHeight_Default));
         }, labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 
@@ -38,13 +39,12 @@ public class PawnSection_FavColor() : SectionWorker<Pawn>("Favorite color")
             (r, c) => Widgets.DrawRectFast(r.ContractedBy(GenUI.GapSmall), c.color),
             ctx.Window,
             "Favorite color",
-            filters:
             [
                 new RowFilter_Property<ColorDef>("Kind", c => c.colorType.ToString()),
                 new RowFilter_DefContentSource<ColorDef>()
             ],
-            searchText: CrumbInfo.Label,
-            current: () => pawn.story.favoriteColor,
+            CrumbInfo.Label,
+            () => pawn.story.favoriteColor,
             rowTooltip: c => CrumbInfo.Label(c),
             onApply: c => pawn.story.favoriteColor = c,
             cellSize: 48));

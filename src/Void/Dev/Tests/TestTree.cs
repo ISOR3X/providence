@@ -16,7 +16,6 @@ internal static class TestTree
         var (saved, real) = (e.type, e.mousePosition);
         var origin = real - at;
         foreach (var type in new[] { EventType.MouseDown, EventType.MouseUp, EventType.Repaint })
-        {
             try
             {
                 e.type = type;
@@ -28,7 +27,6 @@ internal static class TestTree
                 e.type = saved;
                 GUIUtility.hotControl = 0;
             }
-        }
 
         return origin;
     }

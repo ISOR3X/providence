@@ -10,7 +10,7 @@ internal static class ShowcaseTests
     public static IEnumerable<TestCase> Cases()
     {
         yield return new TestCase("showcase", "every tab of the component showcase draws, popovers included",
-            EveryTabDraws, NeedsPaint: true);
+            EveryTabDraws, true);
     }
 
     // A window per tab, as a tree is only built once a frame. A build that throws logs an error.

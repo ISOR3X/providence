@@ -1,11 +1,7 @@
 using Providence;
-using Providence.Components;
-using RimWorld;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
-using static Void.Styles;
 
 public class PawnSection_HairColor() : SectionWorker<Pawn>("Hair color")
 {
@@ -17,7 +13,7 @@ public class PawnSection_HairColor() : SectionWorker<Pawn>("Hair color")
     protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         var color = t.story.HairColor;
-        b.LabeledColorPicker("Hair color", color, onClick: _ => Open(t, ctx));
+        b.LabeledColorPicker("Hair color", color, _ => Open(t, ctx));
     }
 
     private static void Open(Pawn pawn, IEditorContext ctx)
@@ -25,7 +21,7 @@ public class PawnSection_HairColor() : SectionWorker<Pawn>("Hair color")
         var original = pawn.story.HairColor;
         Find.WindowStack.Add(new Window_ColorPicker(ctx.Window, original,
             c => PawnAppearance.TrySetHairColor(c, pawn), PawnAppearance.GetHairColorsFor(pawn), "Hair color",
-            onPreview: c => PawnAppearance.TrySetHairColor(c, pawn),
-            onRevert: () => PawnAppearance.TrySetHairColor(original, pawn)));
+            c => PawnAppearance.TrySetHairColor(c, pawn),
+            () => PawnAppearance.TrySetHairColor(original, pawn)));
     }
 }

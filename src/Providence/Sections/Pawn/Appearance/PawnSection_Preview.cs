@@ -1,5 +1,4 @@
-﻿using Providence.Components;
-using UnityEngine;
+﻿using UnityEngine;
 using Verse;
 using Void;
 using static Void.Styles;
@@ -17,7 +16,7 @@ public class PawnSection_Preview() : SectionWorker<Pawn>("Preview")
             GUI.BeginClip(r2);
             Widgets.ThingIcon(new Rect(Vector2.zero, r2.size), t);
             GUI.EndClip();
-        }, style: Box().Width(96f).Height(96f));
+        }, style: Box().W(96f).H(96f));
         // b.PawnPortrait(t, zoom: 1.3f, style: Box().Width(120f));
     }
 }

@@ -15,7 +15,17 @@ namespace Providence.Bench;
 /// </summary>
 internal static class BenchBuildProfile
 {
-    private const int ResolveKey = 0, Child = 1, Style = 2, Measure = 3, Open = 4, Close = 5, Sweep = 6, Begin = 7, Calib = 8;
+    private const int ResolveKey = 0,
+        Child = 1,
+        Style = 2,
+        Measure = 3,
+        Open = 4,
+        Close = 5,
+        Sweep = 6,
+        Begin = 7,
+        Calib = 8;
+
+    private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
 
     private static readonly string[] Names =
     [
@@ -66,8 +76,6 @@ internal static class BenchBuildProfile
             new HarmonyMethod(typeof(BenchBuildProfile).GetMethod($"Post{id}", Flags)));
     }
 
-    private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
-
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void EmptyCall()
     {
@@ -103,10 +111,12 @@ internal static class BenchBuildProfile
                 if (calls == 0) continue;
                 var us = (c.Ticks[i] * 1e9 / Stopwatch.Frequency - calls * perCall) / 1000.0 / f; // ticks -> ns -> us
                 covered += us;
-                sb.AppendLine($"  {us,7:0.0} us/frame  {calls / f,6:0.0} calls/frame  {us * 1000 * f / Math.Max(1, calls),6:0} ns/call  {Names[i]}");
+                sb.AppendLine(
+                    $"  {us,7:0.0} us/frame  {calls / f,6:0.0} calls/frame  {us * 1000 * f / Math.Max(1, calls),6:0} ns/call  {Names[i]}");
             }
 
-            sb.AppendLine($"  {c.BuildMs / f * 1000 - covered,7:0.0} us/frame  the rest (closures, builders, components, timer calls outside the brackets)");
+            sb.AppendLine(
+                $"  {c.BuildMs / f * 1000 - covered,7:0.0} us/frame  the rest (closures, builders, components, timer calls outside the brackets)");
             lines.Add(sb.ToString().TrimEnd());
         }
 
@@ -126,24 +136,95 @@ internal static class BenchBuildProfile
         c.Calls[id]++;
     }
 
-    private static void Pre0() => Enter(0);
-    private static void Post0() => Exit(0);
-    private static void Pre1() => Enter(1);
-    private static void Post1() => Exit(1);
-    private static void Pre2() => Enter(2);
-    private static void Post2() => Exit(2);
-    private static void Pre3() => Enter(3);
-    private static void Post3() => Exit(3);
-    private static void Pre4() => Enter(4);
-    private static void Post4() => Exit(4);
-    private static void Pre5() => Enter(5);
-    private static void Post5() => Exit(5);
-    private static void Pre6() => Enter(6);
-    private static void Post6() => Exit(6);
-    private static void Pre7() => Enter(7);
-    private static void Post7() => Exit(7);
-    private static void Pre8() => Enter(8);
-    private static void Post8() => Exit(8);
+    private static void Pre0()
+    {
+        Enter(0);
+    }
+
+    private static void Post0()
+    {
+        Exit(0);
+    }
+
+    private static void Pre1()
+    {
+        Enter(1);
+    }
+
+    private static void Post1()
+    {
+        Exit(1);
+    }
+
+    private static void Pre2()
+    {
+        Enter(2);
+    }
+
+    private static void Post2()
+    {
+        Exit(2);
+    }
+
+    private static void Pre3()
+    {
+        Enter(3);
+    }
+
+    private static void Post3()
+    {
+        Exit(3);
+    }
+
+    private static void Pre4()
+    {
+        Enter(4);
+    }
+
+    private static void Post4()
+    {
+        Exit(4);
+    }
+
+    private static void Pre5()
+    {
+        Enter(5);
+    }
+
+    private static void Post5()
+    {
+        Exit(5);
+    }
+
+    private static void Pre6()
+    {
+        Enter(6);
+    }
+
+    private static void Post6()
+    {
+        Exit(6);
+    }
+
+    private static void Pre7()
+    {
+        Enter(7);
+    }
+
+    private static void Post7()
+    {
+        Exit(7);
+    }
+
+    private static void Pre8()
+    {
+        Enter(8);
+    }
+
+    private static void Post8()
+    {
+        Exit(8);
+    }
 
     private sealed class Counters
     {

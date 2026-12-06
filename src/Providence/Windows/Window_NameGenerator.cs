@@ -1,4 +1,3 @@
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -39,7 +38,7 @@ public class Window_NameGenerator(Pawn pawn, Window owner) : OwnedWindow(owner)
             b1.Div(DrawWidgets, style: Grid(GenUI.GapTiny)
                 .GridCols(TrackSizingFunction.MinMax(Dimension.Px(0f), Dimension.Fr()),
                     TrackSizingFunction.MinMax(Dimension.Px(0f), Dimension.Fr()))
-                .GapX(GenUI.Gap).AlignContent(TaffyAlignContent.FlexStart).Flex1().MinHeight(0f));
+                .GapX(GenUI.Gap).AlignContent(TaffyAlignContent.FlexStart).Flex1().MinH(0f));
 
             b1.Div(b2 =>
             {
@@ -47,22 +46,22 @@ public class Window_NameGenerator(Pawn pawn, Window owner) : OwnedWindow(owner)
                 {
                     b3.Text($"Current: {pawn.Name.ToStringFull}".Colorize(ColoredText.SubtleGrayColor));
                     b3.Text($"New: {_generated?.ToStringFull ?? "None".Colorize(ColoredText.SubtleGrayColor)}");
-                }, style: Box().Block().SelfEnd().Width(240f).MarginTop(GenUI.GapSmall));
+                }, style: Box().Block().SelfEnd().W(240f).MT(GenUI.GapSmall));
                 b2.Div(b3 =>
                 {
                     b3.Button("Cancel", size: ComponentSize.Large, onClick: _ => Generate(),
-                        style: Box().PadX(GenUI.GapWide).MarginRight(Dimension.Auto()));
+                        style: Box().PX(GenUI.GapWide).MR(Dimension.Auto()));
                     b3.Button("Generate", size: ComponentSize.Large, onClick: _ => Generate(),
-                        style: Box().Width(150f).PadX(0f));
+                        style: Box().W(150f).PX(0f));
                     b3.Button("Apply", size: ComponentSize.Large, disabled: _generated == null, onClick: _ =>
                     {
                         if (_generated == null) return;
                         pawn.Name = _generated;
                         Close();
-                    }, style: Box().PadX(GenUI.GapWide));
-                }, style: Row(GenUI.GapTiny).WidthFull());
-            }, style: Column().WidthFull());
-        }, style: Column(GenUI.GapTiny).Flex1().MinHeight(0f));
+                    }, style: Box().PX(GenUI.GapWide));
+                }, style: Row(GenUI.GapTiny).WFull());
+            }, style: Column().WFull());
+        }, style: Column(GenUI.GapTiny).Flex1().MinH(0f));
     }
 
     private void DrawWidgets(UIBranch b)
@@ -97,10 +96,10 @@ public class Window_NameGenerator(Pawn pawn, Window owner) : OwnedWindow(owner)
                 }, style: Box().Flex1()));
 
         b.FormField("Keep last name",
-            b3 => b3.Checkbox(_keepLastName, v => _keepLastName = v, style: Box().MarginLeft(Dimension.Auto())),
+            b3 => b3.Checkbox(_keepLastName, v => _keepLastName = v, style: Box().ML(Dimension.Auto())),
             labelWidth: 150f);
         b.FormField("Force no nickname",
-            b3 => b3.Checkbox(_forceNoNick, v => _forceNoNick = v, style: Box().MarginLeft(Dimension.Auto())),
+            b3 => b3.Checkbox(_forceNoNick, v => _forceNoNick = v, style: Box().ML(Dimension.Auto())),
             labelWidth: 150f);
     }
 

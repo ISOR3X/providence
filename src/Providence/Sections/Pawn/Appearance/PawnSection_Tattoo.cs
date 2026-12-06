@@ -1,13 +1,7 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
-using Void;
-using Void.Components;
-using Void.Native;
-using static Void.Components.Components;
-using static Void.Styles;
 
 public abstract class PawnSection_Tattoo(string label, TattooType type) : PawnSection_StyleItem<TattooDef>(label)
 {

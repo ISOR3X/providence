@@ -4,7 +4,6 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -52,9 +51,11 @@ internal static class ItemPicker
             detailsSlot: (b, _, selected) => b.Div(row =>
             {
                 if (selected == null)
-                    row.Text("No item selected", Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
+                    row.Text("No item selected",
+                        Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WFull()
+                            .HFull());
                 else ThingPanel.Draw(row, Draft(selected), ctx);
-            }, style: Column(GenUI.GapTiny).MinHeight(
+            }, style: Column(GenUI.GapTiny).MinH(
                 (StandardComponentSize.ButtonHeight_Default + GenUI.GapTiny) * 3 - GenUI.GapTiny)),
             onRowHover: (r, def) => UIUtility.DefIconPreview(r, def, StuffColor(def), 0.6f),
             onApply: def =>

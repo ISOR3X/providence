@@ -18,6 +18,8 @@ public static class HediffParts
     // point in the picker: the hediff can be put elsewhere.
     private static readonly Dictionary<HediffDef, Predicate<BodyPartRecord>> Defaults = CollectDefaults();
 
+    private static readonly Dictionary<HediffDef, HashSet<BodyPartDef>> Fixed = Collect();
+
     private static Dictionary<HediffDef, Predicate<BodyPartRecord>> CollectDefaults()
     {
         var map = new Dictionary<HediffDef, Predicate<BodyPartRecord>>();
@@ -33,13 +35,13 @@ public static class HediffParts
         // Named in data: what an ability, a building, a persona weapon or a hediff's own comp gives goes on the brain
         // (the game does so in code, whatever the def says), and an apparel's names its part.
         foreach (var ability in DefDatabase<AbilityDef>.AllDefs)
-            foreach (var comp in ability.comps?.OfType<CompProperties_AbilityGiveHediff>() ?? [])
-                if (comp.onlyBrain)
-                    Add(comp.hediffDef, brain);
+        foreach (var comp in ability.comps?.OfType<CompProperties_AbilityGiveHediff>() ?? [])
+            if (comp.onlyBrain)
+                Add(comp.hediffDef, brain);
 
         foreach (var trait in DefDatabase<WeaponTraitDef>.AllDefs)
-            foreach (var def in (trait.bondedHediffs ?? []).Concat(trait.equippedHediffs ?? []))
-                Add(def, brain);
+        foreach (var def in (trait.bondedHediffs ?? []).Concat(trait.equippedHediffs ?? []))
+            Add(def, brain);
 
         foreach (var thing in DefDatabase<ThingDef>.AllDefs)
         {
@@ -50,18 +52,17 @@ public static class HediffParts
         }
 
         foreach (var def in DefDatabase<HediffDef>.AllDefs)
-            foreach (var comp in def.comps?.OfType<HediffCompProperties_GiveHediffsInRange>() ?? [])
-                Add(comp.hediff, brain);
+        foreach (var comp in def.comps?.OfType<HediffCompProperties_GiveHediffsInRange>() ?? [])
+            Add(comp.hediff, brain);
 
         // Only in code. Named, as the defs of a mod that is not loaded are not there.
-        foreach (var name in new[] { "PsychicAmplifier", "PsychicLove", "PregnancyMood", "NeuralSupercharge", "BandNode" })
+        foreach (var name in new[]
+                     { "PsychicAmplifier", "PsychicLove", "PregnancyMood", "NeuralSupercharge", "BandNode" })
             Add(DefDatabase<HediffDef>.GetNamedSilentFail(name), brain);
         Add(DefDatabase<HediffDef>.GetNamedSilentFail("PorcupineQuill"), p => p.parent == null);
 
         return map;
     }
-
-    private static readonly Dictionary<HediffDef, HashSet<BodyPartDef>> Fixed = Collect();
 
     private static Dictionary<HediffDef, HashSet<BodyPartDef>> Collect()
     {
@@ -90,7 +91,8 @@ public static class HediffParts
     private static bool NeedsPart(HediffDef def)
     {
         var c = def.hediffClass;
-        return c != null && (typeof(Hediff_Implant).IsAssignableFrom(c) || typeof(Hediff_MissingPart).IsAssignableFrom(c));
+        return c != null && (typeof(Hediff_Implant).IsAssignableFrom(c) ||
+                             typeof(Hediff_MissingPart).IsAssignableFrom(c));
     }
 
     /// <summary>

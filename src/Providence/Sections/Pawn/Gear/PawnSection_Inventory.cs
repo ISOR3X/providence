@@ -1,11 +1,6 @@
 using Providence;
-using Providence.Components;
-using RimWorld;
 using Verse;
 using Void;
-using Void.Components;
-using static Void.Components.Components;
-using static Void.Styles;
 
 public class PawnSection_Inventory() : PawnSection_Things("Inventory", "Add item")
 {

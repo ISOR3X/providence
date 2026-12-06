@@ -1,10 +1,7 @@
-using Providence.Components;
-using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 
 namespace Providence;
 
@@ -22,7 +19,7 @@ public class HediffSection_Severity() : HediffSection("Severity")
         var edit = EditOf(h);
         var reason = !HasSeverity(h) ? "An implant, added part or missing part has no severity." : null;
         Why(b.LabeledSlider(SeverityLabel(h), Mathf.Clamp(edit.Value, edit.Min, edit.Max),
-            edit.Set, edit.Min, edit.Max, formatValue: v => v + edit.Suffix, disabled: reason != null),
+                edit.Set, edit.Min, edit.Max, formatValue: v => v + edit.Suffix, disabled: reason != null),
             reason);
     }
 
@@ -32,13 +29,6 @@ public class HediffSection_Severity() : HediffSection("Severity")
         if (h is Hediff_Level) return "Level";
         return h.def.CompProps<HediffCompProperties_DrugEffectFactor>() != null ? "Tolerance" : "Severity";
     }
-
-    /// <summary>
-    ///     How a hediff's severity is edited, as the whole number shown, its range, and how to set it.
-    ///     <see cref="Suffix" /> is the unit shown after the number: "%" for everything but a level, which is a plain
-    ///     number (and has the word "Level" as its label instead).
-    /// </summary>
-    public readonly record struct SeverityEdit(int Value, int Min, int Max, Action<int> Set, string Suffix);
 
     /// <summary>
     ///     Whether the severity means anything for the hediff. An implant, an added part or a missing part just is or
@@ -91,4 +81,11 @@ public class HediffSection_Severity() : HediffSection("Severity")
         // The severity follows the level on the next tick, which a paused game does not have: the stage is read from it.
         level.Severity = level.level;
     }
+
+    /// <summary>
+    ///     How a hediff's severity is edited, as the whole number shown, its range, and how to set it.
+    ///     <see cref="Suffix" /> is the unit shown after the number: "%" for everything but a level, which is a plain
+    ///     number (and has the word "Level" as its label instead).
+    /// </summary>
+    public readonly record struct SeverityEdit(int Value, int Min, int Max, Action<int> Set, string Suffix);
 }

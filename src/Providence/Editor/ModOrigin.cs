@@ -1,3 +1,4 @@
+using System.Reflection;
 using Verse;
 
 namespace Providence;
@@ -22,7 +23,7 @@ public sealed class RequiresModAttribute(string packageId) : Attribute
 /// <summary>Which mod a type came from, so an error can say whose code failed.</summary>
 public static class ModOrigin
 {
-    private static readonly Dictionary<System.Reflection.Assembly, string> Names = [];
+    private static readonly Dictionary<Assembly, string> Names = [];
 
     public static string Of(Type type)
     {
@@ -30,7 +31,8 @@ public static class ModOrigin
         if (Names.TryGetValue(assembly, out var name)) return name;
 
         name = LoadedModManager.RunningModsListForReading
-            .FirstOrDefault(m => m.assemblies.loadedAssemblies.Contains(assembly))?.Name ?? assembly.GetName().Name ?? "unknown mod";
+                   .FirstOrDefault(m => m.assemblies.loadedAssemblies.Contains(assembly))?.Name ??
+               assembly.GetName().Name ?? "unknown mod";
         return Names[assembly] = name;
     }
 }

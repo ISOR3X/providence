@@ -11,7 +11,8 @@ namespace Providence;
 public sealed class GeneFit(Pawn pawn) : PickerFit<GeneDef>
 {
     // Computed once: the sum of the genes that count, which the game works out the same way (overridden ones do not).
-    private readonly int _metabolism = pawn.genes.GenesListForReading.Where(g => !g.Overridden).Sum(g => g.def.biostatMet);
+    private readonly int _metabolism =
+        pawn.genes.GenesListForReading.Where(g => !g.Overridden).Sum(g => g.def.biostatMet);
 
     /// <summary>"Endogene" or "Xenogene" when the pawn has the gene in that list; null when it has not.</summary>
     public GeneType? Has(GeneDef def)

@@ -2,10 +2,10 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using HarmonyLib;
-using Void.Dev;
 using UnityEngine;
 using Verse;
 using Void;
+using Void.Dev;
 
 namespace Providence.Bench;
 
@@ -228,8 +228,14 @@ internal static class BenchRunner
         _winMs = 0;
         _winAlloc = 0;
 
-        if (_tabIndex < 0) NextTab(); // The window has been drawn once: start with its first tab.
-        else if (_settled < WarmupFrames) _settled++; // After switching tab.
+        if (_tabIndex < 0)
+        {
+            NextTab(); // The window has been drawn once: start with its first tab.
+        }
+        else if (_settled < WarmupFrames)
+        {
+            _settled++; // After switching tab.
+        }
         else
         {
             _current.Add(_layoutMs, repaintMs, _frameAlloc, BenchPhases.Ms, BenchPhases.Bytes);
@@ -336,7 +342,9 @@ internal static class BenchRunner
 
         if (GenCommandLine.CommandLineArgPassed("VoidBenchStyles"))
         {
-            text.AppendLine().AppendLine("== Style objects built, by caller (timings in this run are inflated by the stack walks) ==");
+            text.AppendLine()
+                .AppendLine(
+                    "== Style objects built, by caller (timings in this run are inflated by the stack walks) ==");
             foreach (var (tab, _, _) in EditorResults)
             foreach (var line in BenchStyles.Report($"editor: {tab}", 10))
                 text.AppendLine(line);

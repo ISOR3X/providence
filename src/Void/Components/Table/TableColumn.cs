@@ -1,12 +1,32 @@
-using RimWorld;
 using UnityEngine;
-using Verse;
 using static Void.Styles;
 
 namespace Void.Components;
 
 public static partial class ComponentTable
 {
+    /// <summary>
+    ///     Where a column's content sits in its cell, and its header label above it.
+    /// </summary>
+    public enum TableCellAlign
+    {
+        Start,
+        Center,
+        End
+    }
+
+    // One comparer per string comparison, indexed by its value, for the sort keys of text columns.
+    private static readonly IComparer<object?>[] TextKeyComparers = Enum.GetValues<StringComparison>()
+        .Select(c => Comparer<object?>.Create((a, b) => string.Compare((string?)a, (string?)b, c)))
+        .ToArray();
+
+    private static string FormatValue(IComparable? value, string? format)
+    {
+        return value is IFormattable formattable && format != null
+            ? formattable.ToString(format, null)
+            : value?.ToString() ?? "";
+    }
+
     /// <summary>
     ///     How wide a column is. Every column declares it, so the header and every row, which are laid out on their own,
     ///     line up without measuring each other, and nothing moves as rows scroll in.
@@ -31,28 +51,6 @@ public static partial class ComponentTable
     }
 
     /// <summary>
-    ///     Where a column's content sits in its cell, and its header label above it.
-    /// </summary>
-    public enum TableCellAlign
-    {
-        Start,
-        Center,
-        End
-    }
-
-    // One comparer per string comparison, indexed by its value, for the sort keys of text columns.
-    private static readonly IComparer<object?>[] TextKeyComparers = Enum.GetValues<StringComparison>()
-        .Select(c => Comparer<object?>.Create((a, b) => string.Compare((string?)a, (string?)b, c)))
-        .ToArray();
-
-    private static string FormatValue(IComparable? value, string? format)
-    {
-        return value is IFormattable formattable && format != null
-            ? formattable.ToString(format, null)
-            : value?.ToString() ?? "";
-    }
-
-    /// <summary>
     ///     A table column. Columns may be built every frame (the styles are cached by what they hold), or once and kept
     ///     (a static field, say) when they do not capture anything that changes.
     /// </summary>
@@ -63,9 +61,9 @@ public static partial class ComponentTable
         // first compiles it. Boxing a key costs nothing here: rows are only sorted when the view is rebuilt, and
         // each row is asked for its key once.
 
-        private static readonly Style TextCellStyle = Box().NoWrap().MinWidth(0f);
+        private static readonly Style TextCellStyle = Box().NoWrap().MinW(0f);
 
-        private string? _id;
+        private readonly string? _id;
 
         /// <summary>
         ///     What the table's sorting names this column by. Unset, the header, which is enough unless two columns that
@@ -129,7 +127,8 @@ public static partial class ComponentTable
         /// <summary>
         ///     A column of plain text on one line. With <paramref name="sortable" /> its header sorts the rows by that
         ///     text, by <paramref name="comparison" />; without, the header is just a label. Rows sort by
-        ///     <paramref name="sortText" /> when given: for text that is coloured or marked up, which would otherwise sort by its markup.
+        ///     <paramref name="sortText" /> when given: for text that is coloured or marked up, which would otherwise sort by its
+        ///     markup.
         /// </summary>
         public static TableColumn<TRow> Text(string header, Func<TRow, string> getText,
             TableColumnWidth? width = null, Color? color = null, TableCellAlign? align = null,

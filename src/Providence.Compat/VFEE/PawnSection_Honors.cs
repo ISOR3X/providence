@@ -1,14 +1,13 @@
 using System.Text.RegularExpressions;
 using Providence.Components;
 using RimWorld;
-using RimWorld.Planet;
+using UnityEngine;
 using Verse;
 using Verse.ProfilerUI;
 using VFEEmpire;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
 
 namespace Providence.Compat.VFEE;
@@ -37,25 +36,28 @@ public class PawnSection_Honors() : SlottedSectionWorker<Pawn>("Honors")
 
         b.Heading(Label);
         b.Div(chips =>
-        {
-            if (honors.Count == 0) chips.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
-
-            foreach (var honor in honors)
             {
-                var h = honor;
-                chips.Chip(h.Label.Resolve(), onClose: _ => pawn.RemoveHonor(h),
-                        style: Box().TextColor(h.Pending ? ColoredText.SubtleGrayColor : UnityEngine.Color.white))
-                    .Tooltip(() => h.Description.Resolve());
-            }
-        }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
+                if (honors.Count == 0) chips.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
+
+                foreach (var honor in honors)
+                {
+                    var h = honor;
+                    chips.Chip(h.Label.Resolve(), onClose: _ => pawn.RemoveHonor(h),
+                            style: Box().TextColor(h.Pending ? ColoredText.SubtleGrayColor : Color.white))
+                        .Tooltip(() => h.Description.Resolve());
+                }
+            }, style: Row(GenUI.GapTiny).P(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
             draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with { a = 0.4f }); });
 
         b.Div(row =>
         {
-            row.Button("Add from pool...", variant: ComponentVariant.Soft, size: ComponentSize.Small, onClick: _ => OpenPoolMenu(pawn));
-            row.Button("Generate new...", variant: ComponentVariant.Soft, size: ComponentSize.Small, onClick: _ => OpenGenerateMenu(pawn));
+            row.Button("Add from pool...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                onClick: _ => OpenPoolMenu(pawn));
+            row.Button("Generate new...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                onClick: _ => OpenGenerateMenu(pawn));
             if (tracker.PendingHonors.Any())
-                row.Button("Bestow pending", variant: ComponentVariant.Soft, size: ComponentSize.Small, onClick: _ => tracker.BestowAllHonors());
+                row.Button("Bestow pending", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                    onClick: _ => tracker.BestowAllHonors());
         }, style: Row(GenUI.GapTiny).SelfStart());
     }
 

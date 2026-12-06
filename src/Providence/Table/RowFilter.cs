@@ -8,9 +8,24 @@ namespace Providence;
 /// </summary>
 public abstract class RowFilter<TRow>
 {
-    private Action? _onChanged;
     private FilterChip? _chip;
     private bool _chipStale = true;
+    private Action? _onChanged;
+
+    /// <summary>
+    ///     What the chip above the rows says, or null while the filter is in its default state. Rebuilt only after
+    ///     <see cref="MarkDirty" />, so it is cheap to ask for every frame.
+    /// </summary>
+    public FilterChip? Chip
+    {
+        get
+        {
+            if (!_chipStale) return _chip;
+            _chip = BuildChip();
+            _chipStale = false;
+            return _chip;
+        }
+    }
 
     internal void Setup(IReadOnlyList<TRow> allRows, Action onChanged)
     {
@@ -34,21 +49,6 @@ public abstract class RowFilter<TRow>
     public abstract bool Passes(TRow row);
 
     public abstract void DrawFilter(UIBranch builder);
-
-    /// <summary>
-    ///     What the chip above the rows says, or null while the filter is in its default state. Rebuilt only after
-    ///     <see cref="MarkDirty" />, so it is cheap to ask for every frame.
-    /// </summary>
-    public FilterChip? Chip
-    {
-        get
-        {
-            if (!_chipStale) return _chip;
-            _chip = BuildChip();
-            _chipStale = false;
-            return _chip;
-        }
-    }
 
     /// <summary>Puts the filter back in its default state: what the chip's × does.</summary>
     public abstract void Reset();

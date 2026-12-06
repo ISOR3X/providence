@@ -1,10 +1,7 @@
-using Providence.Components;
-using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 namespace Providence;
@@ -22,9 +19,9 @@ public class HediffSection_Stage() : HediffSection("Stage")
         // A level's stages are its levels, which the slider sets.
         var disabled = h is Hediff_Level;
         Why(b.FormField("Stage", w => w.Button(StageLabel(h.def, h.CurStageIndex),
-                onClick: _ => OpenMenu(h), disabled: disabled,
-                style: Box().Width(StandardComponentSize.ButtonWidth_Default)),
-            labelWidth: StandardComponentSize.LabelSpacing_Default, disabled: disabled),
+                    onClick: _ => OpenMenu(h), disabled: disabled,
+                    style: Box().W(StandardComponentSize.ButtonWidth_Default)),
+                labelWidth: StandardComponentSize.LabelSpacing_Default, disabled: disabled),
             disabled ? "A level's stages are its levels: set it with the level slider." : null);
     }
 

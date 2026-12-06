@@ -3,7 +3,6 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -32,9 +31,9 @@ public static class TableColumns
             }
 
             cell.Div(b2 => b2.PawnPortrait(p,
-                    cameraOffset: p.RaceProps.Humanlike ? new Vector3(0f, 0f, 0.35f) : default,
-                    zoom: p.RaceProps.Humanlike ? 2f : 1f, renderHeadgear: false,
-                    style: Box().Size(24f, 24f)));
+                cameraOffset: p.RaceProps.Humanlike ? new Vector3(0f, 0f, 0.35f) : default,
+                zoom: p.RaceProps.Humanlike ? 2f : 1f, renderHeadgear: false,
+                style: Box().Size(24f, 24f)));
         })
         {
             Width = width ?? TableColumnWidth.Fixed(36f),

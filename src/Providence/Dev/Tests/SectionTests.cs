@@ -1,5 +1,4 @@
 using RimWorld;
-using RimWorld.Planet;
 using Verse;
 using Void;
 using static Providence.Tests.TestFixture;
@@ -15,7 +14,8 @@ internal static class SectionTests
 {
     public static IEnumerable<TestCase> Cases()
     {
-        yield return new TestCase("sections", "every section that applies to an object is in one of its tabs", Coverage);
+        yield return new TestCase("sections", "every section that applies to an object is in one of its tabs",
+            Coverage);
         yield return new TestCase("sections", "every tab of every kind of object draws", EveryTabDraws);
         yield return new TestCase("sections", "sections of mods go in their slots, or at the bottom", ModSections);
         yield return new TestCase("sections", "a section that throws is replaced by a notice and turned off", Throwing);
@@ -28,13 +28,15 @@ internal static class SectionTests
     {
         // Looked at here for the first time, so the one that throws logs during this test and not before.
         var found = ExtensionPoint<TestSections.ITestPoint>.All;
-        Expect(found.Count == 1 && found[0] is TestSections.FakePoint, $"{found.Count} found, expected only the one that works");
+        Expect(found.Count == 1 && found[0] is TestSections.FakePoint,
+            $"{found.Count} found, expected only the one that works");
         Expect(ExtensionPoint<TestSections.ITestPoint>.First == found[0], "First is not one of those found");
         var mine = Errors.Where(e => e.Contains("FakeCtorThrows")).ToList();
         Expect(mine.Count == 1, $"{mine.Count} errors logged for the one that cannot be created");
         Expect(mine.All(e => e.Contains("Providence")), "the error does not say which mod it is from");
         Errors.RemoveAll(e => e.Contains("FakeCtorThrows"));
-        Expect(ExtensionPoint<TestSections.INobodyImplements>.First == null, "First is not null when nothing implements it");
+        Expect(ExtensionPoint<TestSections.INobodyImplements>.First == null,
+            "First is not null when nothing implements it");
     }
 
     private static List<object> Targets()
@@ -42,7 +44,8 @@ internal static class SectionTests
         var map = Find.CurrentMap;
         var targets = new List<object>
             { Colonist, map, Faction.OfPlayer, Find.World, Current.Game, MockObject.Instance };
-        var thing = map.listerThings.AllThings.FirstOrDefault(t => t is not Pawn && t.def.category == ThingCategory.Item);
+        var thing =
+            map.listerThings.AllThings.FirstOrDefault(t => t is not Pawn && t.def.category == ThingCategory.Item);
         if (thing != null) targets.Add(thing);
         var hediff = Colonist.health.hediffSet.hediffs.FirstOrDefault();
         if (hediff != null) targets.Add(hediff);
@@ -160,7 +163,8 @@ internal static class SectionTests
         }
 
         Expect(threw, "a second slot with the same id was accepted");
-        Expect(RequiresModAttribute.Satisfied(typeof(TestSections.FakeBottom)), "a section without a requirement is left out");
+        Expect(RequiresModAttribute.Satisfied(typeof(TestSections.FakeBottom)),
+            "a section without a requirement is left out");
         Expect(!RequiresModAttribute.Satisfied(typeof(TestSections.FakeNeedsMissingMod)),
             "a section for a mod that is not there is created");
         Expect(SectionWorker.All.All(w => w is not TestSections.FakeNeedsMissingMod),
@@ -192,14 +196,6 @@ internal static class SectionTests
 /// </summary>
 internal static class TestSections
 {
-    /// <summary>A tab of its own, there only for a section to attach to.</summary>
-    internal sealed class OwnTab() : TabWorker<Pawn>("tests", "Tests", 500)
-    {
-        protected override void Describe(LayoutContainer b)
-        {
-        }
-    }
-
     /// <summary>A slot declared by a "mod" for another "mod" to put sections in.</summary>
     public static readonly Slot<Pawn> Extra = new("providence.tests.extra");
 
@@ -212,6 +208,14 @@ internal static class TestSections
     private static void Count(string name)
     {
         Drawn[name] = Drawn.GetValueOrDefault(name) + 1;
+    }
+
+    /// <summary>A tab of its own, there only for a section to attach to.</summary>
+    internal sealed class OwnTab() : TabWorker<Pawn>("tests", "Tests", 500)
+    {
+        protected override void Describe(LayoutContainer b)
+        {
+        }
     }
 
     internal sealed class FakeBottom() : SlottedSectionWorker<Pawn>("Fake bottom")

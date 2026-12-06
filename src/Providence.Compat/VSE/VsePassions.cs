@@ -1,5 +1,5 @@
-using VSE.Passions;
 using Verse;
+using VSE.Passions;
 
 namespace Providence.Compat.VSE;
 

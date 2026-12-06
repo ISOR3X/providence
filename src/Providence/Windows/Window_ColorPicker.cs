@@ -1,4 +1,3 @@
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -6,8 +5,8 @@ using Verse.Sound;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
+using Object = UnityEngine.Object;
 
 namespace Providence;
 
@@ -51,8 +50,8 @@ public class Window_ColorPicker(
     private float _h, _s, _v;
     private Texture2D? _hueTexture;
     private Color _lastPreviewed;
-    private Texture2D? _squareTexture;
     private float _squareHue = -1f;
+    private Texture2D? _squareTexture;
 
     public override Vector2 InitialSize => new(580f, 440f);
     protected override string Title => title;
@@ -69,8 +68,8 @@ public class Window_ColorPicker(
     public override void PostClose()
     {
         base.PostClose();
-        if (_hueTexture != null) UnityEngine.Object.Destroy(_hueTexture);
-        if (_squareTexture != null) UnityEngine.Object.Destroy(_squareTexture);
+        if (_hueTexture != null) Object.Destroy(_hueTexture);
+        if (_squareTexture != null) Object.Destroy(_squareTexture);
         if (!_applied) onRevert?.Invoke();
     }
 
@@ -86,10 +85,10 @@ public class Window_ColorPicker(
 
         b.Div(body =>
         {
-            body.Div(DrawControls, style: Column(GenUI.GapSmall).Width(SquareSize + HueWidth + GenUI.GapSmall)
+            body.Div(DrawControls, style: Column(GenUI.GapSmall).W(SquareSize + HueWidth + GenUI.GapSmall)
                 .FlexNone());
-            body.Div(DrawPalette, style: Column(GenUI.GapSmall).Flex1().MinWidth(0f));
-        }, style: Row(GenUI.Gap).Flex1().MinHeight(0f));
+            body.Div(DrawPalette, style: Column(GenUI.GapSmall).Flex1().MinW(0f));
+        }, style: Row(GenUI.Gap).Flex1().MinH(0f));
 
         b.Div(footer =>
         {
@@ -99,16 +98,16 @@ public class Window_ColorPicker(
                 _applied = true;
                 onApply(Selected);
                 Close();
-            }, style: Box().Width(200f));
-        }, style: Row().JustifyBetween().WidthFull().FlexNone());
+            }, style: Box().W(200f));
+        }, style: Row().JustifyBetween().WFull().FlexNone());
     }
 
     private void DrawControls(UIBranch b)
     {
         b.Div(box =>
         {
-            box.Div(draw: DrawSquare, style: Box().Flex1().HeightFull());
-            box.Div(draw: DrawHue, style: Box().Width(HueWidth).HeightFull());
+            box.Div(draw: DrawSquare, style: Box().Flex1().HFull());
+            box.Div(draw: DrawHue, style: Box().W(HueWidth).HFull());
         }, style: Row(GenUI.GapSmall).Size(SquareSize + HueWidth + GenUI.GapSmall, SquareSize).FlexNone());
 
         var (h, s, l) = ToHsl(_h, _s, _v);
@@ -132,21 +131,21 @@ public class Window_ColorPicker(
             }
 
             swatches.Div(draw: r =>
-            {
-                Widgets.DrawLightHighlight(r);
-                Widgets.DrawHighlightIfMouseover(r);
-                GUI.DrawTexture(r.ContractedBy(GenUI.GapTiny), ProvidenceTex.Randomize);
-                MouseoverSounds.DoRegion(r);
-            }, id: "random", style: Box().Size(SwatchSize, SwatchSize)).Tooltip(() => "Random color")
+                {
+                    Widgets.DrawLightHighlight(r);
+                    Widgets.DrawHighlightIfMouseover(r);
+                    GUI.DrawTexture(r.ContractedBy(GenUI.GapTiny), ProvidenceTex.Randomize);
+                    MouseoverSounds.DoRegion(r);
+                }, id: "random", style: Box().Size(SwatchSize, SwatchSize)).Tooltip(() => "Random color")
                 .OnClick(_ => SetFrom(GenColor.RandomColorOpaque()));
-        }, style: Row(new TaffyAxes(GenUI.GapTiny, GenUI.GapTiny)).FlexWrap().OverflowYAuto().Flex1().MinHeight(0f)
+        }, style: Row(new TaffyAxes(GenUI.GapTiny, GenUI.GapTiny)).FlexWrap().OverflowYAuto().Flex1().MinH(0f)
             .AlignContent(TaffyAlignContent.FlexStart));
 
         b.Div(strip =>
         {
-            strip.Div(draw: r => DrawPreview(r, current, "Current"), style: Box().Flex1().HeightFull());
-            strip.Div(draw: r => DrawPreview(r, Selected, "New"), style: Box().Flex1().HeightFull());
-        }, style: Row(GenUI.GapTiny).Height(32f).WidthFull().FlexNone());
+            strip.Div(draw: r => DrawPreview(r, current, "Current"), style: Box().Flex1().HFull());
+            strip.Div(draw: r => DrawPreview(r, Selected, "New"), style: Box().Flex1().HFull());
+        }, style: Row(GenUI.GapTiny).H(32f).WFull().FlexNone());
     }
 
     private void DrawSwatch(Rect r, Color color)
@@ -203,7 +202,7 @@ public class Window_ColorPicker(
 
         const float circle = 14f;
         GUI.DrawTexture(new Rect(r.x + _s * r.width - circle / 2f, r.y + (1f - _v) * r.height - circle / 2f, circle,
-            circle), Widgets.ColorSelectionCircle, ScaleMode.ScaleToFit, true, 1f,
+                circle), Widgets.ColorSelectionCircle, ScaleMode.ScaleToFit, true, 1f,
             _v > 0.5f ? Color.black : Color.white, 0f, 0f);
 
         if (!Drag(r, ref _draggingSquare, out var p)) return;

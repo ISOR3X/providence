@@ -2,12 +2,10 @@ using FacialAnimation;
 using Providence.Components;
 using UnityEngine;
 using Verse;
-using Verse.ProfilerUI;
 using Verse.Sound;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
 
 namespace Providence.Compat.FA;
@@ -57,17 +55,17 @@ public class PawnSection_Face() : SlottedSectionWorker<Pawn>("Face")
 
         b.Div(b2 =>
         {
-            b2.PawnPortrait(pawn, Rot4.South, PreviewOffset, PreviewZoom, false).Width(212f).HeightFull();
+            b2.PawnPortrait(pawn, Rot4.South, PreviewOffset, PreviewZoom, false).W(212f).HFull();
             b2.Div(b3 =>
             {
                 b3.Tabs(parts, tab, part => part.Label, part => _tab = part);
                 DrawGrid(b3, pawn, tab);
-            }, style: Column(GenUI.GapTiny).MinWidth(0f).Flex1());
+            }, style: Column(GenUI.GapTiny).MinW(0f).Flex1());
         }).Row().Gap(4f);
 
         if (pawn.GetComp<EyeballControllerComp>() is { } eyes)
-            b.LabeledColorPicker("Eye color", EyeColors.Left(eyes), onClick: _ => EyeColors.OpenMenu(pawn, eyes, ctx),
-                secondColor: EyeColors.Right(eyes));
+            b.LabeledColorPicker("Eye color", EyeColors.Left(eyes), _ => EyeColors.OpenMenu(pawn, eyes, ctx),
+                EyeColors.Right(eyes));
     }
 
     /// <summary>Why the mod draws no face on this pawn, if it does not: its settings turn it off by gender, race and xenotype.</summary>
@@ -94,10 +92,10 @@ public class PawnSection_Face() : SlottedSectionWorker<Pawn>("Face")
             {
                 foreach (var type in part.Options(pawn))
                     b2.Div(draw: r => DrawTile(r, pawn, part, type, type == current),
-                            style: Box().Width(TileSize).Height(TileSize).FlexNone(), id: type.defName)
+                            style: Box().W(TileSize).H(TileSize).FlexNone(), id: type.defName)
                         .OnClick(_ => part.Set(pawn, type))
                         .Tooltip(() => TooltipOf(type));
-            }, style: Row().FlexWrap().Gap(4f).Height((TileSize + 4f) * 2 - 4f)
+            }, style: Row().FlexWrap().Gap(4f).H((TileSize + 4f) * 2 - 4f)
                 .OverflowYAuto().JustifyStart().ItemsStart().AlignContent(TaffyAlignContent.FlexStart),
             id: "grid:" + part.Label);
     }

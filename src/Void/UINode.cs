@@ -114,12 +114,14 @@ public readonly struct UINode : IStyleable
 
     private UITree Tree => _tree != null && _tree.BuildCount == _build
         ? _tree
-        : throw new InvalidOperationException("A node can only be changed while the frame it belongs to is being built.");
+        : throw new InvalidOperationException(
+            "A node can only be changed while the frame it belongs to is being built.");
 
     /// <summary>The tree, once the build the node belongs to is over and until the next one.</summary>
     private UITree Built => _tree != null && _tree.BuildCount == _build + 1
         ? _tree
-        : throw new InvalidOperationException("A node can only be read between its frame being built and the next one.");
+        : throw new InvalidOperationException(
+            "A node can only be read between its frame being built and the next one.");
 
     /// <summary>
     ///     Runs when the mouse was pressed and released on this node. The topmost node under the mouse that has a

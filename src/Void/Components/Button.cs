@@ -11,22 +11,23 @@ public static partial class Components
 {
     // Cache base styles to that they are not created newly on every button call.
     // Note that these return mutable values and should therefore not be modified.
-    private static readonly StyleCache<(ComponentSize size, bool block, bool iconOnly, Color color)> ButtonStyles = new(k =>
-    {
-        var m = ButtonMetrics.For(k.size);
-        // No padding if we only have an icon; the button is square instead.
-        var paddingInline = k.iconOnly ? 0f : m.Padding;
-        var s = Box().Flex().Height(m.Height).ItemsCenter().JustifyCenter().GapX(m.IconGap).GapY(0f)
-            .PadX(paddingInline).Font(m.Font).TextColor(k.color);
-        // By default, the button has a fixed size. Setting it to block makes it width: 100%.
-        // This is inspired by the API for https://ui.nuxt.com/docs/components/button
-        if (k.block) s.WidthFull();
-        if (k.iconOnly) s.Width(m.Height);
-        return s;
-    });
+    private static readonly StyleCache<(ComponentSize size, bool block, bool iconOnly, Color color)> ButtonStyles =
+        new(k =>
+        {
+            var m = ButtonMetrics.For(k.size);
+            // No padding if we only have an icon; the button is square instead.
+            var paddingInline = k.iconOnly ? 0f : m.Padding;
+            var s = Box().Flex().H(m.Height).ItemsCenter().JustifyCenter().GapX(m.IconGap).GapY(0f)
+                .PX(paddingInline).Font(m.Font).TextColor(k.color);
+            // By default, the button has a fixed size. Setting it to block makes it width: 100%.
+            // This is inspired by the API for https://ui.nuxt.com/docs/components/button
+            if (k.block) s.WFull();
+            if (k.iconOnly) s.W(m.Height);
+            return s;
+        });
 
     // The label takes its font and color from the button.
-    private static readonly Style ButtonLabelStyle = Box().Shrink().MinWidth(0f).NoWrap();
+    private static readonly Style ButtonLabelStyle = Box().Shrink().MinW(0f).NoWrap();
 
     private static readonly Action<ClickEvent> SwallowClick = static _ => { };
 
@@ -67,11 +68,13 @@ public static partial class Components
 
             // A button takes a click also when it does nothing (disabled, or no handler), so it does not go on to
             // whatever is under it.
-            node.OnClick(disabled || onClick == null ? SwallowClick : e =>
-            {
-                SoundDefOf.Tick_High.PlayOneShotOnCamera();
-                onClick(e);
-            });
+            node.OnClick(disabled || onClick == null
+                ? SwallowClick
+                : e =>
+                {
+                    SoundDefOf.Tick_High.PlayOneShotOnCamera();
+                    onClick(e);
+                });
             return node;
         }
     }

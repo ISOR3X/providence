@@ -71,10 +71,8 @@ internal sealed class DebugOverlay
         var found = default(Drawn);
 
         foreach (var drawn in _drawn)
-        {
             if (drawn.Node == hovered) found = drawn;
             else Outline(drawn.Rect, drawn.Visible, ColorOf(tree.Frame, drawn.Node));
-        }
 
         if (hovered < 0) return;
 
@@ -218,7 +216,7 @@ internal sealed class DebugOverlay
             TaffyEdges e => $"{Format(e.Top)} {Format(e.Right)} {Format(e.Bottom)} {Format(e.Left)}",
             TaffyAxes a => $"{Format(a.Width)} {Format(a.Height)}",
             TaffyGridPlacement p => $"start {p.start}, end {p.end}, span {p.span}",
-            TaffyTrackSizingFunction t => (t.repeat switch { 1 => "auto-fill ", 2 => "auto-fit ", _ => "" }) +
+            TaffyTrackSizingFunction t => t.repeat switch { 1 => "auto-fill ", 2 => "auto-fit ", _ => "" } +
                                           $"({Format(t.min)}, {Format(t.max)})",
             TaffyTrackSizingFunction[] tracks => string.Join(" ", tracks.Select(t => Format(t))),
             Color c => $"#{ColorUtility.ToHtmlStringRGBA(c)}".Colorize(Opaque(c)),

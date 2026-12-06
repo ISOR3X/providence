@@ -1,9 +1,8 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
-using Verse.Sound;
 using Verse.ProfilerUI;
-using Void;
+using Verse.Sound;
 using static Void.Styles;
 
 namespace Void.Components;
@@ -12,9 +11,9 @@ public static class ComponentColorSwatch
 {
     private const float Size = 24f;
 
-    private static readonly Style SwatchStyle = Box().Size(Size, Size).FlexNone();
-
     private const int TriangleResolution = 64;
+
+    private static readonly Style SwatchStyle = Box().Size(Size, Size).FlexNone();
 
     private static Texture2D? _lowerRight;
 

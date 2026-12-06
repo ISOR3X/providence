@@ -8,8 +8,13 @@ namespace Void.Components;
 public static partial class Components
 {
     // Cached base styles; they are shared, so they must not be modified.
-    private static readonly StyleCache<ComponentSize> SliderStyles = new(size => Box().Width(150f)
-        .Height(SliderHeight(size)).FlexNone());
+    private static readonly StyleCache<ComponentSize> SliderStyles = new(size => Box().W(150f)
+        .H(SliderHeight(size)).FlexNone());
+
+    // Vanilla keeps these private, and Widgets.HorizontalSlider overwrites GUI.color itself, so a tint set around it
+    // has no effect. A disabled slider is drawn here instead, with the same layout as vanilla.
+    private static Texture2D? _sliderRail;
+    private static Texture2D? _sliderHandle;
 
     private static float SliderHeight(ComponentSize size)
     {
@@ -32,7 +37,8 @@ public static partial class Components
     /// </code>
     ///     It has no label of its own: put it in a <c>FormField</c>, or next to a <c>Text</c>.
     /// </summary>
-    public static UINode Slider(this UIBranch branch, int value, Action<int> onChange, int min = 0, int max = 9999, int step = 1,
+    public static UINode Slider(this UIBranch branch, int value, Action<int> onChange, int min = 0, int max = 9999,
+        int step = 1,
         bool disabled = false, ComponentSize size = ComponentSize.Default, Style? style = null,
         string? id = null, [CallerFilePath] string? file = null, [CallerLineNumber] int line = 0)
     {
@@ -58,11 +64,6 @@ public static partial class Components
         }, style: mergedStyle, id: key);
     }
 
-    // Vanilla keeps these private, and Widgets.HorizontalSlider overwrites GUI.color itself, so a tint set around it
-    // has no effect. A disabled slider is drawn here instead, with the same layout as vanilla.
-    private static Texture2D? _sliderRail;
-    private static Texture2D? _sliderHandle;
-
     private static void DrawDisabledSlider(Rect rect, float value, float min, float max)
     {
         _sliderRail ??= ContentFinder<Texture2D>.Get("UI/Buttons/SliderRail");
@@ -74,11 +75,16 @@ public static partial class Components
         track.xMax -= 6f;
         var rail = new Rect(track.x, track.y + 2f, track.width, 8f);
 
-        using (new GUIColor(new Color(0.6f, 0.6f, 0.6f, 0.4f))) Widgets.DrawAtlas(rail, _sliderRail);
+        using (new GUIColor(new Color(0.6f, 0.6f, 0.6f, 0.4f)))
+        {
+            Widgets.DrawAtlas(rail, _sliderRail);
+        }
 
         var handleX = Mathf.Clamp(track.x - 6f + track.width * Mathf.InverseLerp(min, max, value),
             track.xMin - 6f, track.xMax - 6f);
         using (new GUIColor(new Color(1f, 1f, 1f, 0.4f)))
+        {
             GUI.DrawTexture(new Rect(handleX, rail.center.y - 6f, 12f, 12f), _sliderHandle);
+        }
     }
 }

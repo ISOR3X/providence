@@ -1,7 +1,4 @@
-using System.Runtime.CompilerServices;
-using RimWorld;
 using RimWorld.Planet;
-using UnityEngine;
 using Verse;
 
 namespace Providence;
@@ -51,7 +48,8 @@ public sealed record ExplorerGroup(
                 // While setting up a new game (Create character) the pawns belong to no map or world yet.
                 // The Create character page splits one list at the scenario's number of starting pawns.
                 yield return new ExplorerGroup(g, "StartingPawns", "Starting pawns",
-                    () => SelectedStartingPawns(g).Count(), () => SelectedStartingPawns(g), Filter: ExplorerFilter.Pawns);
+                    () => SelectedStartingPawns(g).Count(), () => SelectedStartingPawns(g),
+                    Filter: ExplorerFilter.Pawns);
                 yield return new ExplorerGroup(g, "LeftBehind", "Left behind",
                     () => LeftBehindPawns(g).Count(), () => LeftBehindPawns(g), Filter: ExplorerFilter.Pawns);
                 yield return new ExplorerGroup(g, "Maps", "Maps", () => g.Maps.Count, () => g.Maps);
@@ -71,7 +69,8 @@ public sealed record ExplorerGroup(
                 foreach (var group in MapThingGroups(m)) yield return group;
                 break;
             case Pawn { RaceProps.Humanlike: true } p:
-                yield return new ExplorerGroup(p, "Inventory", "Inventory", () => p.inventory?.innerContainer.Count ?? 0,
+                yield return new ExplorerGroup(p, "Inventory", "Inventory",
+                    () => p.inventory?.innerContainer.Count ?? 0,
                     () => (IEnumerable<Thing>?)p.inventory?.innerContainer ?? []);
                 yield return new ExplorerGroup(p, "Equipment", "Equipment",
                     () => p.equipment?.AllEquipmentListForReading.Count ?? 0,

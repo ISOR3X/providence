@@ -1,4 +1,3 @@
-using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
@@ -13,6 +12,6 @@ public static class ComponentHyperlink
         var label = "View: " + CrumbInfo.Label(target);
         var (icon, color) = CrumbInfo.Icon(target);
         b.Button(label, icon, color, variant: ComponentVariant.Ghost, onClick: onClick,
-            style: Box().TextColor(Widgets.NormalOptionColor).JustifyStart().Padding(0f));
+            style: Box().TextColor(Widgets.NormalOptionColor).JustifyStart().P(0f));
     }
 }

@@ -2,7 +2,7 @@
 
 namespace Providence;
 
-class MapSection_Pawns() : SectionWorker_Links<Map, Pawn>("Pawns")
+internal class MapSection_Pawns() : SectionWorker_Links<Map, Pawn>("Pawns")
 {
     protected override IEnumerable<Pawn> GetLinks(Map m)
     {

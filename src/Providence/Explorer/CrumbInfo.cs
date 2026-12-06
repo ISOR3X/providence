@@ -87,8 +87,10 @@ public static class CrumbInfo
 
     // Vanilla's ExpandingIconColor dereferences Material, which is null for invisible world objects
     // such as PocketMapParent.
-    private static Color WorldObjectIconColor(WorldObject wo) =>
-        wo.def.expandingIconColor ?? (wo.Material != null ? wo.Material.color : Color.white);
+    private static Color WorldObjectIconColor(WorldObject wo)
+    {
+        return wo.def.expandingIconColor ?? (wo.Material != null ? wo.Material.color : Color.white);
+    }
 
     private static (Texture?, Color) ThingIcon(Thing t, float size)
     {

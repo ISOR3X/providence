@@ -6,7 +6,6 @@ using Verse;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -26,6 +25,12 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes")
     private static readonly CachedTexture EndogeneBackground = new("UI/Icons/Genes/GeneBackground_Endogene");
     private static readonly CachedTexture XenogeneBackground = new("UI/Icons/Genes/GeneBackground_Xenogene");
     private static readonly CachedTexture ArchiteBackground = new("UI/Icons/Genes/GeneBackground_ArchiteGene");
+
+    private static readonly GenePreset[] Presets =
+    [
+        new("None", "Takes every gene away and makes the pawn a baseliner. The natural skin and hair colour genes " +
+                    "stay: without them the pawn has no colours to go by.", ClearGenes)
+    ];
 
     public override bool ShowFor(object obj)
     {
@@ -66,18 +71,9 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes")
                     "MetabolismTotal", "MetabolismTotalDesc");
                 Badge(b3, GeneUtility.ARCTex.Texture, archites.ToString(), null, "ArchitesRequired",
                     "ArchitesRequiredDesc");
-            }, style: Row(GenUI.GapTiny).ItemsCenter().MarginLeft(Dimension.Auto()));
+            }, style: Row(GenUI.GapTiny).ItemsCenter().ML(Dimension.Auto()));
         }, style: Row(GenUI.GapTiny).ItemsCenter());
     }
-
-    /// <summary>A way to set a pawn's genes in one go; add one here to have it in the menu.</summary>
-    private sealed record GenePreset(string Label, string Description, Action<Pawn> Apply);
-
-    private static readonly GenePreset[] Presets =
-    [
-        new("None", "Takes every gene away and makes the pawn a baseliner. The natural skin and hair colour genes " +
-                    "stay: without them the pawn has no colours to go by.", ClearGenes)
-    ];
 
     private static void OpenPresets(Pawn pawn)
     {
@@ -104,8 +100,8 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes")
         b.Div(b2 =>
         {
             b2.Icon(icon, size: ComponentSize.Small);
-            b2.Text(value, style: Box().TextColor(color ?? ColoredText.SubtleGrayColor));
-        }, style: Row(GenUI.GapTiny).ItemsCenter().PadX(GenUI.GapTiny), draw: r =>
+            b2.Text(value, Box().TextColor(color ?? ColoredText.SubtleGrayColor));
+        }, style: Row(GenUI.GapTiny).ItemsCenter().PX(GenUI.GapTiny), draw: r =>
         {
             Widgets.DrawLightHighlight(r);
             Widgets.DrawHighlightIfMouseover(r);
@@ -197,7 +193,7 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes")
                 BiostatColumn<GeneDef>("Archite capsules", "ArchitesRequiredDesc", GeneUtility.ARCTex.Texture,
                     def => def.biostatArc,
                     "0;-0;"),
-                TableColumns.Source<GeneDef>(def => def),
+                TableColumns.Source<GeneDef>(def => def)
             ],
             ctx.Window,
             "Add gene",
@@ -217,7 +213,7 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes")
                     "The game's restrictions for building a xenotype: no archite genes, and metabolism may not drop " +
                     "below the minimum. Leave off to ignore them, as the xenotype editor's \"ignore restrictions\"."),
                 new RowFilter_Toggle<GeneDef>("Hide owned", def => fit.Has(def) == null,
-                    "Hide genes the pawn already has."),
+                    "Hide genes the pawn already has.")
             ],
             def => def.LabelCap,
             detailsSlot: (b, _, selected) => DrawDetails(b, pawn, fit, selected, type, t => type = t),
@@ -279,7 +275,7 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes")
         if (selected == null)
         {
             b.Text("No gene selected",
-                Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WidthFull().HeightFull());
+                Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleCenter).WFull().HFull());
             return;
         }
 
@@ -287,10 +283,13 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes")
                 Find.WindowStack.Add(new FloatMenu([
                     new FloatMenuOption("Endogene (inherited)", () => setType(GeneType.Endogene)),
                     new FloatMenuOption("Xenogene (implanted)", () => setType(GeneType.Xenogene))
-                ])), style: Box().Width(140f)))
+                ])), style: Box().W(140f)))
             .OnHover(Widgets.DrawHighlight).Tooltip(() =>
                 "Endogenes are inherited by children; xenogenes are implanted and are not.");
 
         // FitReasons.Draw(b, fit, selected);
     }
+
+    /// <summary>A way to set a pawn's genes in one go; add one here to have it in the menu.</summary>
+    private sealed record GenePreset(string Label, string Description, Action<Pawn> Apply);
 }

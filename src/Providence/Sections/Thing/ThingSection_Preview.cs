@@ -1,11 +1,7 @@
 using Providence;
-using Providence.Components;
-using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
-using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>The thing's icon, large, as it looks with its material, color and style (so an edit of those shows).</summary>

@@ -1,10 +1,7 @@
-using Providence.Components;
-using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 
 namespace Providence;
 
@@ -21,7 +18,7 @@ public class HediffSection_TendQuality() : HediffSection("Tend quality")
 
         var untended = !tend.IsTended;
         Why(b.LabeledSlider("Tend quality", Mathf.RoundToInt(untended ? 0f : tend.tendQuality * 100f),
-            v => tend.tendQuality = v / 100f, 0, 100, formatValue: v => $"{v}%", disabled: untended),
+                v => tend.tendQuality = v / 100f, 0, 100, formatValue: v => $"{v}%", disabled: untended),
             untended ? $"{h.LabelCap} is not tended." : null);
     }
 }

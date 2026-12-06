@@ -1,12 +1,10 @@
 using Providence.Components;
-using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -26,11 +24,11 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
     private const float RowHeight = 28f;
     private const int RowsVisible = 10;
     private const int RefreshFrames = 120;
+    private readonly TextFilter<Pawn> _filter = new(p => p.LabelShortCap);
 
     private int _collectedAt = int.MinValue;
     private List<Pawn> _pawns = [];
     private string _query = "";
-    private readonly TextFilter<Pawn> _filter = new(p => p.LabelShortCap);
 
     // Weak, like the editor's own target: a static section must not keep a finished game's world alive.
     private System.WeakReference<object>? _source;
@@ -58,8 +56,8 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
             b2.Div(row =>
             {
                 row.Text($"{_pawns.Count} pawn(s)".Colorize(ColoredText.SubtleGrayColor)).Font(GameFont.Tiny);
-                row.Search(_query, v => _query = v).MarginLeft(Dimension.Auto());
-            }, style: Row(GenUI.GapTiny).ItemsCenter().WidthFull());
+                row.Search(_query, v => _query = v).ML(Dimension.Auto());
+            }, style: Row(GenUI.GapTiny).ItemsCenter().WFull());
         }, style: Column(GenUI.GapTiny));
     }
 
@@ -78,7 +76,7 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
                 allegiance: true));
 
         columns.Add(TableColumn<Pawn>.Text("Where", Location, TableColumnWidth.Fixed(120f),
-            ColoredText.SubtleGrayColor, align: TableCellAlign.Center, sortable: true));
+            ColoredText.SubtleGrayColor, TableCellAlign.Center, sortable: true));
         columns.Add(TableColumns.ViewButton<Pawn>(ctx, p => p));
         return columns;
     }
@@ -90,6 +88,3 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
         return p.IsCaravanMember() ? "Caravan" : "World";
     }
 }
-
-
-

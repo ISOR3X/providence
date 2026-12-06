@@ -1,6 +1,5 @@
 using LudeonTK;
 using Providence;
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -20,8 +19,7 @@ internal class Window_Editor : DevWindow, IEditorContext
     /// <summary>The open tab's id. Static for the same reason; falls back to the first tab if there is no such one.</summary>
     private static string? _tabId;
 
-    /// <summary>What is open and where it has been, in the game being played.</summary>
-    private static EditorState State => EditorState.Current;
+    private static readonly Style NoPadding = Box().P(0f);
 
     public Window_Editor()
     {
@@ -38,26 +36,11 @@ internal class Window_Editor : DevWindow, IEditorContext
         Navigate(target);
     }
 
-    protected override void DoTitleBarLeadingButtons(UIBranch b)
-    {
-        b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open)
-            .Tooltip(() => _sidebarOpen ? "Hide the explorer" : "Show the explorer");
-    }
-
-    protected override void DoTitleBarButtons(UIBranch b)
-    {
-        if (!State.Target.TryGetTarget(out var target)) return;
-
-        if (target is not Pawn pawn) return;
-
-        b.Button("Save", size: ComponentSize.Small, onClick: _ => Find.WindowStack.Add(new Window_SavePawn(pawn, this)));
-        b.Button("Load", size: ComponentSize.Small, onClick: _ => Window_LoadPawn.Open(this, Navigate));
-    }
-
-    private static readonly Style NoPadding = Box().Padding(0f);
+    /// <summary>What is open and where it has been, in the game being played.</summary>
+    private static EditorState State => EditorState.Current;
 
     protected override Style? ContentStyle => NoPadding;
-    
+
     public override Vector2 InitialSize => Page.StandardSize;
 
     protected override string Title => "Editor";
@@ -71,6 +54,23 @@ internal class Window_Editor : DevWindow, IEditorContext
     {
         State.Target.SetTarget(to);
         State.History.Push(to);
+    }
+
+    protected override void DoTitleBarLeadingButtons(UIBranch b)
+    {
+        b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open)
+            .Tooltip(() => _sidebarOpen ? "Hide the explorer" : "Show the explorer");
+    }
+
+    protected override void DoTitleBarButtons(UIBranch b)
+    {
+        if (!State.Target.TryGetTarget(out var target)) return;
+
+        if (target is not Pawn pawn) return;
+
+        b.Button("Save", size: ComponentSize.Small,
+            onClick: _ => Find.WindowStack.Add(new Window_SavePawn(pawn, this)));
+        b.Button("Load", size: ComponentSize.Small, onClick: _ => Window_LoadPawn.Open(this, Navigate));
     }
 
     [DebugAction("Providence", "Open editor", allowedGameStates = AllowedGameStates.Invalid)]
@@ -111,16 +111,18 @@ internal class Window_Editor : DevWindow, IEditorContext
                         {
                             var p = State.History.Back();
                             if (p != null) State.Target.SetTarget(p);
-                        }, disabled: !State.History.CanGoBack, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                        style: Box().Height(30f));
+                        }, disabled: !State.History.CanGoBack, variant: ComponentVariant.Ghost,
+                        size: ComponentSize.Small,
+                        style: Box().H(30f));
                     b4.Button("▶", onClick: _ =>
                         {
                             var p = State.History.Forward();
                             if (p != null) State.Target.SetTarget(p);
-                        }, disabled: !State.History.CanGoForward, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                        style: Box().Height(30f));
+                        }, disabled: !State.History.CanGoForward, variant: ComponentVariant.Ghost,
+                        size: ComponentSize.Small,
+                        style: Box().H(30f));
 
-                    b4.Div(draw: r => { ProfilerGui.Fill(r, ProfilerGui.Divider); }, style: Box().Width(1f));
+                    b4.Div(draw: r => { ProfilerGui.Fill(r, ProfilerGui.Divider); }, style: Box().W(1f));
 
                     DrawTabs(b4, tabs, current);
                 }, style: Row(), draw: r =>
@@ -130,14 +132,14 @@ internal class Window_Editor : DevWindow, IEditorContext
                 });
 
                 DrawContent(b3, target, current);
-            }, style: Column().HeightFull().Flex1());
-        }, style: Row().HeightFull());
+            }, style: Column().HFull().Flex1());
+        }, style: Row().HFull());
     }
 
     private static void DrawTabs(UIBranch b, List<TabWorker> tabs, TabWorker? current)
     {
         b.Tabs(tabs, current, c => c.Label, c => _tabId = c.Id,
-            style: Box().PadBottom(1f))
+                style: Box().PB(1f))
             .Paint(r => ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider));
     }
 
@@ -148,7 +150,7 @@ internal class Window_Editor : DevWindow, IEditorContext
 
         // A fresh id per tab, so one tab's nodes and state never leak into another's.
         b.Div(b2 => tab.Draw(b2, t, this),
-            style: Column(GenUI.GapTiny).OverflowYAuto().Flex1().MinHeight(0f).Padding(GenUI.GapSmall),
+            style: Column(GenUI.GapTiny).OverflowYAuto().Flex1().MinH(0f).P(GenUI.GapSmall),
             id: "tab:" + tab.Id);
     }
 
@@ -170,7 +172,7 @@ internal class Window_Editor : DevWindow, IEditorContext
                     b2.Icon(icon ?? Widgets.PlaceholderIconTex, color, ComponentSize.Large);
                 b2.Text(CrumbInfo.Label(t), Box().Font(GameFont.Medium));
             },
-            style: Row(GenUI.GapTiny).Padding(GenUI.GapSmall).PadBottom(GenUI.GapTiny));
+            style: Row(GenUI.GapTiny).P(GenUI.GapSmall).PB(GenUI.GapTiny));
     }
 
     private void DrawBreadCrumbs(UIBranch b, object t)
@@ -204,8 +206,8 @@ internal class Window_Editor : DevWindow, IEditorContext
                     {
                         if (e != t) Navigate(e);
                     }, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
-                    style: Box().TextColor(ColoredText.SubtleGrayColor).PadX(GenUI.GapTiny));
+                    style: Box().TextColor(ColoredText.SubtleGrayColor).PX(GenUI.GapTiny));
             }
-        }, style: Box().Gap(GenUI.GapTiny).Margin(GenUI.GapSmall).MarginTop(0f));
+        }, style: Box().Gap(GenUI.GapTiny).M(GenUI.GapSmall).MT(0f));
     }
 }

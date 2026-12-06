@@ -2,7 +2,6 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 namespace Providence.Components;

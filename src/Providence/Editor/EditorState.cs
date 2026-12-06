@@ -18,7 +18,8 @@ internal sealed class EditorState
     private static readonly EditorState NoGame = new();
 
     /// <summary>The editor's state in the game being played, or the one the main menu shares.</summary>
-    public static EditorState Current => Verse.Current.Game is { } game ? PerGame.GetValue(game, _ => new EditorState()) : NoGame;
+    public static EditorState Current =>
+        Verse.Current.Game is { } game ? PerGame.GetValue(game, _ => new EditorState()) : NoGame;
 
     /// <summary>
     ///     WeakReference so when an object is dropped no exception is raised and instead we can safely handle it.

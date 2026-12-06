@@ -1,12 +1,10 @@
 using Providence.Components;
-using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -24,11 +22,11 @@ public class WorldSection_Sites() : SectionWorker<World>("Settlements and sites"
     private const float RowHeight = 28f;
     private const int RowsVisible = 10;
     private const int RefreshFrames = 120;
+    private readonly TextFilter<WorldObject> _filter = new(CrumbInfo.Label);
 
     private int _collectedAt;
-    private List<WorldObject> _sites = [];
     private string _query = "";
-    private readonly TextFilter<WorldObject> _filter = new(CrumbInfo.Label);
+    private List<WorldObject> _sites = [];
 
     // Weak, like the editor's own target: a static section must not keep a finished game's world alive.
     private System.WeakReference<World>? _source;
@@ -52,8 +50,8 @@ public class WorldSection_Sites() : SectionWorker<World>("Settlements and sites"
             b2.Div(row =>
             {
                 row.Text($"{_sites.Count} places".Colorize(ColoredText.SubtleGrayColor)).Font(GameFont.Tiny);
-                row.Search(_query, v => _query = v).MarginLeft(Dimension.Auto());
-            }, style: Row(GenUI.GapTiny).ItemsCenter().WidthFull());
+                row.Search(_query, v => _query = v).ML(Dimension.Auto());
+            }, style: Row(GenUI.GapTiny).ItemsCenter().WFull());
         }, style: Column(GenUI.GapTiny));
     }
 

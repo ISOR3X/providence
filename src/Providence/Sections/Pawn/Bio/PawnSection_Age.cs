@@ -1,5 +1,4 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -21,14 +20,14 @@ public class PawnSection_Age() : SectionWorker<Pawn>("Age")
         b.Div(b2 =>
         {
             b2.FormField("Biological age",
-                b3 => b3.InputNumber(tracker.AgeBiologicalYears, v => SetAge(v),
-                    style: Box().Width(StandardComponentSize.ButtonWidth_Default)),
-                labelWidth: 140f )
+                    b3 => b3.InputNumber(tracker.AgeBiologicalYears, v => SetAge(v),
+                        style: Box().W(StandardComponentSize.ButtonWidth_Default)),
+                    labelWidth: 140f)
                 .OnHover(Widgets.DrawHighlight).Tooltip(() => t.ageTracker.AgeTooltipString);
             b2.FormField("Chronological age",
-                b3 => b3.InputNumber(tracker.AgeChronologicalYears, v => SetAge(chrono: v),
-                    style: Box().Width(StandardComponentSize.ButtonWidth_Default)),
-                labelWidth: 140f)
+                    b3 => b3.InputNumber(tracker.AgeChronologicalYears, v => SetAge(chrono: v),
+                        style: Box().W(StandardComponentSize.ButtonWidth_Default)),
+                    labelWidth: 140f)
                 .OnHover(Widgets.DrawHighlight).Tooltip(() => t.ageTracker.AgeTooltipString);
         }, style: Column(GenUI.GapTiny));
         return;

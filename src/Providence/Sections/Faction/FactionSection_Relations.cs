@@ -5,7 +5,6 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -114,7 +113,7 @@ public class FactionSection_Relations() : SectionWorker<Faction>("Relations")
         }
 
         cell.InputNumber(self.BaseGoodwillWith(other), v => SetGoodwill(self, other, v), -100, 100,
-            disabled: !self.CanChangeGoodwillFor(other, 0), size: ComponentSize.Small, style: Box().Width(80f));
+            disabled: !self.CanChangeGoodwillFor(other, 0), size: ComponentSize.Small, style: Box().W(80f));
     }
 
     /// <summary>The goodwill column's tooltip, over the whole cell. It replaces the row's, which is drawn first.</summary>

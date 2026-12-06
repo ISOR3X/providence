@@ -16,27 +16,27 @@ internal static class HandlerTests
     public static IEnumerable<TestCase> Cases()
     {
         yield return new TestCase("handlers", "the topmost clickable node gets the click, on release",
-            TopmostGetsClick, NeedsPaint: true);
+            TopmostGetsClick, true);
         yield return new TestCase("handlers", "a click can go on to the next node",
-            Bubbling, NeedsPaint: true);
+            Bubbling, true);
         yield return new TestCase("handlers", "handlers inside scroll views and under blockers",
-            Scrolling, NeedsPaint: true);
+            Scrolling, true);
         yield return new TestCase("handlers", "hover only reaches what is not hidden",
-            Hover, NeedsPaint: true);
+            Hover, true);
         yield return new TestCase("handlers", "a control that took the press keeps the click",
-            VanillaTakesPress, NeedsPaint: true);
+            VanillaTakesPress, true);
         yield return new TestCase("handlers", "a node takes one click handler",
             OneClickHandler);
         yield return new TestCase("handlers", "hover handlers and tooltips stack",
-            HandlersStack, NeedsPaint: true);
+            HandlersStack, true);
         yield return new TestCase("handlers", "tooltips are asked for only where the mouse is",
-            Tooltips, NeedsPaint: true);
+            Tooltips, true);
         yield return new TestCase("handlers", "a labeled checkbox toggles once, from the label or the box",
-            LabeledCheckbox, NeedsPaint: true);
+            LabeledCheckbox, true);
         yield return new TestCase("handlers", "a button clicks on release, a disabled one swallows the click",
-            ButtonClicks, NeedsPaint: true);
+            ButtonClicks, true);
         yield return new TestCase("handlers", "a node that takes over a pressed node's key is not clicked",
-            ReusedKeyNotClicked, NeedsPaint: true);
+            ReusedKeyNotClicked, true);
     }
 
     // Layout of the tree of Build, in tree coordinates (scroll offset s):
@@ -48,16 +48,18 @@ internal static class HandlerTests
         var log = new List<string>();
         using var tree = new UITree();
 
-        Click(tree, log, bubble: false, 0, new Vector2(50, 20), new Vector2(50, 20));
-        Expect(log.SequenceEqual(["child"]), $"a click on the child went to [{string.Join(",", log)}], expected [child]");
+        Click(tree, log, false, 0, new Vector2(50, 20), new Vector2(50, 20));
+        Expect(log.SequenceEqual(["child"]),
+            $"a click on the child went to [{string.Join(",", log)}], expected [child]");
 
         log.Clear();
-        Click(tree, log, bubble: false, 0, new Vector2(200, 20), new Vector2(200, 20));
-        Expect(log.SequenceEqual(["parent"]), $"a click on the parent went to [{string.Join(",", log)}], expected [parent]");
+        Click(tree, log, false, 0, new Vector2(200, 20), new Vector2(200, 20));
+        Expect(log.SequenceEqual(["parent"]),
+            $"a click on the parent went to [{string.Join(",", log)}], expected [parent]");
 
         // Press on the child, release on the parent: not a click on either.
         log.Clear();
-        Click(tree, log, bubble: false, 0, new Vector2(50, 20), new Vector2(200, 20));
+        Click(tree, log, false, 0, new Vector2(50, 20), new Vector2(200, 20));
         Expect(log.Count == 0, $"a press and release on different nodes clicked [{string.Join(",", log)}]");
 
         // Nothing happens on the press itself.
@@ -77,8 +79,9 @@ internal static class HandlerTests
     {
         var log = new List<string>();
         using var tree = new UITree();
-        Click(tree, log, bubble: true, 0, new Vector2(50, 20), new Vector2(50, 20));
-        Expect(log.SequenceEqual(["child", "parent"]), $"a bubbling click went to [{string.Join(",", log)}], expected [child,parent]");
+        Click(tree, log, true, 0, new Vector2(50, 20), new Vector2(50, 20));
+        Expect(log.SequenceEqual(["child", "parent"]),
+            $"a bubbling click went to [{string.Join(",", log)}], expected [child,parent]");
     }
 
     private static void Scrolling()
@@ -142,7 +145,8 @@ internal static class HandlerTests
                 tree.Build(root =>
                 {
                     root.Div(inner =>
-                        inner.Div(draw: r => Widgets.ButtonInvisible(r), style: Box().Size(100f, 40f), id: "vanilla"),
+                            inner.Div(draw: r => Widgets.ButtonInvisible(r), style: Box().Size(100f, 40f),
+                                id: "vanilla"),
                         style: Box().Size(400f, 100f), id: "p").OnClick(_ => log.Add("p"));
                 }, Column().Size(400f, 300f));
                 tree.Draw(new Rect(real.x - 50f, real.y - 20f, 400f, 300f));
@@ -220,7 +224,8 @@ internal static class HandlerTests
                 }
             }
 
-            Expect(log.Count == 1 && log[0] == "on", $"a click on the {what} gave [{string.Join(",", log)}], expected [on]");
+            Expect(log.Count == 1 && log[0] == "on",
+                $"a click on the {what} gave [{string.Join(",", log)}], expected [on]");
         }
     }
 
@@ -245,7 +250,7 @@ internal static class HandlerTests
                 tree.Build(root =>
                 {
                     foreach (var id in new[] { "first", "second" })
-                        root.FormField(id, _ => { }, style: Box().Height(30f).FlexNone(), id: id).Tooltip(() =>
+                        root.FormField(id, _ => { }, style: Box().H(30f).FlexNone(), id: id).Tooltip(() =>
                         {
                             log.Add(id);
                             return null;
@@ -258,7 +263,8 @@ internal static class HandlerTests
                 e.type = saved;
             }
 
-            Expect(string.Join(",", log) == expected, $"mouse {mouse}: tooltips asked of [{string.Join(",", log)}], expected [{expected}]");
+            Expect(string.Join(",", log) == expected,
+                $"mouse {mouse}: tooltips asked of [{string.Join(",", log)}], expected [{expected}]");
         }
     }
 
@@ -389,24 +395,24 @@ internal static class HandlerTests
     private static void Build(UIBranch root, List<string> log, bool bubble, float scroll)
     {
         root.Div(b =>
-        {
-            b.Div(style: Box().Size(100f, 40f), id: "child")
-                .OnClick(_ => log.Add("child"), bubble).OnHover(_ => log.Add("hover child"));
-        }, style: Column().Height(100f), id: "parent").OnClick(_ => log.Add("parent"))
+            {
+                b.Div(style: Box().Size(100f, 40f), id: "child")
+                    .OnClick(_ => log.Add("child"), bubble).OnHover(_ => log.Add("hover child"));
+            }, style: Column().H(100f), id: "parent").OnClick(_ => log.Add("parent"))
             .OnHover(_ => log.Add("hover parent"));
 
         root.Div(b =>
         {
-            b.UpsertState<ScrollState>("scroll", () => new ScrollState()).pos = new Vector2(0f, scroll);
+            b.UpsertState("scroll", () => new ScrollState()).pos = new Vector2(0f, scroll);
             for (var i = 0; i < 20; i++)
             {
                 var id = $"row{i}";
-                b.Div(style: Box().Height(20f).FlexNone(), id: id).OnClick(_ => log.Add(id))
+                b.Div(style: Box().H(20f).FlexNone(), id: id).OnClick(_ => log.Add(id))
                     .OnHover(_ => log.Add($"hover {id}"));
             }
 
-            b.Div(style: Box().Absolute().InsetLeft(100f).InsetTop(40f).Size(100f, 60f), id: "ov").Occlude()
+            b.Div(style: Box().Absolute().Left(100f).Top(40f).Size(100f, 60f), id: "ov").Occlude()
                 .OnClick(_ => log.Add("ov")).OnHover(_ => log.Add("hover ov"));
-        }, style: Column().Height(200f).OverflowYScroll(), id: "scroll");
+        }, style: Column().H(200f).OverflowYScroll(), id: "scroll");
     }
 }

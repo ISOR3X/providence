@@ -20,9 +20,9 @@ public static class ComponentCarousel
 
     // The same for a block carousel, whose list fills the room the arrows leave: a flex basis of 0 replaces the width of all its items,
     // and the minimum width of 0 lets it be narrower than its content, which is what scrolls.
-    private static readonly StyleCache<float> BlockListGapStyles = new(gap => Box().Gap(gap).Flex1().MinWidth(0f));
+    private static readonly StyleCache<float> BlockListGapStyles = new(gap => Box().Gap(gap).Flex1().MinW(0f));
 
-    private static readonly Style ArrowStyle = Box().Width(Widgets.BackButtonHeight).PadX(0f);
+    private static readonly Style ArrowStyle = Box().W(Widgets.BackButtonHeight).PX(0f);
 
     /// <summary>
     ///     A <see cref="Components.HorizontalList{T}" /> with a button on either side that steps it one item at a time.
@@ -35,7 +35,8 @@ public static class ComponentCarousel
     ///     <para>
     ///         With <paramref name="loop" /> the buttons wrap around at either end instead of being disabled there.
     ///         <paramref name="tooltip" /> gives the tooltip of an item.
-    ///         With <paramref name="block" /> the carousel is as wide as its parent, as with a block button, and the list takes
+    ///         With <paramref name="block" /> the carousel is as wide as its parent, as with a block button, and the list
+    ///         takes
     ///         the room the arrows leave instead of showing every item or <paramref name="maxItemsVisibleAtOnce" /> of
     ///         them.
     ///     </para>
@@ -65,7 +66,7 @@ public static class ComponentCarousel
         {
             var gap = style?.gap?.Width.value ?? GenUI.GapTiny;
             var contentWidth = items.Count * itemWidth + Math.Max(0, items.Count - 1) * gap;
-            baseStyle = baseStyle.WidthFull().MaxWidth(2f * ArrowStyle.width!.Value.value + 2f * gap + contentWidth);
+            baseStyle = baseStyle.WFull().MaxW(2f * ArrowStyle.width!.Value.value + 2f * gap + contentWidth);
         }
 
         var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
@@ -119,7 +120,8 @@ public static class ComponentCarousel
                 size: ComponentSize.Large, style: ArrowStyle);
 
             row.HorizontalList(items, drawItem, itemWidth, maxItemsVisibleAtOnce, itemKey, itemNode: ItemNode,
-                handle: handle, style: (block ? BlockListGapStyles : ListGapStyles).Get(mergedStyle.gap?.Width.value ?? 0f));
+                handle: handle,
+                style: (block ? BlockListGapStyles : ListGapStyles).Get(mergedStyle.gap?.Width.value ?? 0f));
 
             row.Button("▶", onClick: _ => Step(1), variant: ComponentVariant.Ghost, disabled: !canForward,
                 size: ComponentSize.Large, style: ArrowStyle);

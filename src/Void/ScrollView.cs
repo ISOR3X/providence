@@ -1,4 +1,3 @@
-using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.ProfilerUI;
@@ -8,8 +7,8 @@ namespace Void;
 
 public class ScrollState
 {
-    internal ScrollView.Axis Dragged;
     internal int ControlId;
+    internal ScrollView.Axis Dragged;
     internal Vector2 StartMouse;
     internal Vector2 StartPos;
 
@@ -19,7 +18,8 @@ public class ScrollState
 
 /// <summary>
 ///     The scroll view of a <see cref="UITree" />: a clip with scrolled coordinates, the mouse wheel, and a thin thumb
-///     floating over the content, styled like the frame profiler's, so no room is kept for a scrollbar. It is Void's own because the game's scroll views
+///     floating over the content, styled like the frame profiler's, so no room is kept for a scrollbar. It is Void's own
+///     because the game's scroll views
 ///     draw a wide bar whatever style they are given.
 ///     <para>
 ///         While the mouse is on a thumb, or drags one, it is hidden from the content (see <see cref="TakesMouse" />).
@@ -30,13 +30,6 @@ public class ScrollState
 /// </summary>
 internal static class ScrollView
 {
-    internal enum Axis
-    {
-        None,
-        X,
-        Y
-    }
-
     /// <summary>How far one unit of wheel delta scrolls, as in the game's scroll views.</summary>
     internal const float WheelStep = 40f;
 
@@ -49,11 +42,6 @@ internal static class ScrollView
 
     /// <summary>How much further than the thumb itself, on the side of the content, it can be grabbed.</summary>
     private const float GrabSlack = 2f;
-
-    /// <param name="Rect">The view, in the coordinates around it.</param>
-    /// <param name="Max">How far it can be scrolled; zero on an axis that does not scroll.</param>
-    /// <param name="Interactive">Whether the mouse can reach it, which it cannot under a blocker.</param>
-    internal readonly record struct Opened(ScrollState State, Rect Rect, Vector2 Max, bool Interactive);
 
     /// <summary>
     ///     Opens the view: what is drawn until <see cref="End" /> is in the coordinates of the content, which start at
@@ -247,4 +235,16 @@ internal static class ScrollView
     {
         return new Vector2(Mathf.Round(Mathf.Clamp(pos.x, 0f, max.x)), Mathf.Round(Mathf.Clamp(pos.y, 0f, max.y)));
     }
+
+    internal enum Axis
+    {
+        None,
+        X,
+        Y
+    }
+
+    /// <param name="Rect">The view, in the coordinates around it.</param>
+    /// <param name="Max">How far it can be scrolled; zero on an axis that does not scroll.</param>
+    /// <param name="Interactive">Whether the mouse can reach it, which it cannot under a blocker.</param>
+    internal readonly record struct Opened(ScrollState State, Rect Rect, Vector2 Max, bool Interactive);
 }

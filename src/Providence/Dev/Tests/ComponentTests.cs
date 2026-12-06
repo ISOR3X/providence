@@ -1,5 +1,5 @@
-using UnityEngine;
 using Providence.Components;
+using UnityEngine;
 using Void;
 using static Void.Styles;
 
@@ -11,7 +11,7 @@ internal static class ComponentTests
     public static IEnumerable<TestCase> Cases()
     {
         yield return new TestCase("components", "a chip clicks and shows hover through its node", ChipClicks,
-            NeedsPaint: true);
+            true);
     }
 
     private static void ChipClicks()

@@ -53,7 +53,7 @@ internal static class BenchStyles
         {
             var method = frame.GetMethod();
             var type = method?.DeclaringType;
-            if (type == null || type == typeof(BenchStyles) || type == typeof(Style) && method!.Name != "Merge" ||
+            if (type == null || type == typeof(BenchStyles) || (type == typeof(Style) && method!.Name != "Merge") ||
                 type == typeof(Styles) || type == typeof(StyleBuilder)) continue;
             if (type == typeof(Style))
             {

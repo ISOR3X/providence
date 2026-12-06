@@ -28,7 +28,7 @@ public static partial class Components
     private static readonly Dictionary<GameFont, GUIStyle> PlaceholderStyles = [];
 
     private static readonly StyleCache<ComponentSize> InputStyles = new(size =>
-        Box().Width(DefaultInputWidth).Height(size == ComponentSize.Small ? 20f : UIUtility.ButtonHeight).Shrink(0f)
+        Box().W(DefaultInputWidth).H(size == ComponentSize.Small ? 20f : UIUtility.ButtonHeight).Shrink(0f)
             .Font(InputMetrics(size)));
 
     private static GUIStyle ResolvePlaceholderStyle()
@@ -94,11 +94,6 @@ public static partial class Components
         locked.active = new GUIStyleState
             { background = locked.normal.background, textColor = locked.normal.textColor };
         return LockedTextFields[font] = locked;
-    }
-
-    private sealed class FocusOnceState
-    {
-        public bool Done;
     }
 
     private static GameFont InputMetrics(ComponentSize size)
@@ -197,5 +192,10 @@ public static partial class Components
             if (autoFocus) focusOnce = node.UpsertState("focusOnce", () => new FocusOnceState());
             return node;
         }
+    }
+
+    private sealed class FocusOnceState
+    {
+        public bool Done;
     }
 }

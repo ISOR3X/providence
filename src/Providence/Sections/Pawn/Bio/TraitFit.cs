@@ -55,7 +55,9 @@ public sealed class TraitFit(Pawn pawn) : PickerFit<TraitRecord>
                 "Other degree");
 
         var gene = pawn.genes?.GenesListForReading.FirstOrDefault(g => g.Active && g.def.suppressedTraits != null &&
-            g.def.suppressedTraits.Any(s => s.def == def && s.degree == record.Degree.degree));
+                                                                       g.def.suppressedTraits.Any(s =>
+                                                                           s.def == def &&
+                                                                           s.degree == record.Degree.degree));
         if (gene != null) result.Problem($"Suppressed by the gene {gene.LabelCap}, so it has no effect.", "Suppressed");
 
         var conflicts = traits.allTraits.Where(t => !t.Suppressed && t.def != def && def.ConflictsWith(t))

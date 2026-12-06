@@ -11,6 +11,9 @@ namespace Providence.Compat.FA;
 /// </summary>
 internal static class EyeColors
 {
+    // The mod's two colors trade places with its "switch left and right eyes" setting, which is on by default.
+    private static bool FirstIsLeft => FacialAnimationMod.Settings.SwitchLeftAndRightEyes;
+
     public static Color Left(EyeballControllerComp eyes)
     {
         return FirstIsLeft ? eyes.FaceColor : eyes.FaceSecondColor;
@@ -20,9 +23,6 @@ internal static class EyeColors
     {
         return FirstIsLeft ? eyes.FaceSecondColor : eyes.FaceColor;
     }
-
-    // The mod's two colors trade places with its "switch left and right eyes" setting, which is on by default.
-    private static bool FirstIsLeft => FacialAnimationMod.Settings.SwitchLeftAndRightEyes;
 
     public static void OpenMenu(Pawn pawn, EyeballControllerComp eyes, IEditorContext ctx)
     {

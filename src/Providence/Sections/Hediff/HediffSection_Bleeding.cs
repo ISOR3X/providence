@@ -1,9 +1,6 @@
-using Providence.Components;
-using RimWorld;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 
 namespace Providence;
 
@@ -17,6 +14,7 @@ public class HediffSection_Bleeding() : HediffSection("Bleeding")
     protected override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
         b.FormField("Bleeding", b2 => b2.Text($"{h.BleedRateScaled.ToStringPercent()} per day"))
-            .OnHover(Widgets.DrawHighlight).Tooltip(() => "Calculated from severity, body part and race, and stops once the injury is tended, permanent or old. Can't be edited directly.");
+            .OnHover(Widgets.DrawHighlight).Tooltip(() =>
+                "Calculated from severity, body part and race, and stops once the injury is tended, permanent or old. Can't be edited directly.");
     }
 }

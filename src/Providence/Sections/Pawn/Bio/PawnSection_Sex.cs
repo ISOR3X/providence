@@ -1,11 +1,9 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 public class PawnSection_Sex() : SectionWorker<Pawn>("Sex")
@@ -18,7 +16,7 @@ public class PawnSection_Sex() : SectionWorker<Pawn>("Sex")
     protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {
         b.FormField("Sex", b2 => b2.Button(t.gender.GetLabel().CapitalizeFirst(), t.gender.GetIcon(),
-            onClick: _ => OpenMenu(t), style: Box().Width(180f)), labelWidth: StandardComponentSize.LabelSpacing_Large);
+            onClick: _ => OpenMenu(t), style: Box().W(180f)), labelWidth: StandardComponentSize.LabelSpacing_Large);
     }
 
     private static void OpenMenu(Pawn pawn)

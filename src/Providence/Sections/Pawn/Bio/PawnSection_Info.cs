@@ -1,13 +1,10 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using RimWorld.Planet;
-using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>What the pawn's health, mood and so on say right now, as on the inspect pane.</summary>

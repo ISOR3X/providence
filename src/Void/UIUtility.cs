@@ -8,6 +8,10 @@ public static class UIUtility
 {
     public const float ButtonHeight = 30f;
 
+    private static Rect _hoverRect;
+    private static float _hoverStart;
+    private static int _hoverFrame = int.MinValue;
+
     public static string TruncateWithTooltip(this string label, Rect inRect, float padding = 16f)
     {
         var lineRect = inRect.TopPartPixels(Text.LineHeight);
@@ -20,10 +24,6 @@ public static class UIUtility
 
         return label;
     }
-
-    private static Rect _hoverRect;
-    private static float _hoverStart;
-    private static int _hoverFrame = int.MinValue;
 
     /// <summary>
     ///     Whether the mouse has stayed over <paramref name="inRect" /> for <paramref name="delay" /> seconds, like the
@@ -67,7 +67,7 @@ public static class UIUtility
             }
         });
     }
-    
+
     public static void ThingIconPreview(Rect inRect, Thing thing, Color? color = null, float scale = 1.1f)
     {
         color ??= Color.white;

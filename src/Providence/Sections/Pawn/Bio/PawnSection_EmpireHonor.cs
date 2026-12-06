@@ -1,10 +1,8 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>Honor (favor) with the empire, up to what the next title costs.</summary>
@@ -24,6 +22,7 @@ public class PawnSection_EmpireHonor() : SectionWorker<Pawn>("Honor")
         var disabled = next == null;
         var max = next?.favorCost ?? 0;
         b.FormField("Empire honor", b2 => b2.InputNumber(t.royalty.GetFavor(empire),
-            v => t.royalty.SetFavor(empire, v, false), 0, max, disabled: disabled, style: Box().Width(StandardComponentSize.ButtonWidth_Default)), labelWidth: 140f);
+            v => t.royalty.SetFavor(empire, v, false), 0, max, disabled: disabled,
+            style: Box().W(StandardComponentSize.ButtonWidth_Default)), labelWidth: 140f);
     }
 }

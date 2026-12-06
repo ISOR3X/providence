@@ -1,6 +1,4 @@
 using UnityEngine;
-using Verse;
-using Void.Components;
 using static Void.Dev.Tests.TestAssert;
 using static Void.Styles;
 using static Void.Dev.Tests.TestTree;
@@ -13,9 +11,9 @@ internal static class LayerTests
     public static IEnumerable<TestCase> Cases()
     {
         yield return new TestCase("layers", "hidden overflow cuts off drawing and clicks, not coordinates",
-            HiddenClips, NeedsPaint: true);
+            HiddenClips, true);
         yield return new TestCase("layers", "an overlay is on top and gets out of scroll views and clips",
-            OverlayOnTop, NeedsPaint: true);
+            OverlayOnTop, true);
     }
 
     // A box of 100 by 40 that clips a child twice its height.
@@ -66,7 +64,7 @@ internal static class LayerTests
                     {
                         order.Add("overlay");
                         overlayRect = r;
-                    }, style: Box().Absolute().InsetTop(20f).InsetLeft(0f).Size(100f, 60f))
+                    }, style: Box().Absolute().Top(20f).Left(0f).Size(100f, 60f))
                     .Overlay().OnClick(e =>
                     {
                         log.Add("overlay");

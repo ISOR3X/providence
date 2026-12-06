@@ -1,12 +1,9 @@
 using Providence.Components;
-using RimWorld;
-using UnityEngine;
 using VEF.AnimalGenes;
 using Verse;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -75,17 +72,19 @@ public class ThingSection_Genes() : SlottedSectionWorker<Thing>("Animal genes")
             b2.Div(b3 =>
             {
                 b3.Icon(StabilityIcon.Texture, size: ComponentSize.Small);
-                b3.Text($"{"VRE_Stability".Translate().CapitalizeFirst()}: {AnimalGeneUtility.GetTotalStability(comp)}", style: Box().TextColor(ColoredText.SubtleGrayColor));
-            }, style: Row(GenUI.GapTiny).ItemsCenter().MarginLeft(Dimension.Auto()).PadX(GenUI.GapTiny), draw: r =>
+                b3.Text($"{"VRE_Stability".Translate().CapitalizeFirst()}: {AnimalGeneUtility.GetTotalStability(comp)}",
+                    Box().TextColor(ColoredText.SubtleGrayColor));
+            }, style: Row(GenUI.GapTiny).ItemsCenter().ML(Dimension.Auto()).PX(GenUI.GapTiny), draw: r =>
             {
                 Widgets.DrawLightHighlight(r);
                 Widgets.DrawHighlightIfMouseover(r);
             }).Tooltip(() => "VRE_StabilityDesc".Translate());
             b2.Div(b3 =>
             {
-                b3.Text($"{"VRE_LifespanFactor".Translate().CapitalizeFirst()}: x{comp.LifeSpanFactor.ToStringPercent()}",
-                    style: Box().TextColor(ColoredText.SubtleGrayColor));
-            }, style: Row(GenUI.GapTiny).ItemsCenter().PadX(GenUI.GapTiny), draw: r =>
+                b3.Text(
+                    $"{"VRE_LifespanFactor".Translate().CapitalizeFirst()}: x{comp.LifeSpanFactor.ToStringPercent()}",
+                    Box().TextColor(ColoredText.SubtleGrayColor));
+            }, style: Row(GenUI.GapTiny).ItemsCenter().PX(GenUI.GapTiny), draw: r =>
             {
                 Widgets.DrawLightHighlight(r);
                 Widgets.DrawHighlightIfMouseover(r);
@@ -139,7 +138,7 @@ public class ThingSection_Genes() : SlottedSectionWorker<Thing>("Animal genes")
                 // A level the family has no gene for is typed through on the way to one that it has: do nothing.
                 if (AnimalGeneKit.AtLevel(gene.familyTag!, level) is { } other && other != gene)
                     AnimalGeneUtility.AddGeneRespectingFamily(comp, other);
-            }, ladder[0].GeneLevel, ladder[^1].GeneLevel, size: ComponentSize.Small, style:Box().WidthFull())
+            }, ladder[0].GeneLevel, ladder[^1].GeneLevel, size: ComponentSize.Small, style: Box().WFull())
             .Tooltip(() => "Rank in the family: the higher, the better the gene.");
     }
 

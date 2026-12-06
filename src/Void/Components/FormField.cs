@@ -15,8 +15,8 @@ public static partial class Components
     private static readonly StyleCache<(TaffyDimension width, GameFont font, bool disabled)> FormLabelStyles = new(k =>
     {
         var s = k.width.Unit == TaffyUnit.Auto
-            ? Box().Flex1().MinWidth(0f).NoWrap().Font(k.font)
-            : Box().Width(k.width).Font(k.font);
+            ? Box().Flex1().MinW(0f).NoWrap().Font(k.font)
+            : Box().W(k.width).Font(k.font);
         return k.disabled ? s.TextColor(ColoredText.SubtleGrayColor) : s;
     });
 
@@ -54,7 +54,8 @@ public static partial class Components
             var key = UIBranch.ResolveKey(id, file, line);
 
             var mergedStyle = style == null ? FormFieldStyle : style.Merge(FormFieldStyle);
-            var labelStyle = FormLabelStyles.Get((labelWidth ?? Dimension.Px(StandardComponentSize.LabelSpacing_Default),
+            var labelStyle = FormLabelStyles.Get((
+                labelWidth ?? Dimension.Px(StandardComponentSize.LabelSpacing_Default),
                 FormLabelFont(size), disabled));
 
             var node = branch.Div(b =>
@@ -76,14 +77,14 @@ public static partial class Components
             {
                 field.Div(row =>
                     {
-                        row.Slider(value, onChange, min, max, step, style: Box().Flex1().Height(UIUtility.ButtonHeight),
+                        row.Slider(value, onChange, min, max, step, style: Box().Flex1().H(UIUtility.ButtonHeight),
                             disabled: disabled);
                         row.Text(formatValue?.Invoke(value) ?? value.ToString(),
-                            style: Box().Anchor(TextAnchor.MiddleRight).Width(40f)
+                            Box().Anchor(TextAnchor.MiddleRight).W(40f)
                                 .TextColor(ColoredText.SubtleGrayColor));
                     },
-                    style: Row(GenUI.GapTiny).Width(StandardComponentSize.ButtonWidth_Default).JustifyBetween()
-                        .ItemsCenter().Height(UIUtility.ButtonHeight));
+                    style: Row(GenUI.GapTiny).W(StandardComponentSize.ButtonWidth_Default).JustifyBetween()
+                        .ItemsCenter().H(UIUtility.ButtonHeight));
             }, disabled: disabled, id: id, file: file, line: line);
         }
 
@@ -96,9 +97,9 @@ public static partial class Components
             var width = labelWidth ?? Dimension.Px(StandardComponentSize.LabelSpacing_Default +
                 StandardComponentSize.ButtonWidth_Default - CheckboxSide(ComponentSize.Default));
 
-            return branch.FormField(label, field => field.Checkbox(value, Set, disabled: disabled),
+            return branch.FormField(label, field => field.Checkbox(value, Set, disabled),
                 () => Set(!value), width, disabled,
-                style: Box().Height(StandardComponentSize.ButtonHeight_Default), id: id, file: file, line: line);
+                style: Box().H(StandardComponentSize.ButtonHeight_Default), id: id, file: file, line: line);
 
             void Set(bool newValue)
             {
@@ -114,8 +115,11 @@ public static partial class Components
         {
             return branch.FormField(label, b2 =>
             {
-                b2.Button("Change...", onClick: onClick, style: Box().Width(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
-                b2.ColorSwatch(color, style: Box().Height(StandardComponentSize.ButtonHeight_Default).Width(StandardComponentSize.ButtonHeight_Default),
+                b2.Button("Change...", onClick: onClick,
+                    style: Box().W(StandardComponentSize.ButtonWidth_Default - 24f - 4f));
+                b2.ColorSwatch(color,
+                    style: Box().H(StandardComponentSize.ButtonHeight_Default)
+                        .W(StandardComponentSize.ButtonHeight_Default),
                     secondColor: secondColor);
             }, labelWidth: StandardComponentSize.LabelSpacing_Large);
         }

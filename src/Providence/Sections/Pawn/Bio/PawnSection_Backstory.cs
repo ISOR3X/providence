@@ -1,7 +1,6 @@
 using Providence;
 using Providence.Components;
 using RimWorld;
-using UnityEngine;
 using Verse;
 using Void;
 using static Void.Components.Components;
@@ -32,7 +31,7 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory")
         b.FormField(slot + " story", b2 =>
         {
             var button = b2.Button(buttonLabel, disabled: backstory == null,
-                onClick: _ => OpenTable(pawn, slot), style: Box().Width(180f));
+                onClick: _ => OpenTable(pawn, slot), style: Box().W(180f));
             if (backstory != null) button.Tooltip(() => DescribeBackstory(backstory, pawn));
         }, labelWidth: 140f);
     }

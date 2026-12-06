@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Verse;
 
 namespace Void.Native;
@@ -17,8 +19,9 @@ internal readonly record struct NodePath(ulong Parent, SiteKey Sibling, int Occu
 internal sealed class SiteKey : IEquatable<SiteKey>
 {
     // Weak on the string instance: call sites and literal ids live for ever, an id built per frame goes with its string.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, SiteKey> Known = new();
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, SiteKey>.CreateValueCallback Create =
+    private static readonly ConditionalWeakTable<string, SiteKey> Known = new();
+
+    private static readonly ConditionalWeakTable<string, SiteKey>.CreateValueCallback Create =
         name => new SiteKey(name);
 
     public readonly int Hash;
@@ -110,7 +113,7 @@ internal sealed class NodeTable
         var sibling = SiteKey.Of(siblingName);
 
         // One lookup both finds how often this sibling key was used and counts this use.
-        ref var uses = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(
+        ref var uses = ref CollectionsMarshal.GetValueRefOrAddDefault(
             _occurrences, (parent, sibling), out _);
         var occurrence = uses++;
 

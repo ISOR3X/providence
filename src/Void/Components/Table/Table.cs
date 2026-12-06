@@ -17,11 +17,11 @@ public static partial class ComponentTable
     // Base of every cell: a flex row, so a bare Text is centred vertically and a Button or Icon keeps its size.
     // Cells touch (rows have no gap, so row painting is continuous), hence the padding on the right.
     private static readonly Style TableCellBaseStyle =
-        Box().Flex().ItemsCenter().Gap(GenUI.GapSmall).PadLeft(GenUI.GapTiny).PadRight(GenUI.GapSmall);
+        Box().Flex().ItemsCenter().Gap(GenUI.GapSmall).PL(GenUI.GapTiny).PR(GenUI.GapSmall);
 
-    private static readonly Style TableRootStyle = Column().WidthFull().Shrink(0f);
+    private static readonly Style TableRootStyle = Column().WFull().Shrink(0f);
 
-    private static readonly Style TableHeaderStyle = Box().Flex().Height(TableHeaderHeight).Shrink(0f);
+    private static readonly Style TableHeaderStyle = Box().Flex().H(TableHeaderHeight).Shrink(0f);
 
     // A list scrolls by default. A table whose rows all fit does not.
     private static readonly Style TableListFitsStyle = Box().OverflowYHidden();
@@ -30,7 +30,7 @@ public static partial class ComponentTable
     // height of its rows. It starts from a zero basis and may shrink: with an automatic basis it would be as tall as
     // its content, all of the rows.
     private static readonly Style TableListFillStyle =
-        Box().Height(Dimension.Auto()).Flex1().MinHeight(0f).OverflowYScroll();
+        Box().H(Dimension.Auto()).Flex1().MinH(0f).OverflowYScroll();
 
     // Fills the header cell; the arrow is drawn over it, so it does not move the label.
     // (Not set, but tried: ItemsCenter() and SelfStretch().)
@@ -38,13 +38,13 @@ public static partial class ComponentTable
     // edge of the hover highlight and at the same x as the row text. The negative margins cancel the cell's own
     // padding, so the highlight spans the whole cell and the highlights of neighbouring headers touch.
     private static readonly Style HeaderButtonBase =
-        Box().Flex().Padding(0f).PadLeft(GenUI.GapTiny).PadRight(GenUI.GapSmall)
-            .MarginLeft(-GenUI.GapTiny).MarginRight(-GenUI.GapSmall).Grow().MinWidth(0f);
+        Box().Flex().P(0f).PL(GenUI.GapTiny).PR(GenUI.GapSmall)
+            .ML(-GenUI.GapTiny).MR(-GenUI.GapSmall).Grow().MinW(0f);
 
     private static readonly Style SortableHeaderStyle = HeaderButtonBase;
 
     // A header that does not sort is a disabled button, which would grey its label out: it is not disabled content.
-    private static readonly Style PlainHeaderStyle = HeaderButtonBase.Merge(Box().TextColor(UnityEngine.Color.white));
+    private static readonly Style PlainHeaderStyle = HeaderButtonBase.Merge(Box().TextColor(Color.white));
 
     // Cell style per width and column style, made on first use. A column's own `Style` is part of the key by value
     // (styles compare by what they hold), so columns can be built again every frame without leaving a style behind
@@ -57,7 +57,7 @@ public static partial class ComponentTable
         (Color?, GameFont?, TextAnchor?, bool?) text)> TableCellStyles =
         new(k =>
         {
-            var sized = Box().Width(k.grow > 0f ? 0f : k.px).MinWidth(0f).Grow(k.grow)
+            var sized = Box().W(k.grow > 0f ? 0f : k.px).MinW(0f).Grow(k.grow)
                 .Shrink(k.grow > 0f ? 1f : 0f).Merge(TableCellBaseStyle);
 
             var style = k.style?.Merge(sized) ?? sized;
@@ -73,6 +73,9 @@ public static partial class ComponentTable
         var style = k.sortable ? SortableHeaderStyle : PlainHeaderStyle;
         return k.align is { } align ? Justify(align).Merge(style) : style;
     });
+
+    private static readonly StyleCache<(int rows, float rowHeight)> TableMaxRowsStyles = new(k =>
+        Box().MaxH(TableHeight(k.rows, k.rowHeight)));
 
     private static Style Justify(TableCellAlign align)
     {
@@ -106,9 +109,6 @@ public static partial class ComponentTable
         return TableCellIds[column];
     }
 
-    private static readonly StyleCache<(int rows, float rowHeight)> TableMaxRowsStyles = new(k =>
-        Box().MaxHeight(TableHeight(k.rows, k.rowHeight)));
-
     /// <summary>
     ///     The height of a table of <paramref name="rows" /> rows of <paramref name="rowHeight" />: its header and the
     ///     rows.
@@ -128,64 +128,13 @@ public static partial class ComponentTable
         return TableMaxRowsStyles.Get((rows, rowHeight));
     }
 
-    /// <summary>
-    ///     Everything a table can be given beyond its rows and columns, for the <c>Table</c> overload that takes
-    ///     options. Make it with <c>new</c>, never <c>default</c>: the defaults here are initializers.
-    /// </summary>
-    public readonly struct TableOptions<TRow>()
-    {
-        public float RowHeight { get; init; } = UIUtility.ButtonHeight;
-
-        /// <summary>
-        ///     Identifies a row, so a cell keeps its state while rows are sorted, filtered or scrolled. Unset, a row is
-        ///     identified by its position, and state follows the position.
-        /// </summary>
-        public Func<TRow, string>? RowKey { get; init; }
-
-        /// <summary>
-        ///     The sorting, for a caller that wants to read or set it. Unset, the table keeps its own when a column can
-        ///     sort.
-        /// </summary>
-        public TableSortState<TRow>? Sort { get; init; }
-
-        /// <summary>
-        ///     Paints a row (its rect, the row and its index in the rows as shown), called for every row drawn and before
-        ///     its cells: over the zebra stripe and under the hover highlight, when <see cref="PaintRows" /> is on.
-        /// </summary>
-        public Action<Rect, TRow, int>? DrawRow { get; init; }
-
-        /// <summary>
-        ///     Whether rows are painted the standard way, with zebra stripes, a hover highlight and its sound. Turn it
-        ///     off to paint rows entirely through <see cref="DrawRow" />; <see cref="TableRows" /> has the standard parts.
-        /// </summary>
-        public bool PaintRows { get; init; } = true;
-
-        /// <summary>
-        ///     Fires when a row is clicked. A control in a cell that takes clicks (a button, an input) keeps them from
-        ///     the row.
-        /// </summary>
-        public Action<TRow>? OnRowClick { get; init; }
-
-        /// <summary>
-        ///     Called on every repaint while the mouse is over a row.
-        /// </summary>
-        public Action<Rect, TRow>? OnRowHover { get; init; }
-
-        /// <summary>The tooltip of a row; null for a row without one.</summary>
-        public Func<TRow, string?>? RowTooltip { get; init; }
-
-        /// <summary>
-        ///     Shown below the header when there are no rows. Unset, the list's own text.
-        /// </summary>
-        public string? EmptyText { get; init; }
-    }
-
     extension(UIBranch branch)
     {
         /// <summary>
         ///     Table: a header above a <see cref="List{T}" /> of rows, painted the standard way: zebra stripes and
         ///     hover. For its own style, pass <paramref name="style" />: what it reads to size itself is not seen when
-        ///     set on the returned node. Like in HTML, a row is a node of its own that the cells are nested in. Every row is a flex row whose
+        ///     set on the returned node. Like in HTML, a row is a node of its own that the cells are nested in. Every row is a
+        ///     flex row whose
         ///     cells take their width from <see cref="TableColumn{TRow}.Width" />, so header and rows line up.
         ///     Rows have a fixed <paramref name="rowHeight" /> and are virtualized by the list: only those in view exist,
         ///     and they are destroyed when scrolled out, so cells should not carry state that
@@ -284,8 +233,8 @@ public static partial class ComponentTable
 
             // A table that fills a space does not know how many rows fit, so it can always scroll.
             var scrolls = fills ||
-                          maxHeight is { } max && Components.ListHeight(view.Count, options.RowHeight) >
-                          max - TableHeaderHeight;
+                          (maxHeight is { } max && Components.ListHeight(view.Count, options.RowHeight) >
+                              max - TableHeaderHeight);
 
             var cellStyles = GetTableCellStyles(columns);
 
@@ -313,11 +262,12 @@ public static partial class ComponentTable
                     for (var c = 0; c < columns.Count; c++)
                     {
                         var column = columns[c];
-                        var cellNode = row.Div(cell => column.Cell(cell, item), style: cellStyles[c], id: TableCellId(c));
+                        var cellNode = row.Div(cell => column.Cell(cell, item), style: cellStyles[c],
+                            id: TableCellId(c));
                         if (column.OnCellHover is { } hover) cellNode.OnHover(r => hover(r, item));
                     }
                 }, options.RowHeight, options.RowKey,
-                rowNode: (node, item, index) =>
+                (node, item, index) =>
                 {
                     if (paintRows || drawRow != null)
                         node.Paint(r =>
@@ -330,10 +280,61 @@ public static partial class ComponentTable
                     if (onRowHover != null) node.OnHover(r => onRowHover(r, item));
                     if (rowTooltip != null) node.Tooltip(() => rowTooltip(item));
                 },
-                emptyText: options.EmptyText ?? "No results available.", overscan: TableOverscan,
+                options.EmptyText ?? "No results available.", TableOverscan,
                 // TODO: Use OverflowAuto?
-                style: fills ? TableListFillStyle : scrolls ? null : TableListFitsStyle);
+                fills ? TableListFillStyle : scrolls ? null : TableListFitsStyle);
         }, style: style == null ? TableRootStyle : style.Merge(TableRootStyle), id: key);
     }
 
+    /// <summary>
+    ///     Everything a table can be given beyond its rows and columns, for the <c>Table</c> overload that takes
+    ///     options. Make it with <c>new</c>, never <c>default</c>: the defaults here are initializers.
+    /// </summary>
+    public readonly struct TableOptions<TRow>()
+    {
+        public float RowHeight { get; init; } = UIUtility.ButtonHeight;
+
+        /// <summary>
+        ///     Identifies a row, so a cell keeps its state while rows are sorted, filtered or scrolled. Unset, a row is
+        ///     identified by its position, and state follows the position.
+        /// </summary>
+        public Func<TRow, string>? RowKey { get; init; }
+
+        /// <summary>
+        ///     The sorting, for a caller that wants to read or set it. Unset, the table keeps its own when a column can
+        ///     sort.
+        /// </summary>
+        public TableSortState<TRow>? Sort { get; init; }
+
+        /// <summary>
+        ///     Paints a row (its rect, the row and its index in the rows as shown), called for every row drawn and before
+        ///     its cells: over the zebra stripe and under the hover highlight, when <see cref="PaintRows" /> is on.
+        /// </summary>
+        public Action<Rect, TRow, int>? DrawRow { get; init; }
+
+        /// <summary>
+        ///     Whether rows are painted the standard way, with zebra stripes, a hover highlight and its sound. Turn it
+        ///     off to paint rows entirely through <see cref="DrawRow" />; <see cref="TableRows" /> has the standard parts.
+        /// </summary>
+        public bool PaintRows { get; init; } = true;
+
+        /// <summary>
+        ///     Fires when a row is clicked. A control in a cell that takes clicks (a button, an input) keeps them from
+        ///     the row.
+        /// </summary>
+        public Action<TRow>? OnRowClick { get; init; }
+
+        /// <summary>
+        ///     Called on every repaint while the mouse is over a row.
+        /// </summary>
+        public Action<Rect, TRow>? OnRowHover { get; init; }
+
+        /// <summary>The tooltip of a row; null for a row without one.</summary>
+        public Func<TRow, string?>? RowTooltip { get; init; }
+
+        /// <summary>
+        ///     Shown below the header when there are no rows. Unset, the list's own text.
+        /// </summary>
+        public string? EmptyText { get; init; }
+    }
 }

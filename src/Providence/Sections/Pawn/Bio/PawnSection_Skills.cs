@@ -1,12 +1,10 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>
@@ -27,7 +25,7 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills")
             new PassionOption((int)Passion.Minor, "interested", SkillUI.PassionMinorIcon),
             new PassionOption((int)Passion.Major, "burning", SkillUI.PassionMajorIcon)
         ]);
-    
+
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { skills: not null };
@@ -54,14 +52,15 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills")
 
                 if (skill.TotallyDisabled)
                 {
-                    b2.Text("-", Box().TextColor(SkillUI.DisabledSkillColor).Height(RowHeight).Anchor(TextAnchor.MiddleLeft));
+                    b2.Text("-",
+                        Box().TextColor(SkillUI.DisabledSkillColor).H(RowHeight).Anchor(TextAnchor.MiddleLeft));
                     return;
                 }
 
                 var (min, max) = Bounds(skill);
                 b2.InputNumber(skill.GetLevel(), v => SetLevel(skill, v), min, max,
-                    variant: ComponentVariant.Ghost,
-                    style: Box().Flex1().Height(RowHeight).TextColor(LevelColor(skill)))
+                        variant: ComponentVariant.Ghost,
+                        style: Box().Flex1().H(RowHeight).TextColor(LevelColor(skill)))
                     .Paint(r => Widgets.FillableBar(r, skill.GetLevel() / (float)SkillRecord.MaxLevel,
                         BarTexture(skill), InspectPaneFiller.HealthTex, false));
             })
@@ -122,7 +121,9 @@ public class PawnSection_Skills() : SectionWorker<Pawn>("Skills")
         var options = Passions;
         var index = options.ToList().FindIndex(o => o.Value == (int)skill.passion);
         // A passion the list does not know (from a mod that is gone) goes to the start, or the end going back.
-        var next = index < 0 ? (step > 0 ? 0 : options.Count - 1) : (index + step % options.Count + options.Count) % options.Count;
+        var next = index < 0
+            ? step > 0 ? 0 : options.Count - 1
+            : (index + step % options.Count + options.Count) % options.Count;
         SetPassion(skill, options[next].Value);
     }
 

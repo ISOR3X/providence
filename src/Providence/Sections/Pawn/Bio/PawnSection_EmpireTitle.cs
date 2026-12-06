@@ -1,10 +1,8 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 public class PawnSection_EmpireTitle() : SectionWorker<Pawn>("Imperial title")
@@ -20,7 +18,7 @@ public class PawnSection_EmpireTitle() : SectionWorker<Pawn>("Imperial title")
         var empire = Faction.OfEmpire;
         var title = t.royalty.GetCurrentTitle(empire);
         b.FormField("Empire title", b2 => b2.Button(title?.GetLabelCapFor(t) ?? "None",
-                onClick: _ => OpenMenu(t, empire), style: Box().Width(180f))
+                onClick: _ => OpenMenu(t, empire), style: Box().W(180f))
             .Tooltip(() => title == null
                 ? null
                 : CharacterCardUtility.GetTitleTipString(t, empire, t.royalty.GetCurrentTitleInFaction(empire),

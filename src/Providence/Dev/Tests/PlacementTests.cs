@@ -10,9 +10,12 @@ internal static class PlacementTests
 {
     public static IEnumerable<TestCase> Cases()
     {
-        yield return new TestCase("placement", "a pawn moves between map, world pawns and caravan", () => Placement(Colonist, Dir));
-        yield return new TestCase("placement", "starting pawns: halves, colony pawns only, page never left short", () => StartingPawns(Colonist, Dir));
-        yield return new TestCase("placement", "starting pawns: possessions made, generation requests follow their pawns",
+        yield return new TestCase("placement", "a pawn moves between map, world pawns and caravan",
+            () => Placement(Colonist, Dir));
+        yield return new TestCase("placement", "starting pawns: halves, colony pawns only, page never left short",
+            () => StartingPawns(Colonist, Dir));
+        yield return new TestCase("placement",
+            "starting pawns: possessions made, generation requests follow their pawns",
             () => StartingPawnBookkeeping(Colonist, Dir));
     }
 
@@ -64,7 +67,8 @@ internal static class PlacementTests
             Expect(list.SequenceEqual([a, b]), "two selected pawns are not the first two");
             // A third takes the last selected place; the one it replaces drops to the left behind ones.
             PawnPlacement.MakeStartingPawn(c, true);
-            Expect(list.SequenceEqual([a, c, b]), $"selected order: {string.Join(", ", list.Select(p => p.LabelShort))}");
+            Expect(list.SequenceEqual([a, c, b]),
+                $"selected order: {string.Join(", ", list.Select(p => p.LabelShort))}");
             Expect(ExplorerGroup.SelectedStartingPawns(game).SequenceEqual([a, c]), "explorer selected half differs");
             Expect(ExplorerGroup.LeftBehindPawns(game).SequenceEqual([b]), "explorer left behind half differs");
 

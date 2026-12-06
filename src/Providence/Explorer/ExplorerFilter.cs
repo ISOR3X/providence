@@ -1,5 +1,3 @@
-using Verse;
-
 namespace Providence;
 
 /// <summary>What the explorer's filter menu can hide, each standing for one or more kinds of group.</summary>

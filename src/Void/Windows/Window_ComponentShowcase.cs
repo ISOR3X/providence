@@ -30,14 +30,14 @@ internal class Window_ComponentShowcase : Window
     private static readonly Style MediumStyle = Box().Font(GameFont.Medium);
     private static readonly Style ColoredStyle = Box().TextColor(new Color(0.5f, 0.85f, 0.5f));
 
-    private static readonly Style BoxedTextStyle = Box().Width(200f).Anchor(TextAnchor.UpperLeft);
-    private static readonly Style NoWrapStyle = Box().Width(120f).NoWrap();
+    private static readonly Style BoxedTextStyle = Box().W(200f).Anchor(TextAnchor.UpperLeft);
+    private static readonly Style NoWrapStyle = Box().W(120f).NoWrap();
     private static readonly Style CenteredStyle = Box().Size(200f, 40f).Anchor(TextAnchor.MiddleCenter);
     private static readonly Style RightStyle = Box().Size(200f, 40f).Anchor(TextAnchor.MiddleRight);
 
     private static readonly Style ItemTextStyle = Box().Grow().Anchor(TextAnchor.MiddleLeft);
-    private static readonly Style WideInputStyle = Box().Width(320f);
-    private static readonly Style ListBoxStyle = Box().Width(320f);
+    private static readonly Style WideInputStyle = Box().W(320f);
+    private static readonly Style ListBoxStyle = Box().W(320f);
 
     private static readonly ComponentTable.TableColumn<Person>[] Columns =
     [
@@ -77,7 +77,13 @@ internal class Window_ComponentShowcase : Window
         new("Jun", 29, "Grower"), new("Kira", 36, "Artist"), new("Lev", 48, "Smith")
     ];
 
+    private readonly HashSet<Person> _selected = [];
+    private readonly ComponentTable.TableSortState<Person> _sort = new();
+
     private readonly UITree _tree = new();
+    private bool _bottomOpen;
+
+    private bool _checked = true;
 
     private int _clicks;
     private bool _collapseA = true;
@@ -87,32 +93,27 @@ internal class Window_ComponentShowcase : Window
     private string _ghost = "Ghost input";
     private string _large = "Large";
     private int _lastPicked = -1;
+    private bool _leftOpen = true;
     private string _limited = "max 8";
+    private int _menuRow = -1;
+    private string _mode = "Include";
+    private string _name = "Randy";
     private int _negative = -3;
     private int _number = 5;
     private int _numberFrozen = 10;
     private int _numberLarge = 42;
     private int _numberSmall = 7;
-    private string _plain = "Some text";
-    private readonly HashSet<Person> _selected = [];
-    private string _small = "Small";
-    private readonly ComponentTable.TableSortState<Person> _sort = new();
-    private Tab _tab = Tab.Text;
-
-    private bool _checked = true;
-    private string _section = Sections[0];
-    private string _mode = "Include";
-    private int _scale = 64;
-    private int _stepped = 50;
-    private int _picked = 3;
-    private bool _popover;
-    private int _menuRow = -1;
-    private Color _swatch = Swatches[3];
-    private bool _leftOpen = true;
-    private bool _rightOpen;
-    private bool _bottomOpen;
     private float _panelWidth = 140f;
-    private string _name = "Randy";
+    private int _picked = 3;
+    private string _plain = "Some text";
+    private bool _popover;
+    private bool _rightOpen;
+    private int _scale = 64;
+    private string _section = Sections[0];
+    private string _small = "Small";
+    private int _stepped = 50;
+    private Color _swatch = Swatches[3];
+    private Tab _tab = Tab.Text;
 
     public Window_ComponentShowcase()
     {
@@ -144,7 +145,8 @@ internal class Window_ComponentShowcase : Window
     {
         _tree.Build(b =>
         {
-            b.Tabs(AllTabs, _tab, t => t.ToString(), t => _tab = t).Shrink(0f).Gap(GenUI.GapTiny).OverflowXAuto().PadBottom(12f)
+            b.Tabs(AllTabs, _tab, t => t.ToString(), t => _tab = t).Shrink(0f).Gap(GenUI.GapTiny).OverflowXAuto()
+                .PB(12f)
                 .Paint(r => Widgets.DrawLineHorizontal(r.x, r.yMax, r.width, ProfilerGui.Divider));
 
             // A fresh id per tab, so one tab's nodes and state never leak into another's.
@@ -169,8 +171,8 @@ internal class Window_ComponentShowcase : Window
                         case Tab.Styling: StylingTab(page); break;
                         case Tab.Layers: LayersTab(page); break;
                     }
-                }, style: Column(GenUI.GapSmall).Flex1().MinHeight(0f).OverflowYAuto().PadY(GenUI.GapTiny)
-                    .PadX(GenUI.GapSmall), id: $"page{_tab}");
+                }, style: Column(GenUI.GapSmall).Flex1().MinH(0f).OverflowYAuto().PY(GenUI.GapTiny)
+                    .PX(GenUI.GapSmall), id: $"page{_tab}");
         }, Column(GenUI.GapSmall).SizeFull());
 
         _tree.Draw(inRect);
@@ -229,18 +231,17 @@ internal class Window_ComponentShowcase : Window
             r.Div(b2 =>
             {
                 foreach (var c in Enum.GetValues<ComponentColor>())
-                {
                     b2.Div(b3 =>
                     {
                         foreach (var v in Enum.GetValues<ComponentVariant>())
                         {
-                            b3.Button(c + " " + v, color: c, onClick: _ => Click($"Solid {c}"), id: $"solid{c}", variant: v)
-                                .Width(w);
+                            b3.Button(c + " " + v, color: c, onClick: _ => Click($"Solid {c}"), id: $"solid{c}",
+                                    variant: v)
+                                .W(w);
                             b3.Button(c + " " + v, color: c, disabled: true, variant: v)
-                                .Width(w);
+                                .W(w);
                         }
                     }).Row(8f);
-                }
             }).Column(8f);
         });
         Section(page, "Sizes", "Small, Default and Large have fixed heights and fonts.", r =>
@@ -408,7 +409,7 @@ internal class Window_ComponentShowcase : Window
             r =>
             {
                 r.List(_listItems.Take(6).ToList(), (row, item) => row.Text(item, ItemTextStyle), 24f,
-                    item => item, rowNode: (node, item, i) =>
+                    item => item, (node, item, i) =>
                     {
                         if (i % 2 == 1) node.Paint(Widgets.DrawLightHighlight);
                         node.OnHover(Widgets.DrawHighlight)
@@ -436,7 +437,7 @@ internal class Window_ComponentShowcase : Window
                     {
                         if (!_selected.Remove(p)) _selected.Add(p);
                     }
-                }, ComponentTable.TableMaxRows(8), id: "table");
+                }, ComponentTable.TableMaxRows(8), "table");
                 r.Text($"Selected: {string.Join(", ", _selected.Select(p => p.Name).DefaultIfEmpty("none"))}",
                     HintStyle);
             });
@@ -481,7 +482,7 @@ internal class Window_ComponentShowcase : Window
                 }).Column(GenUI.GapTiny));
         Section(page, "Label width", "An automatic label takes the room that is left, so the widget sits at the end.",
             r => r.FormField("A label that fills the row", f => f.Checkbox(_checked, v => _checked = v),
-                () => _checked = !_checked, Dimension.Auto()).Width(320f));
+                () => _checked = !_checked, Dimension.Auto()).W(320f));
     }
 
     private void TabsTab(UIBranch page)
@@ -495,32 +496,32 @@ internal class Window_ComponentShowcase : Window
             "Ghost is a plain row of buttons, for sections. Soft sits in a sunken track like the frame profiler's segments, for modes.",
             r =>
             {
-                r.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Ghost, id: "ghost");
-                r.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Soft, id: "soft");
+                r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Ghost, id: "ghost");
+                r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Soft, id: "soft");
             });
         Section(page, "Solid", "The game's own tabs, opening into a menu section below them.", r =>
         {
             r.Div(box =>
             {
-                box.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Solid, id: "solid");
-                box.Div(panel => panel.Text($"Selected: {_section}"), style: Column().Height(80f).Padding(GenUI.Gap))
+                box.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Solid, id: "solid");
+                box.Div(panel => panel.Text($"Selected: {_section}"), style: Column().H(80f).P(GenUI.Gap))
                     .Paint(Widgets.DrawMenuSection);
-            }, style: Column().Width(450f));
+            }, style: Column().W(450f));
         });
         Section(page, "Sizes", "Soft in each size; the filter panel would use Small.", r =>
         {
-            r.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Soft,
-                size: ComponentSize.Small, id: "soft-small");
-            r.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Soft,
-                size: ComponentSize.Default, id: "soft-default");
-            r.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Soft,
-                size: ComponentSize.Large, id: "soft-large");
-            r.Tabs(Sections, _section, s => s, s => _section = s, variant: ComponentVariant.Ghost,
-                size: ComponentSize.Small, id: "ghost-small");
+            r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Soft,
+                ComponentSize.Small, id: "soft-small");
+            r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Soft,
+                ComponentSize.Default, id: "soft-default");
+            r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Soft,
+                ComponentSize.Large, id: "soft-large");
+            r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Ghost,
+                ComponentSize.Small, id: "ghost-small");
         });
         Section(page, "Two options", "A mode toggle such as Include / Exclude, in a narrow column.", r =>
-            r.Tabs(["Include", "Exclude"], _mode, m => m, m => _mode = m, variant: ComponentVariant.Soft,
-                size: ComponentSize.Small, id: "mode"));
+            r.Tabs(["Include", "Exclude"], _mode, m => m, m => _mode = m, ComponentVariant.Soft,
+                ComponentSize.Small, id: "mode"));
     }
 
     private void HorizontalListTab(UIBranch page)
@@ -537,7 +538,7 @@ internal class Window_ComponentShowcase : Window
                         Widgets.DrawHighlightIfMouseover(cell);
                         if (i == _picked) Widgets.DrawHighlightSelected(cell);
                     }).OnClick(_ => _picked = i),
-                    style: Box().Height(50f));
+                    style: Box().H(50f));
                 r.Text($"Picked: {_picked + 1}");
             });
     }
@@ -557,19 +558,19 @@ internal class Window_ComponentShowcase : Window
                 {
                     if (_leftOpen)
                     {
-                        row.Div(p => p.Text($"{_panelWidth:0} px")).Width(_panelWidth).FlexNone().Padding(GenUI.GapTiny)
+                        row.Div(p => p.Text($"{_panelWidth:0} px")).W(_panelWidth).FlexNone().P(GenUI.GapTiny)
                             .Background(PanelColor);
                         row.Splitter(_panelWidth, w => _panelWidth = w, 60f, 300f);
                     }
 
-                    row.Div(p => p.Text("Content")).Flex1().Padding(GenUI.GapTiny);
+                    row.Div(p => p.Text("Content")).Flex1().P(GenUI.GapTiny);
                     if (_rightOpen)
-                        row.Div(p => p.Text("Right")).Width(80f).FlexNone().Padding(GenUI.GapTiny)
+                        row.Div(p => p.Text("Right")).W(80f).FlexNone().P(GenUI.GapTiny)
                             .Background(PanelColor);
-                }).Row().Flex1().MinHeight(0f);
+                }).Row().Flex1().MinH(0f);
                 if (_bottomOpen)
-                    frame.Div(p => p.Text("Bottom")).Height(30f).FlexNone().PadX(GenUI.GapTiny).Background(PanelColor);
-            }, Border).Column().Size(480f, 140f).Padding(1f));
+                    frame.Div(p => p.Text("Bottom")).H(30f).FlexNone().PX(GenUI.GapTiny).Background(PanelColor);
+            }, Border).Column().Size(480f, 140f).P(1f));
     }
 
     private void StylingTab(UIBranch page)
@@ -591,7 +592,7 @@ internal class Window_ComponentShowcase : Window
         Section(page, "A shared style", "Changing a node leaves the style it was given as it was.", r =>
         {
             r.Text("Shared style", BoxedTextStyle);
-            r.Text("Same style, wider and centered", BoxedTextStyle).Width(300f).Anchor(TextAnchor.UpperCenter)
+            r.Text("Same style, wider and centered", BoxedTextStyle).W(300f).Anchor(TextAnchor.UpperCenter)
                 .Background(PanelColor);
         });
     }
@@ -632,10 +633,10 @@ internal class Window_ComponentShowcase : Window
                             }
                         }).Row(GenUI.GapTiny);
                         popover.LabeledSlider("Scale", _scale, v => _scale = v, 32, 128, 4);
-                    }, Border).Overlay().Absolute().InsetTop(UIUtility.ButtonHeight + GenUI.GapTiny)
-                    .InsetLeft(0f).Column(GenUI.GapTiny).Width(320f).Padding(GenUI.GapSmall)
+                    }, Border).Overlay().Absolute().Top(UIUtility.ButtonHeight + GenUI.GapTiny)
+                    .Left(0f).Column(GenUI.GapTiny).W(320f).P(GenUI.GapSmall)
                     .Background(ProfilerGui.WindowBackground);
-            }), Border).Size(200f, UIUtility.ButtonHeight + 2f).Padding(1f).OverflowHidden());
+            }), Border).Size(200f, UIUtility.ButtonHeight + 2f).P(1f).OverflowHidden());
         Section(page, "Overlay in a scroll view",
             "A row's menu reaches past the edges of the view and moves with its row. It adds to how far the view " +
             "scrolls, and is not drawn while its row is scrolled out of sight.", r =>
@@ -664,12 +665,12 @@ internal class Window_ComponentShowcase : Window
                                                     _menuRow = -1;
                                                 }, id: $"option{option}");
                                         }
-                                    }, Border).Overlay().Absolute().InsetTop(UIUtility.ButtonHeight).InsetLeft(130f)
-                                    .Column(GenUI.GapTiny).Width(200f).Padding(GenUI.GapSmall)
+                                    }, Border).Overlay().Absolute().Top(UIUtility.ButtonHeight).Left(130f)
+                                    .Column(GenUI.GapTiny).W(200f).P(GenUI.GapSmall)
                                     .Background(ProfilerGui.WindowBackground);
                             }, id: $"menuRow{index}").FlexNone();
                     }
-                }, Border).Column(GenUI.GapTiny).Size(240f, 110f).Padding(1f).OverflowYScroll();
+                }, Border).Column(GenUI.GapTiny).Size(240f, 110f).P(1f).OverflowYScroll();
                 r.Text($"Last click: {_event}", HintStyle);
             });
         Section(page, "Underneath", "Not reachable where a popover covers it.", r =>

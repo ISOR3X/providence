@@ -10,7 +10,7 @@ namespace Void;
 public readonly record struct TextStyle(Color Color, GameFont Font, TextAnchor Anchor, bool Wrap)
 {
     /// <summary>What the root of a tree starts from.</summary>
-    public static TextStyle Default => new(UnityEngine.Color.white, GameFont.Small, TextAnchor.UpperLeft, true);
+    public static TextStyle Default => new(Color.white, GameFont.Small, TextAnchor.UpperLeft, true);
 
     /// <summary>This style, with what <paramref name="style" /> sets in its place.</summary>
     internal TextStyle With(Style? style)

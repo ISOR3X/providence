@@ -28,8 +28,8 @@ internal static class MaskingTests
     public static IEnumerable<TestCase> Cases()
     {
         yield return new TestCase("masking", "blockers hide the mouse from what is drawn before them", Masking,
-            NeedsPaint: true);
-        yield return new TestCase("masking", "blockers work inside nested scroll views", Nested, NeedsPaint: true);
+            true);
+        yield return new TestCase("masking", "blockers work inside nested scroll views", Nested, true);
     }
 
     private static void Masking()
@@ -73,8 +73,14 @@ internal static class MaskingTests
             // that Unity turns into Ignore (outside a clip) does not count as seen.
             if (type != EventType.MouseDown) continue;
             var first = occluder == null ? 0 : Array.IndexOf(Order, occluder);
+
             // Rows scrolled out of the 200 high view are not drawn at all.
-            bool Drawn(string id) => !id.StartsWith("row") || int.Parse(id[3..]) is var i && i * 20 < scroll + 200 && (i + 1) * 20 > scroll;
+            bool Drawn(string id)
+            {
+                return !id.StartsWith("row") ||
+                       (int.Parse(id[3..]) is var i && i * 20 < scroll + 200 && (i + 1) * 20 > scroll);
+            }
+
             var expectedType = Order.Skip(first).Where(Drawn).Where(id => InClip(id, mouse)).ToList();
             Expect(seenType.SequenceEqual(expectedType),
                 $"{what}, MouseDown: still unused for [{string.Join(",", seenType)}], expected [{string.Join(",", expectedType)}]");
@@ -134,23 +140,22 @@ internal static class MaskingTests
 
     private static void Build(UIBranch root, float scroll, Action<string, Rect> Probe)
     {
-
-        root.Div(draw: r => Probe("header", r), style: Box().Height(20f), id: "header");
+        root.Div(draw: r => Probe("header", r), style: Box().H(20f), id: "header");
         root.Div(b =>
         {
-            b.UpsertState<ScrollState>("scroll", () => new ScrollState()).pos = new Vector2(0f, scroll);
+            b.UpsertState("scroll", () => new ScrollState()).pos = new Vector2(0f, scroll);
             for (var i = 0; i < 20; i++)
             {
                 var id = $"row{i}";
-                b.Div(draw: r => Probe(id, r), style: Box().Height(20f).FlexNone(), id: id);
+                b.Div(draw: r => Probe(id, r), style: Box().H(20f).FlexNone(), id: id);
             }
 
             b.Div(draw: r => Probe("occIn", r),
-                style: Box().Absolute().InsetLeft(100f).InsetTop(100f).Size(100f, 60f), blocksInput: true,
+                style: Box().Absolute().Left(100f).Top(100f).Size(100f, 60f), blocksInput: true,
                 id: "occIn");
-        }, style: Column().Height(200f).OverflowYScroll(), id: "scroll");
+        }, style: Column().H(200f).OverflowYScroll(), id: "scroll");
         root.Div(draw: r => Probe("occOut", r),
-            style: Box().Absolute().InsetLeft(300f).InsetTop(30f).Size(80f, 80f), blocksInput: true, id: "occOut");
+            style: Box().Absolute().Left(300f).Top(30f).Size(80f, 80f), blocksInput: true, id: "occOut");
     }
 
     // Nested scroll views, in tree coordinates (outer scroll os, inner scroll is):
@@ -171,7 +176,11 @@ internal static class MaskingTests
     private static void CheckNested(float outerScroll, float innerScroll, Vector2 mouse, string holder)
     {
         var what = $"nested, outer {outerScroll}, inner {innerScroll}, mouse {mouse}";
-        void Tree(UIBranch root, Action<string, Rect> probe) => BuildNested(root, outerScroll, innerScroll, probe);
+
+        void Tree(UIBranch root, Action<string, Rect> probe)
+        {
+            BuildNested(root, outerScroll, innerScroll, probe);
+        }
 
         foreach (var type in new[] { EventType.MouseDown, EventType.Repaint })
         {
@@ -181,7 +190,8 @@ internal static class MaskingTests
                 var e = Event.current;
                 if (e.type != EventType.Used && r.Contains(e.mousePosition)) seen.Add(id);
             }, Tree);
-            Expect(seen.SequenceEqual([holder]), $"{what}, {type}: the mouse is seen by [{string.Join(",", seen)}], expected [{holder}]");
+            Expect(seen.SequenceEqual([holder]),
+                $"{what}, {type}: the mouse is seen by [{string.Join(",", seen)}], expected [{holder}]");
         }
 
         var took = new List<string>();
@@ -192,27 +202,28 @@ internal static class MaskingTests
             if (before == EventType.MouseDown && Event.current.type == EventType.Used) took.Add(id);
             GUIUtility.hotControl = 0;
         }, Tree);
-        Expect(took.SequenceEqual([holder]), $"{what}: a button takes the mouse down in [{string.Join(",", took)}], expected [{holder}]");
+        Expect(took.SequenceEqual([holder]),
+            $"{what}: a button takes the mouse down in [{string.Join(",", took)}], expected [{holder}]");
     }
 
     private static void BuildNested(UIBranch root, float outerScroll, float innerScroll, Action<string, Rect> probe)
     {
         root.Div(outer =>
         {
-            outer.UpsertState<ScrollState>("scroll", () => new ScrollState()).pos = new Vector2(0f, outerScroll);
-            outer.Div(draw: r => probe("pre", r), style: Box().Height(20f).FlexNone(), id: "pre");
+            outer.UpsertState("scroll", () => new ScrollState()).pos = new Vector2(0f, outerScroll);
+            outer.Div(draw: r => probe("pre", r), style: Box().H(20f).FlexNone(), id: "pre");
             outer.Div(inner =>
             {
-                inner.UpsertState<ScrollState>("scroll", () => new ScrollState()).pos = new Vector2(0f, innerScroll);
+                inner.UpsertState("scroll", () => new ScrollState()).pos = new Vector2(0f, innerScroll);
                 for (var i = 0; i < 10; i++)
                 {
                     var id = $"n{i}";
-                    inner.Div(draw: r => probe(id, r), style: Box().Height(20f).FlexNone(), id: id);
+                    inner.Div(draw: r => probe(id, r), style: Box().H(20f).FlexNone(), id: id);
                 }
-            }, style: Column().Height(100f).FlexNone().OverflowYScroll(), id: "inner");
-            outer.Div(draw: r => probe("post", r), style: Box().Height(160f).FlexNone(), id: "post");
+            }, style: Column().H(100f).FlexNone().OverflowYScroll(), id: "inner");
+            outer.Div(draw: r => probe("post", r), style: Box().H(160f).FlexNone(), id: "post");
             outer.Div(draw: r => probe("occN", r),
-                style: Box().Absolute().InsetLeft(100f).InsetTop(40f).Size(80f, 40f), blocksInput: true, id: "occN");
-        }, style: Column().Height(200f).OverflowYScroll(), id: "outer");
+                style: Box().Absolute().Left(100f).Top(40f).Size(80f, 40f), blocksInput: true, id: "occN");
+        }, style: Column().H(200f).OverflowYScroll(), id: "outer");
     }
 }

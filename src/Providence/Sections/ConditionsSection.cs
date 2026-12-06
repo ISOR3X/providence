@@ -1,10 +1,8 @@
 using Providence.Components;
 using RimWorld;
-using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 namespace Providence;
@@ -73,7 +71,7 @@ public abstract class ConditionsSection<T>() : SectionWorker<T>("Conditions")
                     row.FormField("Permanent", b2 => b2.Checkbox(permanent, v => permanent = v),
                         labelWidth: 80f);
                 else permanent = false;
-            }, style: Row(GenUI.Gap).MarginTop(GenUI.GapSmall)),
+            }, style: Row(GenUI.Gap).MT(GenUI.GapSmall)),
             onApply: def => manager.RegisterCondition(permanent
                 ? GameConditionMaker.MakeConditionPermanent(def)
                 : GameConditionMaker.MakeCondition(def, days * GenDate.TicksPerDay))));

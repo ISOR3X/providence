@@ -1,5 +1,7 @@
 using System.Reflection;
 using HarmonyLib;
+using Providence.Bench;
+using Providence.Tests;
 using Verse;
 
 namespace Providence;
@@ -10,7 +12,7 @@ public class ProvidenceMod : Mod
     {
         var harmony = new Harmony("com.isorex.providence");
         harmony.PatchAll(Assembly.GetExecutingAssembly());
-        if (Bench.BenchRunner.Requested) Bench.BenchRunner.Install();
-        if (Void.Dev.Tests.TestRunner.Requested) Tests.TestFixture.Register();
+        if (BenchRunner.Requested) BenchRunner.Install();
+        if (TestRunner.Requested) TestFixture.Register();
     }
 }

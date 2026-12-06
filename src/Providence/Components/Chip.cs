@@ -16,11 +16,11 @@ public static class ComponentChip
     private static readonly StyleCache<ComponentSize> ChipStyles = new(k =>
     {
         var m = ChipMetrics.For(k);
-        return Row(GenUI.GapTiny).ItemsCenter().Height(m.Height).PadX(GenUI.GapTiny).Font(m.Font);
+        return Row(GenUI.GapTiny).ItemsCenter().H(m.Height).PX(GenUI.GapTiny).Font(m.Font);
     });
 
     private static readonly Style ChipRowStyle = Row(GenUI.GapTiny).ItemsCenter();
-    private static readonly Style CloseButtonStyle = Box().PadX(GenUI.GapTiny);
+    private static readonly Style CloseButtonStyle = Box().PX(GenUI.GapTiny);
 
     public static UINode Chip(this UIBranch b, string? label = null, Texture? icon = null,
         Color? iconColor = null, Action<ClickEvent>? onClick = null,
@@ -33,14 +33,14 @@ public static class ComponentChip
         {
             b2.Div(b3 =>
             {
-                if (icon != null) b3.Icon(icon, iconColor, size: size);
+                if (icon != null) b3.Icon(icon, iconColor, size);
                 if (label != null) b3.Text(label);
             }, style: ChipRowStyle);
 
             if (onClose != null)
                 b2.Button("×", onClick: onClose, variant: ComponentVariant.Ghost, size: ComponentSize.Small,
                     style: CloseButtonStyle);
-        }, draw: r =>
+        }, r =>
         {
             MouseoverSounds.DoRegion(r);
             ProfilerGui.Fill(r, CharacterCardUtility.StackElementBackground);

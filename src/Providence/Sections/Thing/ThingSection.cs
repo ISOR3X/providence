@@ -1,12 +1,6 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
-using UnityEngine;
 using Verse;
-using Void;
-using Void.Components;
-using static Void.Components.Components;
-using static Void.Styles;
 
 /// <summary>
 ///     A section for things that are not pawns (a pawn is a thing too, but has sections of its own).

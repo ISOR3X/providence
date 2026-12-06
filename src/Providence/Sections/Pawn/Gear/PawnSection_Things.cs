@@ -4,7 +4,6 @@ using RimWorld;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -45,12 +44,12 @@ public abstract class PawnSection_Things(string label, string addLabel)
             if (things.Count == 0) b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
             else
                 b2.Table(things, GetColumns(t, ctx), RowHeight, thing => thing.ThingID,
-                    drawRow: (r, thing) =>
+                    (r, thing) =>
                     {
                         if (thing == selected) Widgets.DrawHighlightSelected(r);
                     },
-                    onRowClick: thing => _selected = thing == selected ? null : new System.WeakReference<Thing>(thing),
-                    onRowHover: (r, thing) => TooltipHandler.TipRegion(r, thing.GetTooltip()),
+                    thing => _selected = thing == selected ? null : new System.WeakReference<Thing>(thing),
+                    (r, thing) => TooltipHandler.TipRegion(r, thing.GetTooltip()),
                     style: TableMaxRows(RowsVisible, RowHeight));
 
             b2.Div(b3 =>
@@ -59,7 +58,7 @@ public abstract class PawnSection_Things(string label, string addLabel)
                     onClick: _ => OpenAdd(t, ctx));
                 var damaged = things.Any(thing => thing.def.useHitPoints && thing.HitPoints < thing.MaxHitPoints);
                 b3.Button("Repair all", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                    onClick: _ => RepairAll(things), disabled: !damaged, id: "repair")
+                        onClick: _ => RepairAll(things), disabled: !damaged, id: "repair")
                     .Tooltip(() => "Sets the hit points of every item to its maximum.");
                 DrawActions(b3, t, things, ctx);
             }, style: Row(GenUI.GapTiny));
@@ -132,16 +131,16 @@ public abstract class PawnSection_Things(string label, string addLabel)
             new TableColumn<Thing>("Color", (b, t) =>
             {
                 if (t.HasComp<CompColorable>())
-                    b.ColorSwatch(t.DrawColor, onClick: _ => ThingSection_Color.OpenThingColorPickerFor(t, ctx));
+                    b.ColorSwatch(t.DrawColor, _ => ThingSection_Color.OpenThingColorPickerFor(t, ctx));
             })
             {
                 Width = TableColumnWidth.Fixed(60f),
-                Align = TableCellAlign.Center,
+                Align = TableCellAlign.Center
             },
             .. ExtraColumns(ctx),
             TableColumns.ViewButton<Thing>(ctx, t => t),
             TableColumns.InfoButton<Thing>(t => new Dialog_InfoCard(t)),
-            TableColumns.DeleteButton<Thing>(t => Delete(pawn, t), "Destroys the item."),
+            TableColumns.DeleteButton<Thing>(t => Delete(pawn, t), "Destroys the item.")
             // TableColumn<Thing>.Text("Quality",
             //     thing => thing.TryGetQuality(out var q) ? q.GetLabel().CapitalizeFirst() : "-",
             //     TableColumnWidth.Fill(1f), ColoredText.SubtleGrayColor),

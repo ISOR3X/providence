@@ -17,14 +17,6 @@ namespace Void;
 /// </summary>
 internal sealed class WindowGrip
 {
-    [Flags]
-    internal enum Edges
-    {
-        None = 0,
-        Right = 1,
-        Bottom = 2
-    }
-
     private const float EdgeWidth = 5f;
 
     /// <summary>Larger than the edges, as the corner is the one that is aimed for.</summary>
@@ -179,5 +171,13 @@ internal sealed class WindowGrip
         {
             return Mathf.Round(Mathf.Max(MinSize, Mathf.Min(wanted, room)));
         }
+    }
+
+    [Flags]
+    internal enum Edges
+    {
+        None = 0,
+        Right = 1,
+        Bottom = 2
     }
 }

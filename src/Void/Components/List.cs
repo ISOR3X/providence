@@ -13,21 +13,21 @@ public static partial class Components
     private const int ListFirstFrameRows = 20;
 
     private static readonly Style EmptyListStyle =
-        Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleLeft).NoWrap().Height(UIUtility.ButtonHeight);
+        Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleLeft).NoWrap().H(UIUtility.ButtonHeight);
 
     private static readonly StyleCache<(float itemHeight, float topMargin)> ListRowStyles = new(k =>
-        Box().WidthFull().Height(k.itemHeight).Shrink(0f).MarginTop(k.topMargin));
+        Box().WFull().H(k.itemHeight).Shrink(0f).MT(k.topMargin));
 
     private static readonly StyleCache<(float contentHeight, float gap)> ListContentStyles = new(k =>
-        Column(k.gap).WidthFull().Height(k.contentHeight).Shrink(0f));
+        Column(k.gap).WFull().H(k.contentHeight).Shrink(0f));
 
     // As tall as all its rows, and shrinking when a parent or a max height gives it less. A style given to the list is
     // merged over this.
     private static readonly StyleCache<float> ListViewportStyles = new(contentHeight =>
-        Box().WidthFull().Height(contentHeight).Shrink(1f).MinHeight(0f).OverflowXHidden().OverflowYAuto());
+        Box().WFull().H(contentHeight).Shrink().MinH(0f).OverflowXHidden().OverflowYAuto());
 
     private static readonly StyleCache<(int items, float itemHeight)> ListMaxItemsStyles = new(k =>
-        Box().MaxHeight(ListHeight(k.items, k.itemHeight)));
+        Box().MaxH(ListHeight(k.items, k.itemHeight)));
 
     /// <summary>
     ///     The height of <paramref name="items" /> rows of <paramref name="itemHeight" /> with <paramref name="gap" />
@@ -51,30 +51,6 @@ public static partial class Components
     internal static float? Pixels(TaffyDimension? dimension)
     {
         return dimension is { } d && d.Unit == TaffyUnit.Length ? d.value : null;
-    }
-
-    /// <summary>Lets whoever owns a list scroll it. Make one and keep it.</summary>
-    public sealed class ListHandle
-    {
-        internal int? Pending;
-        internal bool ToTop;
-
-        /// <summary>
-        ///     Scrolls the least amount that brings item <paramref name="index" /> fully into view, the next time the
-        ///     list is built after it has been drawn once.
-        /// </summary>
-        public void ScrollIntoView(int index)
-        {
-            (Pending, ToTop) = (index, false);
-        }
-
-        /// <summary>
-        ///     The same, but puts the item at the top, or as near to it as the items after it let the list scroll.
-        /// </summary>
-        public void ScrollToTop(int index)
-        {
-            (Pending, ToTop) = (index, true);
-        }
     }
 
     extension(UIBranch branch)
@@ -181,6 +157,30 @@ public static partial class Components
                     }
                 }, style: ListContentStyles.Get((contentHeight, gapY)));
             }, style: (style ?? new Style()).Merge(ListViewportStyles.Get(contentHeight)), id: key);
+        }
+    }
+
+    /// <summary>Lets whoever owns a list scroll it. Make one and keep it.</summary>
+    public sealed class ListHandle
+    {
+        internal int? Pending;
+        internal bool ToTop;
+
+        /// <summary>
+        ///     Scrolls the least amount that brings item <paramref name="index" /> fully into view, the next time the
+        ///     list is built after it has been drawn once.
+        /// </summary>
+        public void ScrollIntoView(int index)
+        {
+            (Pending, ToTop) = (index, false);
+        }
+
+        /// <summary>
+        ///     The same, but puts the item at the top, or as near to it as the items after it let the list scroll.
+        /// </summary>
+        public void ScrollToTop(int index)
+        {
+            (Pending, ToTop) = (index, true);
         }
     }
 }

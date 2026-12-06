@@ -9,6 +9,8 @@ namespace Void.Components;
 
 public static partial class Components
 {
+    private static float _lastStepSound = -1f;
+
     /// <summary>
     ///     A text button that fires on click and repeats while held.
     /// </summary>
@@ -97,13 +99,15 @@ public static partial class Components
                 var buttonFired = false;
                 if (upFired)
                 {
-                    PlayStepSound(Commit(value + step), state.Up.Repeated ? SoundDefOf.DragSlider : SoundDefOf.Tick_High,
+                    PlayStepSound(Commit(value + step),
+                        state.Up.Repeated ? SoundDefOf.DragSlider : SoundDefOf.Tick_High,
                         state.Up.Repeated);
                     buttonFired = true;
                 }
                 else if (downFired)
                 {
-                    PlayStepSound(Commit(value - step), state.Down.Repeated ? SoundDefOf.DragSlider : SoundDefOf.Tick_Low,
+                    PlayStepSound(Commit(value - step),
+                        state.Down.Repeated ? SoundDefOf.DragSlider : SoundDefOf.Tick_Low,
                         state.Down.Repeated);
                     buttonFired = true;
                 }
@@ -177,8 +181,6 @@ public static partial class Components
             }
         }
     }
-
-    private static float _lastStepSound = -1f;
 
     /// <summary>
     ///     Plays <paramref name="sound" /> for a step, or <c>ClickReject</c> when the step was refused at min/max.

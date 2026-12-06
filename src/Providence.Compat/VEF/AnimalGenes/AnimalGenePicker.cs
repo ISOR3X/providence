@@ -1,11 +1,8 @@
 using Providence.Components;
-using UnityEngine;
 using VEF.AnimalGenes;
 using Verse;
 using Void;
 using Void.Components;
-using Void.Native;
-using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
@@ -29,7 +26,7 @@ internal static class AnimalGenePicker
                 // The gene the animal has of the family, else the one it would be given.
                 TableColumns.DrawnIcon<AnimalGeneFamilyTagDef>((r, f) =>
                     AnimalGeneKit.DrawIcon(r, AnimalGeneKit.Owned(comp, f) ?? GeneOf(f))),
-                TableColumns.DefLabel<AnimalGeneFamilyTagDef>("Family", TableColumnWidth.Fill(1f)),
+                TableColumns.DefLabel<AnimalGeneFamilyTagDef>("Family", TableColumnWidth.Fill()),
                 // new TableColumn<AnimalGeneFamilyTagDef>("Animal has", (cell, f) =>
                 //     cell.Text(AnimalGeneKit.Owned(comp, f) is { } gene ? CrumbInfo.Label(gene) : "-",
                 //         Box().TextColor(ColoredText.SubtleGrayColor)))
@@ -40,9 +37,9 @@ internal static class AnimalGenePicker
                 //         AnimalGeneKit.Owned(comp, f) is { } gene ? CrumbInfo.Label(gene) : "")
                 // },
                 TableColumn<AnimalGeneFamilyTagDef>.Text("Levels", f => AnimalGeneKit.Ladder(f).Count.ToString(),
-                    TableColumnWidth.Fixed(70f), ColoredText.SubtleGrayColor, align: TableCellAlign.Center,
+                    TableColumnWidth.Fixed(70f), ColoredText.SubtleGrayColor, TableCellAlign.Center,
                     sortable: true),
-                TableColumns.Source<AnimalGeneFamilyTagDef>(f => f, width: TableColumnWidth.Fill(1f))
+                TableColumns.Source<AnimalGeneFamilyTagDef>(f => f, TableColumnWidth.Fill())
             ],
             ctx.Window,
             "Add animal gene",
@@ -52,7 +49,7 @@ internal static class AnimalGenePicker
                     f => AnimalGeneKit.Ladder(f).Any(g => g.isSpecialized) ? "Specialized" : "General"),
                 new RowFilter_Toggle<AnimalGeneFamilyTagDef>("Only new",
                     f => AnimalGeneKit.Owned(comp, f) == null,
-                    "Only families the animal has no gene of yet."),
+                    "Only families the animal has no gene of yet.")
             ],
             CrumbInfo.Label,
             // "Selected: ..." is built every frame, so it follows the level as it is changed in the details.
@@ -70,9 +67,14 @@ internal static class AnimalGenePicker
                     else
                     {
                         var ladder = AnimalGeneKit.Ladder(family);
-                        b2.FormField("Level", b3 => { b3.InputNumber(LevelOf(family), l => chosen[family] = l, ladder[0].GeneLevel, ladder[^1].GeneLevel); });
+                        b2.FormField("Level",
+                            b3 =>
+                            {
+                                b3.InputNumber(LevelOf(family), l => chosen[family] = l, ladder[0].GeneLevel,
+                                    ladder[^1].GeneLevel);
+                            });
                     }
-                }, style: Row(GenUI.GapTiny).ItemsCenter().Height(StandardComponentSize.ButtonHeight_Default));
+                }, style: Row(GenUI.GapTiny).ItemsCenter().H(StandardComponentSize.ButtonHeight_Default));
             },
             rowTooltip: f => FamilyTip(f),
             onApply: family =>

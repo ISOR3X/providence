@@ -36,24 +36,24 @@ internal sealed class ObjectExplorer
     private const int SearchRefreshFrames = 60;
 
     private static readonly StyleCache<int> RowStyles = new(depth =>
-        Row(GenUI.GapTiny).ItemsCenter().HeightFull().WidthFull().PadLeft(depth * Indent + GenUI.GapTiny));
+        Row(GenUI.GapTiny).ItemsCenter().HFull().WFull().PL(depth * Indent + GenUI.GapTiny));
 
     private static readonly Style SlotStyle = Box().Size(ArrowSize, ArrowSize).Shrink(0f);
     private static readonly Style IconStyle = Box().Size(IconSize, IconSize).Shrink(0f);
-    private static readonly Style LabelStyle = Box().NoWrap().Anchor(TextAnchor.MiddleLeft).Flex1().MinWidth(0f);
+    private static readonly Style LabelStyle = Box().NoWrap().Anchor(TextAnchor.MiddleLeft).Flex1().MinW(0f);
 
-    private static readonly Style GroupLabelStyle = Box().NoWrap().Anchor(TextAnchor.MiddleLeft).Flex1().MinWidth(0f)
+    private static readonly Style GroupLabelStyle = Box().NoWrap().Anchor(TextAnchor.MiddleLeft).Flex1().MinW(0f)
         .TextColor(ColoredText.SubtleGrayColor);
 
-    private static readonly Style ListStyle = Box().Height(Dimension.Auto()).Flex1().MinHeight(0f);
+    private static readonly Style ListStyle = Box().H(Dimension.Auto()).Flex1().MinH(0f);
 
     // Keyed on whole pixels: every width dragged through registers a style, and styles are never freed.
     private static readonly StyleCache<int> RootStyles = new(width =>
-        Column(GenUI.GapTiny).Width(width).FlexNone().MinHeight(0f).Padding(GenUI.GapTiny));
+        Column(GenUI.GapTiny).W(width).FlexNone().MinH(0f).P(GenUI.GapTiny));
 
-    private static readonly Style ToolbarStyle = Row(GenUI.GapTiny).ItemsCenter().WidthFull().FlexNone();
-    private static readonly Style SearchStyle = Box().Flex1().MinWidth(0f);
-    private static readonly Style ToolbarButtonStyle = Box().Flex1().MinWidth(0f);
+    private static readonly Style ToolbarStyle = Row(GenUI.GapTiny).ItemsCenter().WFull().FlexNone();
+    private static readonly Style SearchStyle = Box().Flex1().MinW(0f);
+    private static readonly Style ToolbarButtonStyle = Box().Flex1().MinW(0f);
 
     /// <summary>The filter menu's options, in the order shown.</summary>
     private static readonly (ExplorerFilter filter, string label)[] Filters =
@@ -71,16 +71,20 @@ internal sealed class ObjectExplorer
         (ExplorerFilter.WorldPawns, "World pawns")
     ];
 
+    private readonly List<Row> _rows = [];
+
     /// <summary>The filters whose groups are shown; all of them to begin with.</summary>
-    private readonly HashSet<ExplorerFilter> _shown = [ExplorerFilter.Pawns, ExplorerFilter.Animals, ExplorerFilter.Mechanoids, ExplorerFilter.Factions, ExplorerFilter.WorldPawns];
+    private readonly HashSet<ExplorerFilter> _shown =
+    [
+        ExplorerFilter.Pawns, ExplorerFilter.Animals, ExplorerFilter.Mechanoids, ExplorerFilter.Factions,
+        ExplorerFilter.WorldPawns
+    ];
 
     /// <summary>
     ///     Per object, which of its folds are open: "" for the object itself, otherwise the <see cref="ExplorerGroup.Id" />
     ///     of a group under it.
     /// </summary>
     private ConditionalWeakTable<object, HashSet<string>> _open = new();
-
-    private readonly List<Row> _rows = [];
 
     /// <summary>The target the tree was last opened up to, so it reveals each new target once and then lets go.</summary>
     private object? _revealed;
@@ -214,7 +218,9 @@ internal sealed class ObjectExplorer
                     });
             }
             else
+            {
                 b2.Div(style: SlotStyle);
+            }
 
             if (row.Node is ExplorerGroup g)
             {
@@ -234,7 +240,10 @@ internal sealed class ObjectExplorer
                 if (icon != null)
                     b2.Div(draw: r =>
                     {
-                        using (new GUIColor(color)) GUI.DrawTexture(r, icon);
+                        using (new GUIColor(color))
+                        {
+                            GUI.DrawTexture(r, icon);
+                        }
                     }, style: IconStyle);
             }
 

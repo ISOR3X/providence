@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
@@ -26,11 +25,6 @@ internal sealed class WorldPawnIndex
         _world = world;
     }
 
-    public static WorldPawnIndex For(World w)
-    {
-        return Indexes.GetValue(w, world => new WorldPawnIndex(world));
-    }
-
     /// <summary>The situations that have pawns, in the game's order.</summary>
     public IEnumerable<WorldPawnSituation> Situations
     {
@@ -39,6 +33,11 @@ internal sealed class WorldPawnIndex
             Refresh();
             return _bySituation.Keys.OrderBy(s => s);
         }
+    }
+
+    public static WorldPawnIndex For(World w)
+    {
+        return Indexes.GetValue(w, world => new WorldPawnIndex(world));
     }
 
     public List<Pawn> Pawns(WorldPawnSituation situation)

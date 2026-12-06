@@ -1,4 +1,3 @@
-using Providence.Components;
 using UnityEngine;
 using Verse;
 using Void;
@@ -17,15 +16,18 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
 {
     private const string Include = "Include";
     private const string Exclude = "Exclude";
-    private static readonly string[] Modes = [Include, Exclude];
 
     // Names shown in the chip before the rest is folded into "+N"; the tooltip has them all.
     private const int ChipNames = 2;
+    private static readonly string[] Modes = [Include, Exclude];
 
     private readonly Func<K, string> _label;
     private readonly HashSet<K> _selected = [];
     private readonly string _title;
     private bool _exclude;
+
+    // Whether any row has no options; only then is there a "None" entry, as it would match nothing otherwise.
+    private bool _hasNone;
     private bool _noneSelected;
     protected List<K> allOptions;
 
@@ -35,9 +37,6 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
         _label = label;
         allOptions = options;
     }
-
-    // Whether any row has no options; only then is there a "None" entry, as it would match nothing otherwise.
-    private bool _hasNone;
 
     protected abstract IReadOnlyList<K>? GetOptions(T row);
 
@@ -85,7 +84,7 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
         {
             col.Tabs(Modes, _exclude ? Exclude : Include, m => m, m =>
             {
-                if ((m == Exclude) == _exclude) return;
+                if (m == Exclude == _exclude) return;
                 _exclude = m == Exclude;
                 // With nothing checked the mode filters nothing, so there is nothing to refresh.
                 MarkDirty();
@@ -98,9 +97,9 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
 
             // The checkboxes are drawn by the rows themselves, so the rows have no content.
             var optionHeight = Text.LineHeightOf(GameFont.Tiny);
-            col.List(entries, DrawOption, itemHeight: optionHeight,
+            col.List(entries, DrawOption, optionHeight,
                 style: Void.Components.Components.ListMaxItems(8, optionHeight), id: _title + "_list");
-        }, id: _title).GapX(0f).GapY(GenUI.GapTiny).PadX(0f);
+        }, id: _title).GapX(0f).GapY(GenUI.GapTiny).PX(0f);
     }
 
     private bool IsChecked(K? option)
@@ -127,7 +126,7 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
             b2 => b2.Checkbox(selected, v => SetChecked(option, v), size: ComponentSize.Small),
             size: ComponentSize.Small, labelWidth: Dimension.Auto(), onClick: () => SetChecked(option, !selected),
             // A list row is a flex row, so without this the labeled widget only grows to its content.
-            style: Box().WidthFull());
+            style: Box().WFull());
     }
 
     private void DrawOption(Rect rect, K? option)

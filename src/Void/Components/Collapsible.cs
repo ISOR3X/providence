@@ -68,11 +68,13 @@ public static partial class Components
             {
                 inner.Text(title, Box().Font(GameFont.Tiny));
                 inner.Text(open ? "▼" : "◀");
-            }, disabled ? null : r =>
-            {
-                Widgets.DrawHighlightIfMouseover(r);
-                MouseoverSounds.DoRegion(r);
-            },
+            }, disabled
+                ? null
+                : r =>
+                {
+                    Widgets.DrawHighlightIfMouseover(r);
+                    MouseoverSounds.DoRegion(r);
+                },
             style: CollapsibleHeaderStyle);
         if (!disabled)
             header.OnClick(_ =>

@@ -7,7 +7,6 @@ using Verse.ProfilerUI;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>The name and the persona traits of a bladelink weapon.</summary>
@@ -26,13 +25,14 @@ public class ThingSection_PersonaTraits() : ThingSection("Persona weapon traits"
         {
             if (link == null) return;
             b2.Div(chips =>
-            {
-                if (link.TraitsListForReading.Count == 0)
-                    chips.Text("No traits", Box().TextColor(ColoredText.SubtleGrayColor));
-                foreach (var trait in link.TraitsListForReading.ToList())
-                    chips.Chip(trait.LabelCap, onClose: _ => link.TraitsListForReading.Remove(trait))
-                        .Tooltip(() => trait.description);
-            }, style: Row(GenUI.GapTiny).Padding(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
+                {
+                    if (link.TraitsListForReading.Count == 0)
+                        chips.Text("No traits", Box().TextColor(ColoredText.SubtleGrayColor));
+                    foreach (var trait in link.TraitsListForReading.ToList())
+                        chips.Chip(trait.LabelCap, onClose: _ => link.TraitsListForReading.Remove(trait))
+                            .Tooltip(() => trait.description);
+                },
+                style: Row(GenUI.GapTiny).P(GenUI.GapTiny).FlexWrap().AlignContent(TaffyAlignContent.FlexStart),
                 draw: r => { ProfilerGui.Fill(r, ProfilerGui.ChipBackground with { a = 0.4f }); });
             b2.Button("Add trait...", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenMenu(link, t), style: Box().SelfStart());

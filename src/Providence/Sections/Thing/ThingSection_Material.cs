@@ -1,11 +1,8 @@
 using Providence;
-using Providence.Components;
 using RimWorld;
-using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 public class ThingSection_Material() : ThingSection("Material")
@@ -20,7 +17,7 @@ public class ThingSection_Material() : ThingSection("Material")
         var stuff = t.Stuff;
         b.FormField("Material", b2 => b2.Button(stuff != null ? CrumbInfo.Label(stuff) : "None",
             stuff != null ? Widgets.GetIconFor(stuff) : null, stuff?.uiIconColor,
-            onClick: _ => OpenStuffChangeMenuFor(t), style: Box().Width(180f)));
+            _ => OpenStuffChangeMenuFor(t), style: Box().W(180f)));
     }
 
     public static void OpenStuffChangeMenuFor(Thing thing)

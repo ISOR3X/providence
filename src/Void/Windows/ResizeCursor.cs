@@ -1,5 +1,6 @@
 using UnityEngine;
 using Verse;
+using Object = UnityEngine.Object;
 
 namespace Void;
 
@@ -13,14 +14,6 @@ namespace Void;
 /// </summary>
 internal static class ResizeCursor
 {
-    /// <summary>The way the arrow points. Diagonal is from the top left to the bottom right.</summary>
-    internal enum Shape
-    {
-        Horizontal,
-        Vertical,
-        Diagonal
-    }
-
     internal const int Size = 32;
 
     /// <summary>The pixel that points, counted from the top left. The arrows are centred on it.</summary>
@@ -66,7 +59,7 @@ internal static class ResizeCursor
         if (_updater != null) return;
 
         var host = new GameObject("Void resize cursor");
-        UnityEngine.Object.DontDestroyOnLoad(host);
+        Object.DontDestroyOnLoad(host);
         _updater = host.AddComponent<Updater>();
     }
 
@@ -163,6 +156,14 @@ internal static class ResizeCursor
         texture.SetPixels32(Pixels(shape));
         texture.Apply();
         return texture;
+    }
+
+    /// <summary>The way the arrow points. Diagonal is from the top left to the bottom right.</summary>
+    internal enum Shape
+    {
+        Horizontal,
+        Vertical,
+        Diagonal
     }
 
     private sealed class Updater : MonoBehaviour
