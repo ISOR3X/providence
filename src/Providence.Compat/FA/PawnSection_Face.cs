@@ -30,7 +30,7 @@ public class PawnSection_Face() : SlottedSectionWorker<Pawn>("Face")
 
     private FacePart _tab = FaceParts.Head;
 
-    protected override Slot AttachTo => TabWorker.Of<PawnAppearanceTab>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<PawnTab_Appearance>().Bottom;
 
     public override int Order => 100;
 

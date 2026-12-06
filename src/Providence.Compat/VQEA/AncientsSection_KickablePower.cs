@@ -16,7 +16,7 @@ namespace Providence.Compat.VQEA;
 [RequiresMod("vanillaquestsexpanded.ancients")]
 public class AncientsSection_KickablePower() : SlottedSectionWorker<Thing>("Kickable power")
 {
-    protected override Slot AttachTo => TabWorker.Of<ThingGeneralTab>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<ThingTab_General>().Bottom;
 
     public override int Order => 100;
 

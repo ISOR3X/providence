@@ -16,7 +16,7 @@ namespace Providence.Compat.VFEE;
 [RequiresMod("OskarPotocki.VFE.Empire")]
 public class PawnSection_Vassals() : SlottedSectionWorker<Pawn>("Vassals")
 {
-    protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<PawnTab_General>().Bottom;
 
     public override int Order => 110;
 

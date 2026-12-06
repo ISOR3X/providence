@@ -152,7 +152,7 @@ internal static class SectionTests
         var threw = false;
         try
         {
-            _ = new Slot<Pawn>(PawnGeneralTab.Identity.Id);
+            _ = new Slot<Pawn>(PawnTab_General.Identity.Id);
         }
         catch (InvalidOperationException)
         {
@@ -216,7 +216,7 @@ internal static class TestSections
 
     internal sealed class FakeBottom() : SlottedSectionWorker<Pawn>("Fake bottom")
     {
-        protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+        protected override Slot AttachTo => TabWorker.Of<PawnTab_General>().Bottom;
 
         public override bool ShowFor(object obj)
         {
@@ -231,7 +231,7 @@ internal static class TestSections
 
     internal sealed class FakeIdentity() : SlottedSectionWorker<Pawn>("Fake identity")
     {
-        protected override Slot AttachTo => PawnGeneralTab.Identity;
+        protected override Slot AttachTo => PawnTab_General.Identity;
 
         public override bool ShowFor(object obj)
         {
@@ -247,7 +247,7 @@ internal static class TestSections
     /// <summary>A section that attaches to the same slot by itself, first in it.</summary>
     internal sealed class FakeAttached() : SlottedSectionWorker<Pawn>("Fake attached")
     {
-        protected override Slot AttachTo => PawnGeneralTab.Identity;
+        protected override Slot AttachTo => PawnTab_General.Identity;
 
         public override int Order => -10;
 
@@ -265,7 +265,7 @@ internal static class TestSections
     /// <summary>A section that hosts a slot, and one in it from "another mod".</summary>
     internal sealed class FakeHost() : SlottedSectionWorker<Pawn>("Fake host")
     {
-        protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+        protected override Slot AttachTo => TabWorker.Of<PawnTab_General>().Bottom;
 
         public override bool ShowFor(object obj)
         {
@@ -311,7 +311,7 @@ internal static class TestSections
 
     internal sealed class FakeThrowsInDraw() : SlottedSectionWorker<Pawn>("Fake throws in draw")
     {
-        protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+        protected override Slot AttachTo => TabWorker.Of<PawnTab_General>().Bottom;
 
         public override bool ShowFor(object obj)
         {
@@ -326,7 +326,7 @@ internal static class TestSections
 
     internal sealed class FakeThrowsInShow() : SlottedSectionWorker<Pawn>("Fake throws in show")
     {
-        protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+        protected override Slot AttachTo => TabWorker.Of<PawnTab_General>().Bottom;
 
         public override bool ShowFor(object obj)
         {
@@ -359,7 +359,7 @@ internal static class TestSections
     [RequiresMod("providence.tests.not.a.mod")]
     internal sealed class FakeNeedsMissingMod() : SlottedSectionWorker<Pawn>("Fake needs a mod")
     {
-        protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+        protected override Slot AttachTo => TabWorker.Of<PawnTab_General>().Bottom;
 
         public override bool ShowFor(object obj)
         {

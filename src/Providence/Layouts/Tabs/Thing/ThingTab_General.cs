@@ -5,7 +5,7 @@ using static Void.Styles;
 namespace Providence;
 
 /// <summary>The General tab of a thing that is not a pawn.</summary>
-public class ThingGeneralTab() : TabWorker<Thing>("general", "General")
+public class ThingTab_General() : TabWorker<Thing>("general", "General")
 {
     /// <summary>The grid of small labeled widgets (stack count, ...) under Basic; a section there is one cell.</summary>
     public static readonly Slot<Thing> Basic = new("providence.thing.basic");

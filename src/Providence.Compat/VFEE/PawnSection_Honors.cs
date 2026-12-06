@@ -20,7 +20,7 @@ namespace Providence.Compat.VFEE;
 [RequiresMod("OskarPotocki.VFE.Empire")]
 public class PawnSection_Honors() : SlottedSectionWorker<Pawn>("Honors")
 {
-    protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<PawnTab_General>().Bottom;
 
     public override int Order => 111;
 

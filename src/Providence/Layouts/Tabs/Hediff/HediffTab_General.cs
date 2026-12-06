@@ -7,7 +7,7 @@ namespace Providence;
 ///     A hediff's page: the sections in a grid of widgets. The body part section is left out: it is only for a hediff
 ///     that is not added yet (see <see cref="HediffPanel" />), and one that is added stays where it is.
 /// </summary>
-public class HediffGeneralTab() : TabWorker<Hediff>("general", "General")
+public class HediffTab_General() : TabWorker<Hediff>("general", "General")
 {
     /// <summary>The grid of widgets, after the built in ones; a section there is one cell.</summary>
     public static readonly Slot<Hediff> Stats = new("providence.hediff.stats");

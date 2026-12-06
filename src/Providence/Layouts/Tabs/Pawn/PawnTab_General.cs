@@ -10,7 +10,7 @@ namespace Providence;
 ///     <see cref="Identity" />, or at its bottom. The first heading has no extra top margin, so spacing
 ///     between sections comes from the tab's gap.
 /// </summary>
-public class PawnGeneralTab() : TabWorker<Pawn>("general", "General")
+public class PawnTab_General() : TabWorker<Pawn>("general", "General")
 {
     /// <summary>
     ///     The grid of small labeled widgets (sex, life stage, ...); a section there is one cell.

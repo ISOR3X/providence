@@ -28,7 +28,7 @@ public class PawnSection_Expertise() : SlottedSectionWorker<Pawn>("Expertise")
     /// <summary>The highest level an expertise has; <c>ExpertiseRecord.Learn</c> stops at it.</summary>
     private const int MaxLevel = 20;
 
-    protected override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<PawnTab_General>().Bottom;
 
     public override int Order => 100;
 
