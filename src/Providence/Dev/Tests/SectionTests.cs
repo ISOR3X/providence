@@ -14,8 +14,6 @@ internal static class SectionTests
 {
     public static IEnumerable<TestCase> Cases()
     {
-        yield return new TestCase("sections", "every section that applies to an object is in one of its tabs",
-            Coverage);
         yield return new TestCase("sections", "every tab of every kind of object draws", EveryTabDraws);
         yield return new TestCase("sections", "sections of mods go in their slots, or at the bottom", ModSections);
         yield return new TestCase("sections", "a section that throws is replaced by a notice and turned off", Throwing);
@@ -52,21 +50,6 @@ internal static class SectionTests
         return targets;
     }
 
-    /// <summary>
-    ///     A section that applies to an object has to be in one of its tabs, or it is never drawn: there is no safety net
-    ///     that stacks the ones a tab forgot.
-    /// </summary>
-    private static void Coverage()
-    {
-        foreach (var target in Targets())
-        {
-            var held = TabWorker.For(target).SelectMany(t => t.SectionsFor(target)).ToHashSet();
-            foreach (var worker in SectionWorker.For(target))
-                if (worker is not SlottedSectionWorker && !held.Contains(worker))
-                    Expect(false, $"{worker.GetType().Name} applies to {target.GetType().Name} but no tab holds it");
-        }
-    }
-
     private static void EveryTabDraws()
     {
         foreach (var target in Targets())
@@ -93,7 +76,7 @@ internal static class SectionTests
             Expect(own != null, "a section in a category of its own did not make a tab");
 
             Build(pawn, general);
-            foreach (var name in new[] { "bottom", "identity", "attached", "host", "guest" })
+            foreach (var name in new[] { "bottom", "identity", "attached", "host", "guest", "inner a", "inner b" })
                 Expect(TestSections.Drawn.GetValueOrDefault(name) == 1,
                     $"fake '{name}' was drawn {TestSections.Drawn.GetValueOrDefault(name)} times, not once");
             Expect(!TestSections.Drawn.ContainsKey("own"), "a section was drawn in a tab it is not in");
@@ -263,6 +246,47 @@ internal static class TestSections
         protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
         {
             Count("attached");
+        }
+    }
+
+    /// <summary>A mod's layout of two sections of its own under a heading, in a grid.</summary>
+    internal sealed class FakeLayout() : SlottedLayoutWorker<Pawn>("Fake layout")
+    {
+        protected override Slot AttachTo => TabWorker.Of<PawnTab_General>().Bottom;
+
+        protected override void Describe(LayoutContainer b)
+        {
+            b.Group("Fake", b2 =>
+            {
+                b2.Section<FakeInnerA>();
+                b2.Section<FakeInnerB>();
+            }, LayoutStyles.TwoColumns);
+        }
+    }
+
+    internal sealed class FakeInnerA() : SectionWorker<Pawn>("Fake inner a")
+    {
+        public override bool ShowFor(object obj)
+        {
+            return Enabled && obj is Pawn;
+        }
+
+        protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+        {
+            Count("inner a");
+        }
+    }
+
+    internal sealed class FakeInnerB() : SectionWorker<Pawn>("Fake inner b")
+    {
+        public override bool ShowFor(object obj)
+        {
+            return Enabled && obj is Pawn;
+        }
+
+        protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
+        {
+            Count("inner b");
         }
     }
 

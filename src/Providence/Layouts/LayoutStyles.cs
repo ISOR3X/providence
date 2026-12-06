@@ -5,8 +5,8 @@ using static Void.Styles;
 
 namespace Providence;
 
-/// <summary>The styles tabs share.</summary>
-internal static class LayoutStyles
+/// <summary>The styles layouts share, for tabs and for mods that arrange sections (<see cref="SlottedLayoutWorker{T}" />).</summary>
+public static class LayoutStyles
 {
     /// <summary>Two columns of equal width.</summary>
     public static readonly Style TwoColumns = Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)

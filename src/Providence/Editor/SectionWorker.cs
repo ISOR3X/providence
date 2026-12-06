@@ -97,3 +97,41 @@ public abstract class SlottedSectionWorker<T>(string label) : SlottedSectionWork
 
     protected abstract void DrawSectionContents(UIBranch b, T t, IEditorContext ctx);
 }
+
+/// <summary>
+///     A section whose content is a layout of other sections: how a mod arranges several of its own (a heading over
+///     two of them in a grid, say) without a tab of its own. It attaches to a slot like any slotted section, and is
+///     shown when something in its layout applies, so the heading goes with them. The sections it places are plain
+///     <see cref="SectionWorker{T}" />s, drawn nowhere else; the shared styles are in <see cref="LayoutStyles" />.
+/// </summary>
+/// <example>
+///     <code>
+///     protected override void Describe(LayoutContainer b)
+///     {
+///         b.Group("Empire", b2 =>
+///         {
+///             b2.Section&lt;PawnSection_Vassals&gt;();
+///             b2.Section&lt;PawnSection_Honors&gt;();
+///         }, LayoutStyles.TwoColumns);
+///     }
+///     </code>
+/// </example>
+public abstract class SlottedLayoutWorker<T>(string label) : SlottedSectionWorker<T>(label) where T : class
+{
+    private LayoutContainer? _layout;
+
+    private LayoutContainer Layout => _layout ??= LayoutContainer.Build(Describe);
+
+    /// <summary>Describes the layout. Called once, so what is added here is the same for every object.</summary>
+    protected abstract void Describe(LayoutContainer b);
+
+    public override bool ShowFor(object obj)
+    {
+        return obj is T && Layout.Applies(obj);
+    }
+
+    protected override void DrawSectionContents(UIBranch b, T t, IEditorContext ctx)
+    {
+        Layout.DrawRoot(b, t, ctx);
+    }
+}

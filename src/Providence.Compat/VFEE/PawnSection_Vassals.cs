@@ -10,16 +10,13 @@ namespace Providence.Compat.VFEE;
 
 /// <summary>
 ///     The vassals of a pawn, with a quick way to give them some and take them away, whatever their title and vassalage
-///     points allow. Goes at the bottom of the pawn's tab, under a heading of its own.
+///     points allow. Placed by <see cref="PawnLayout_Empire" />.
 /// </summary>
 [RequiresMod("OskarPotocki.VFE.Empire")]
-public class PawnSection_Vassals() : SlottedSectionWorker<Pawn>("Vassals")
+public class PawnSection_Vassals() : SectionWorker<Pawn>("Vassals")
 {
     private const float RowHeight = 30f;
     private const int RowsVisible = 6;
-    protected override Slot AttachTo => TabWorker.Of<PawnTab_General>().Bottom;
-
-    public override int Order => 110;
 
     public override bool ShowFor(object obj)
     {
@@ -32,7 +29,6 @@ public class PawnSection_Vassals() : SlottedSectionWorker<Pawn>("Vassals")
         var component = WorldComponent_Vassals.Instance;
         var vassals = component.AllVassalsOf(pawn).ToList();
 
-        b.Heading(Label);
         if (vassals.Count == 0)
             b.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
         else
@@ -80,13 +76,13 @@ public class PawnSection_Vassals() : SlottedSectionWorker<Pawn>("Vassals")
                 Width = TableColumnWidth.Fixed(36f),
                 Align = TableCellAlign.Center
             },
-            TableColumn<TitheInfo>.Text("Label", v => v.Settlement.Name, TableColumnWidth.Fill(2f), sortable: true),
+            TableColumn<TitheInfo>.Text("Label", v => v.Settlement.Name, TableColumnWidth.Fill(1f), sortable: true),
             TableColumn<TitheInfo>.Text("Type", v => v.Type.LabelCap.ToString().Colorize(ColoredText.SubtleGrayColor),
-                TableColumnWidth.Fill(),
+                TableColumnWidth.Fixed(120f),
                 sortable: true),
-            new TableColumn<TitheInfo>("Next delivery", (cell, v) => cell.Text(NextDelivery(v)))
+            new TableColumn<TitheInfo>("Delivery", (cell, v) => cell.Text(NextDelivery(v)))
             {
-                Width = TableColumnWidth.Fixed(110f),
+                Width = TableColumnWidth.Fixed(70f),
                 Align = TableCellAlign.Center,
                 Sort = (a, b) => DaysLeft(a).CompareTo(DaysLeft(b))
             },

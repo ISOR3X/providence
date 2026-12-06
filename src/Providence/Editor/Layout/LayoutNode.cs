@@ -14,14 +14,6 @@ public abstract class LayoutNode
 
     /// <summary>Whether a section or slot of this node applies to <paramref name="target" />.</summary>
     internal abstract bool Applies(object target);
-
-    /// <summary>
-    ///     Adds the sections of this node that apply to <paramref name="target" />, for tests; those in slots are not
-    ///     added. Nothing is drawn from this list.
-    /// </summary>
-    internal virtual void Collect(object target, List<SectionWorker> into)
-    {
-    }
 }
 
 /// <summary>
@@ -118,11 +110,6 @@ public class LayoutContainer : LayoutNode
         return false;
     }
 
-    internal override void Collect(object target, List<SectionWorker> into)
-    {
-        foreach (var child in _children) child.Collect(target, into);
-    }
-
     private sealed class SectionNode<TSection>(Style? style) : LayoutNode where TSection : SectionWorker
     {
         internal override void Draw(LayoutBranch b)
@@ -133,11 +120,6 @@ public class LayoutContainer : LayoutNode
         internal override bool Applies(object target)
         {
             return SectionWorker.Of<TSection>() is { } w && SectionGuard.Show(w, target);
-        }
-
-        internal override void Collect(object target, List<SectionWorker> into)
-        {
-            if (SectionWorker.Of<TSection>() is { } w && SectionGuard.Show(w, target)) into.Add(w);
         }
     }
 

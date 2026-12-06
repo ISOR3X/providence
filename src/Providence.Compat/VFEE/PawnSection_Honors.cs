@@ -15,14 +15,11 @@ namespace Providence.Compat.VFEE;
 /// <summary>
 ///     The pawn's honors as chips (hover for the description, the cross returns one to the pool), with buttons to give
 ///     them one from the pool or a newly made one, without the quest or the ritual.
+///     Placed by <see cref="PawnLayout_Empire" />.
 /// </summary>
 [RequiresMod("OskarPotocki.VFE.Empire")]
-public class PawnSection_Honors() : SlottedSectionWorker<Pawn>("Honors")
+public class PawnSection_Honors() : SectionWorker<Pawn>("Honors")
 {
-    protected override Slot AttachTo => TabWorker.Of<PawnTab_General>().Bottom;
-
-    public override int Order => 111;
-
     public override bool ShowFor(object obj)
     {
         // The pool is saved with the game.
@@ -34,7 +31,6 @@ public class PawnSection_Honors() : SlottedSectionWorker<Pawn>("Honors")
         var tracker = pawn.Honors();
         var honors = tracker.AllHonors.ToList();
 
-        b.Heading(Label);
         b.Div(chips =>
             {
                 if (honors.Count == 0) chips.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));

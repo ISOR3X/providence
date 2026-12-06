@@ -82,14 +82,6 @@ public abstract class TabWorker
         return Layout.Applies(target) || SlotHost.Has(Bottom.Id, target);
     }
 
-    /// <summary>The sections of the tab that apply to <paramref name="target" />, as its layout holds them.</summary>
-    internal List<SectionWorker> SectionsFor(object target)
-    {
-        var sections = new List<SectionWorker>();
-        Layout.Collect(target, sections);
-        return sections;
-    }
-
     internal void Draw(UIBranch b, object target, IEditorContext ctx)
     {
         Layout.DrawRoot(b, target, ctx);

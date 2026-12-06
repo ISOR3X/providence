@@ -63,16 +63,14 @@ public static partial class ComponentTable
 
         private static readonly Style TextCellStyle = Box().NoWrap().MinW(0f);
 
-        private readonly string? _id;
-
         /// <summary>
         ///     What the table's sorting names this column by. Unset, the header, which is enough unless two columns that
         ///     sort share one.
         /// </summary>
         public string Id
         {
-            get => _id ?? Header;
-            init => _id = value;
+            get => field ?? Header;
+            init;
         }
 
         public TableColumnWidth Width { get; init; } = TableColumnWidth.Fill();
