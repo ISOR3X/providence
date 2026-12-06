@@ -33,6 +33,22 @@
       }
     },
     {
+      "id": "vfe-pirates",
+      "name": "Vanilla Factions Expanded - Pirates",
+      "packageId": "OskarPotocki.VFE.Pirates",
+      "testedAgainst": "main@be4040e",
+      "github": {
+        "repo": "Vanilla-Expanded/VanillaFactionsExpanded-Pirates",
+        "commit": "be4040eaa04d834d0290929f2605ac2960ea5e1c",
+        "files": [
+          {
+            "path": "1.7/Assemblies/VFEPirates.dll",
+            "sha256": "ca8cba08ce089a53b40e5ed9866ec10675938ad43cbb2f0639c4c66b7129044f"
+          }
+        ]
+      }
+    },
+    {
       "id": "vqe-ancients",
       "name": "Vanilla Quests Expanded - Ancients",
       "packageId": "vanillaquestsexpanded.ancients",
