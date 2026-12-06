@@ -6,6 +6,13 @@
         </Reference>
     </ItemGroup>
     <ItemGroup>
+        <!-- Its apparel extension and abilities, which the pieces of a warcasket are given by. -->
+        <Reference Include="VEF">
+            <HintPath>..\..\..\refs\vef\VEF.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+    <ItemGroup>
         <PackageReference Update="Krafs.Publicizer" Version="2.3.2">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
