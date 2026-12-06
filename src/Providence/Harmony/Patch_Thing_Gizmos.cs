@@ -16,7 +16,7 @@ internal static class Patch_Thing_Gizmos
 
         yield return new Command_Action
         {
-            defaultLabel = "Open editor",
+            defaultLabel = "DEV: Edit",
             defaultDesc = "Open the editor on this " + (__instance is Pawn ? "pawn." : "thing."),
             action = () =>
             {

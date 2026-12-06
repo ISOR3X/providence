@@ -2,6 +2,7 @@ using HarmonyLib;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Void;
 
 namespace Providence;
 
@@ -9,6 +10,7 @@ namespace Providence;
 public static class ProvidenceKeyBindingDefOf
 {
     public static KeyBindingDef Providence_ToggleEditor = null!;
+    public static KeyBindingDef Providence_ToggleVoidDebug = null!;
 
     static ProvidenceKeyBindingDefOf()
     {
@@ -26,9 +28,15 @@ internal static class Patch_DevHotkeys
     private static void Postfix()
     {
         if (!Prefs.DevMode) return;
-        if (!ProvidenceKeyBindingDefOf.Providence_ToggleEditor.KeyDownEvent) return;
-
-        Window_Editor.Open();
-        Event.current.Use();
+        if (ProvidenceKeyBindingDefOf.Providence_ToggleEditor.KeyDownEvent)
+        {
+            Window_Editor.Open();
+            Event.current.Use();
+        }
+        else if (ProvidenceKeyBindingDefOf.Providence_ToggleVoidDebug.KeyDownEvent)
+        {
+            VoidMod.Settings.drawDebug = !VoidMod.Settings.drawDebug;
+            Event.current.Use();
+        }
     }
 }

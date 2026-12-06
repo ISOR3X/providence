@@ -5,7 +5,17 @@
     <KeyBindingDef ParentName="DevelopmentKeyBinding">
         <defName>Providence_ToggleEditor</defName>
         <label>toggle Providence editor</label>
-        <defaultKeyCodeA>Backslash</defaultKeyCodeA>
+        <defaultKeyCodeA>Equals</defaultKeyCodeA>
+        <defaultKeyCodeB>KeypadPlus</defaultKeyCodeB>
+        <devModeOnly>true</devModeOnly>
+    </KeyBindingDef>
+
+    <!-- Shows or hides the outlines Void draws around every node. -->
+    <KeyBindingDef ParentName="DevelopmentKeyBinding">
+        <defName>Providence_ToggleVoidDebug</defName>
+        <label>toggle Void debug drawing</label>
+        <defaultKeyCodeA>Minus</defaultKeyCodeA>
+        <defaultKeyCodeB>KeypadMinus</defaultKeyCodeB>
         <devModeOnly>true</devModeOnly>
     </KeyBindingDef>
 
