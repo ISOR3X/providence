@@ -127,10 +127,11 @@ public abstract class Window_Picker<T>(
 
         b.Div(panel =>
         {
-            foreach (var filter in _filters)
+            foreach (var (idx, filter) in _filters.Index())
             {
                 filter.DrawFilter(panel);
-                panel.Div().H(1f).Paint(r => { ProfilerGui.Fill(r, ProfilerGui.Divider); });
+                if (idx != _filters.Count - 1)
+                    panel.Div().H(1f).Paint(r => { ProfilerGui.Fill(r, ProfilerGui.Divider); });
             }
         }, style: FilterStyles.Get(Mathf.RoundToInt(_filtersWidth)));
 
