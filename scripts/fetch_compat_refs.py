@@ -1,7 +1,7 @@
 """Fetches the assemblies of the mods Providence has compat for into refs/, to read (decompile) while writing a compat.
 
 The compat projects are compiled against them, and refs/ is not committed, so no one's assembly is redistributed.
-compat/refs.json pins each file to a SHA-256, so every developer builds against the same version: the one the compat was
+compat-refs.json pins each file to a SHA-256, so every developer builds against the same version: the one the compat was
 written against. A mod comes from one of two places:
 
     "github"    downloaded at a pinned commit, so the tested version stays available.
@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MANIFEST = ROOT / "compat" / "refs.json"
+MANIFEST = ROOT / "compat-refs.json"
 REFS = ROOT / "refs"
 WORKSHOP = Path(
     os.environ.get(
