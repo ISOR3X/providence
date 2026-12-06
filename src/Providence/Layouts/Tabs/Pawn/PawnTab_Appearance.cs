@@ -1,17 +1,27 @@
 using Verse;
 using Void;
-using static Void.Styles;
 
 namespace Providence;
 
-/// <summary>What a pawn looks like: shape, colors, hair and tattoos.</summary>
+/// <summary>What a pawn looks like: its styling (the shape of body and head, hair, tattoos, whatever a mod adds) and colors.</summary>
 public class PawnTab_Appearance() : TabWorker<Pawn>("appearance", "Appearance", 20)
 {
-    private static readonly Style CenteredStyle = Box().ItemsCenter();
+    /// <summary>Next to the color pickers, for a mod that adds a color of its own (eyes, say).</summary>
+    public static readonly Slot<Pawn> Colors = new("providence.pawn.appearance.colors");
 
     protected override void Describe(LayoutContainer b)
     {
-        b.Region(b2 =>
+        b.Group<PawnSection_Styling>("Styling");
+
+        b.Group("Color", b2 =>
+        {
+            b2.Section<PawnSection_SkinColor>();
+            b2.Section<PawnSection_HairColor>();
+            b2.Slot(Colors);
+        }, LayoutStyles.AutoFit(240f));
+        
+        /*
+         b.Region(b2 =>
         {
             b2.Group<PawnSection_ShapeHead>("Head", CenteredStyle);
             b2.Group<PawnSection_ShapeBody>("Body", CenteredStyle);
@@ -34,5 +44,6 @@ public class PawnTab_Appearance() : TabWorker<Pawn>("appearance", "Appearance", 
             b2.Group<PawnSection_TattooFace>("Tattoo, face");
             b2.Group<PawnSection_TattooBody>("Tattoo, body");
         }, LayoutStyles.HeadingOverSection);
+        */
     }
 }

@@ -6,17 +6,10 @@ namespace Providence;
 
 internal static class PawnAppearance
 {
-    public static readonly Dictionary<BodyTypeDef, Texture2D> BodyTypes;
     public static readonly Dictionary<Color, GeneDef> ColorsFromGenes;
 
     static PawnAppearance()
     {
-        BodyTypes = DefDatabase<BodyTypeDef>.AllDefs.ToDictionary(def => def,
-            def => (Texture2D)GraphicDatabase
-                .Get<Graphic_Multi>(def.bodyNakedGraphicPath, ShaderUtility.GetSkinShaderAbstract(true, false),
-                    Vector2.one, Color.white)
-                .MatSouth.mainTexture);
-
         ColorsFromGenes = PawnSkinColors.SkinColorGenesInOrder
             .Where(g => g.skinColorBase.HasValue || g.skinColorOverride.HasValue)
             .ToDictionary(g => g.skinColorBase ?? g.skinColorOverride!.Value, g => g);

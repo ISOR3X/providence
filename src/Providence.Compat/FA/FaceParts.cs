@@ -88,7 +88,7 @@ internal static class FaceParts
 {
     // The crops are around where the base mod draws each part, with room for larger ones.
     public static readonly FacePart Head = new FacePart<HeadControllerComp, HeadTypeDef, HeadShapeDef>(
-        "Head", Square(256f, 252f, 220f));
+        "Face", Square(256f, 252f, 220f));
 
     public static readonly FacePart Brows = new FacePart<BrowControllerComp, BrowTypeDef, BrowShapeDef>(
         "Brows", Square(256f, 272f, 150f));
