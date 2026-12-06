@@ -87,10 +87,8 @@ internal class Window_Editor : DevWindow, IEditorContext
             ]),
             new FloatMenuOptionSubmenu("Load",
             [
-                pawn != null
-                    ? new FloatMenuOption(pawn.LabelShortCap, () => Window_LoadPawn.Open(this, Navigate), pawn,
-                        Color.white)
-                    : NoOptions()
+                // Loading does not use the pawn, it only goes where pawns are what is being edited.
+                new FloatMenuOption("Pawn...", () => Window_LoadPawn.Open(this, Navigate))
             ])
         ];
     }
@@ -160,8 +158,8 @@ internal class Window_Editor : DevWindow, IEditorContext
                 });
 
                 DrawContent(b3, target, current);
-            // MinW(0): a flex item is no narrower than its content unless told it may be, and the content here can be wider
-            // than the window (a row of tabs that scrolls), which would take the whole editor out of it.
+                // MinW(0): a flex item is no narrower than its content unless told it may be, and the content here can be wider
+                // than the window (a row of tabs that scrolls), which would take the whole editor out of it.
             }, style: Column().HFull().Flex1().MinW(0f));
         }, style: Row().HFull());
     }

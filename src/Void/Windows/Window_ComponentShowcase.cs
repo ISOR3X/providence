@@ -8,7 +8,7 @@ using Void.Native;
 using static Void.Components.Components;
 using static Void.Styles;
 
-namespace Void.Windows;
+namespace Void;
 
 /// <summary>
 ///     One tab per component, each showing its variants and states side by side, and one each for styling and for what
