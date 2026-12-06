@@ -10,8 +10,6 @@ namespace Providence;
 
 public class HediffSection_Info() : HediffSection("Info")
 {
-    public override int Order => 50;
-
 
     public override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {

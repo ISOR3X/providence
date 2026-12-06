@@ -11,8 +11,6 @@ using static Void.Styles;
 
 public class PawnSection_Beard() : PawnSection_StyleItem<BeardDef>("Beard")
 {
-    public override int Order => 60;
-
     protected override string? UnavailableReason(Pawn pawn)
     {
         if (pawn.style.CanWantBeard) return null;

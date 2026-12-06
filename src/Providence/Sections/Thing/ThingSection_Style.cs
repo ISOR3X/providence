@@ -11,8 +11,6 @@ using static Void.Styles;
 /// <summary>The ideology styles a def can have (a different look for the same thing).</summary>
 public class ThingSection_Style() : ThingSection("Style")
 {
-    public override int Order => 60;
-
     private static Dictionary<ThingDef, List<ThingStyleDef>>? _styles;
 
     // Not built at startup: the defs are not all there yet.

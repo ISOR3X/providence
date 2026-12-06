@@ -9,8 +9,6 @@ namespace Providence;
 
 public class HediffSection_Bleeding() : HediffSection("Bleeding")
 {
-    public override int Order => 70;
-
     protected override bool Applies(Hediff h)
     {
         return h.Bleeding;

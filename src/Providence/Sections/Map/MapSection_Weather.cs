@@ -8,10 +8,8 @@ using Void.Components;
 using static Void.Components.Components;
 using static Void.Styles;
 
-public class MapSection_Weather() : SectionWorker<Map>("Weather", SectionCategory.General)
+public class MapSection_Weather() : SectionWorker<Map>("Weather")
 {
-    public override int Order => 10;
-
     public override bool ShowFor(object obj)
     {
         return obj is Map;

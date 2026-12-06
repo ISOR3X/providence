@@ -8,10 +8,8 @@ using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>Honor (favor) with the empire, up to what the next title costs.</summary>
-public class PawnSection_EmpireHonor() : SectionWorker<Pawn>("Honor", SectionCategory.General)
+public class PawnSection_EmpireHonor() : SectionWorker<Pawn>("Honor")
 {
-    public override int Order => 150;
-
     public override bool ShowFor(object obj)
     {
         // Type first: without a game (main menu, mock object) there is no faction manager to ask.

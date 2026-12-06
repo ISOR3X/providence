@@ -13,10 +13,8 @@ using static Void.Styles;
 ///     One row per skill: its passion (click to cycle, shift-click to go back) and its level as a number input drawn
 ///     over a bar. Presets in the menu set every level or passion at once.
 /// </summary>
-public class PawnSection_Skills() : SectionWorker<Pawn>("Skills", SectionCategory.General)
+public class PawnSection_Skills() : SectionWorker<Pawn>("Skills")
 {
-    public override int Order => 90;
-
     private const float RowHeight = 24f;
 
     // The passions of vanilla, for when no mod says otherwise. Built on first use: the icons are not loaded at startup.

@@ -10,8 +10,6 @@ namespace Providence;
 
 public class HediffSection_Tended() : HediffSection("Tend")
 {
-    public override int Order => 50;
-
     protected override bool Applies(Hediff h)
     {
         return h.TryGetComp<HediffComp_TendDuration>() != null;

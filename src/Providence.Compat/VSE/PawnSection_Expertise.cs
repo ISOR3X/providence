@@ -21,12 +21,14 @@ namespace Providence.Compat.VSE;
 ///     its own.
 /// </summary>
 [RequiresMod("vanillaexpanded.skills")]
-public class PawnSection_Expertise() : ModSectionWorker<Pawn>("Expertise")
+public class PawnSection_Expertise() : SlottedSectionWorker<Pawn>("Expertise")
 {
     private const float RowHeight = 24f;
 
     /// <summary>The highest level an expertise has; <c>ExpertiseRecord.Learn</c> stops at it.</summary>
     private const int MaxLevel = 20;
+
+    public override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
 
     public override int Order => 100;
 

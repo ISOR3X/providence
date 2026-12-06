@@ -8,10 +8,8 @@ using Void.Components;
 using static Void.Components.Components;
 using static Void.Styles;
 
-public class PawnSection_Sex() : SectionWorker<Pawn>("Sex", SectionCategory.General)
+public class PawnSection_Sex() : SectionWorker<Pawn>("Sex")
 {
-    public override int Order => 20;
-
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { story: not null } p && p.RaceProps.Humanlike;

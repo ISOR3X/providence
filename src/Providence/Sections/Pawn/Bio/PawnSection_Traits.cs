@@ -15,10 +15,8 @@ using static Void.Styles;
 ///     The pawn's traits as chips (hover for the description, the cross takes the trait away), an Add button that
 ///     opens a table of every trait, and under them what the pawn is incapable of.
 /// </summary>
-public class PawnSection_Traits() : SectionWorker<Pawn>("Traits", SectionCategory.General)
+public class PawnSection_Traits() : SectionWorker<Pawn>("Traits")
 {
-    public override int Order => 80;
-
 
     public override bool ShowFor(object obj)
     {

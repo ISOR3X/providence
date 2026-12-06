@@ -7,10 +7,8 @@ using Void;
 using Void.Components;
 using static Void.Styles;
 
-public class PawnSection_Age() : SectionWorker<Pawn>("Age", SectionCategory.General)
+public class PawnSection_Age() : SectionWorker<Pawn>("Age")
 {
-    public override int Order => 30;
-
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { ageTracker: not null };

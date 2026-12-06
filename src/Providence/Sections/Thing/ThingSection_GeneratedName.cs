@@ -11,8 +11,6 @@ using static Void.Styles;
 /// <summary>The name and the persona traits of a bladelink weapon.</summary>
 public class ThingSection_GeneratedName() : ThingSection("Persona weapon name")
 {
-    public override int Order => 80;
-
     protected override bool Applies(Thing thing)
     {
         return thing.HasComp<CompBladelinkWeapon>() || thing.HasComp<CompGeneratedNames>();

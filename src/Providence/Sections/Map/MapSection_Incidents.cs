@@ -10,10 +10,8 @@ using static Void.Components.ComponentTable;
 using static Void.Styles;
 
 /// <summary>Fires a storyteller incident at the map, the way the dev menu's incident actions do.</summary>
-public class MapSection_Incidents() : SectionWorker<Map>("Incidents", SectionCategory.General)
+public class MapSection_Incidents() : SectionWorker<Map>("Incidents")
 {
-    public override int Order => 30;
-
     public override bool ShowFor(object obj)
     {
         return obj is Map;

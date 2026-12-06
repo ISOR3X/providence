@@ -13,7 +13,7 @@ using static Void.Styles;
 ///     thing. An Add button under the table opens a table of what can be given to the pawn.
 /// </summary>
 public abstract class PawnSection_Things(string label, string addLabel)
-    : SectionWorker<Pawn>(label, SectionCategory.Gear)
+    : SectionWorker<Pawn>(label)
 {
     private const float RowHeight = 28f;
     private const int RowsVisible = 8;

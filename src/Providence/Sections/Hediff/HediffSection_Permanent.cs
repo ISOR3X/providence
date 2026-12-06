@@ -9,8 +9,6 @@ namespace Providence;
 
 public class HediffSection_Permanent() : HediffSection("Permanent")
 {
-    public override int Order => 60;
-
     protected override bool Applies(Hediff h)
     {
         return h.TryGetComp<HediffComp_GetsPermanent>() != null;

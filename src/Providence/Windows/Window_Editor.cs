@@ -94,8 +94,8 @@ internal class Window_Editor : DevWindow, IEditorContext
         }
 
         // Each category with something to show is a tab. The one that was open stays so across objects that have it too.
-        var categories = SectionWorker.ForCategorised(target).ToList();
-        var current = categories.FirstOrDefault(g => g.Key.Id == _tabId) ?? categories.FirstOrDefault();
+        var tabs = TabWorkers.For(target);
+        var current = tabs.FirstOrDefault(t => t.Id == _tabId) ?? tabs.FirstOrDefault();
 
         b.Div(b2 =>
         {
@@ -122,7 +122,7 @@ internal class Window_Editor : DevWindow, IEditorContext
 
                     b4.Div(draw: r => { ProfilerGui.Fill(r, ProfilerGui.Divider); }, style: Box().Width(1f));
 
-                    DrawTabs(b4, categories, current);
+                    DrawTabs(b4, tabs, current);
                 }, style: Row(), draw: r =>
                 {
                     ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider);
@@ -134,24 +134,22 @@ internal class Window_Editor : DevWindow, IEditorContext
         }, style: Row().HeightFull());
     }
 
-    private static void DrawTabs(UIBranch b, List<IGrouping<SectionCategory, SectionWorker>> categories,
-        IGrouping<SectionCategory, SectionWorker>? current)
+    private static void DrawTabs(UIBranch b, List<TabEntry> tabs, TabEntry? current)
     {
-        b.Tabs([.. categories.Select(g => g.Key)], current?.Key, c => c.Label, c => _tabId = c.Id,
+        b.Tabs([.. tabs], current, c => c.Label, c => _tabId = c.Id,
             style: Box().PadBottom(1f))
             .Paint(r => ProfilerGui.Fill(r.BottomPartPixels(1f), ProfilerGui.Divider));
     }
 
-    /// <summary>The open tab, drawn by the object's <see cref="ObjectLayout" />.</summary>
-    private void DrawContent(UIBranch b, object t, IGrouping<SectionCategory, SectionWorker>? tab)
+    /// <summary>The open tab.</summary>
+    private void DrawContent(UIBranch b, object t, TabEntry? tab)
     {
         if (tab == null) return;
 
-        var scope = new LayoutScope(t, this, tab.Key, [.. tab]);
         // A fresh id per tab, so one tab's nodes and state never leak into another's.
-        b.Div(b2 => ObjectLayout.For(t).DrawCategory(b2, scope),
+        b.Div(b2 => tab.Draw(b2, t, this),
             style: Column(GenUI.GapTiny).OverflowYAuto().Flex1().MinHeight(0f).Padding(GenUI.GapSmall),
-            id: "tab:" + tab.Key.Id);
+            id: "tab:" + tab.Id);
     }
 
     private void DrawSidebar(UIBranch b, object t)

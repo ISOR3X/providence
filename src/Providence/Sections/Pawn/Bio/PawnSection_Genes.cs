@@ -15,7 +15,7 @@ using static Void.Styles;
 ///     goes in next to them as an endogene (inherited) or a xenogene (implanted). Shows the pawn's genes as a table,
 ///     with under it the button that opens the picker and the totals of the genes' biostats.
 /// </summary>
-public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.General)
+public class PawnSection_Genes() : SectionWorker<Pawn>("Genes")
 {
     private const float RowHeight = 28f;
     private const int RowsVisible = 10;
@@ -26,8 +26,6 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes", SectionCategory.
     private static readonly CachedTexture EndogeneBackground = new("UI/Icons/Genes/GeneBackground_Endogene");
     private static readonly CachedTexture XenogeneBackground = new("UI/Icons/Genes/GeneBackground_Xenogene");
     private static readonly CachedTexture ArchiteBackground = new("UI/Icons/Genes/GeneBackground_ArchiteGene");
-
-    public override int Order => 51;
 
     public override bool ShowFor(object obj)
     {

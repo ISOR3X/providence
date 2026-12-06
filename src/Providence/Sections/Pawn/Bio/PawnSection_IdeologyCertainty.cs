@@ -9,10 +9,8 @@ using Void.Native;
 using static Void.Components.Components;
 using static Void.Styles;
 
-public class PawnSection_IdeologyCertainty() : SectionWorker<Pawn>("Certainty", SectionCategory.General)
+public class PawnSection_IdeologyCertainty() : SectionWorker<Pawn>("Certainty")
 {
-    public override int Order => 120;
-
     public override bool ShowFor(object obj)
     {
         return ModsConfig.IdeologyActive && obj is Pawn { ideo.Ideo: not null };

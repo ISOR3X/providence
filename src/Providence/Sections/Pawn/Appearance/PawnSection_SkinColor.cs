@@ -8,10 +8,8 @@ using Void.Components;
 using static Void.Components.Components;
 using static Void.Styles;
 
-public class PawnSection_SkinColor() : SectionWorker<Pawn>("Skin color", SectionCategory.Appearance)
+public class PawnSection_SkinColor() : SectionWorker<Pawn>("Skin color")
 {
-    public override int Order => 30;
-
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { story: not null } p && p.kindDef.RaceProps.Humanlike;

@@ -13,7 +13,7 @@ using static Void.Styles;
 ///     How the faction stands with each other faction. Between factions that use goodwill the relation follows from the
 ///     goodwill (hostile below -75, ally above 75), so that is what is edited; for the rest the relation itself is.
 /// </summary>
-public class FactionSection_Relations() : SectionWorker<Faction>("Relations", SectionCategory.Relations)
+public class FactionSection_Relations() : SectionWorker<Faction>("Relations")
 {
     private const float RowHeight = 28f;
 

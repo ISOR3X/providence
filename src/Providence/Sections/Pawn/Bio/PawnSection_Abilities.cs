@@ -13,10 +13,8 @@ using static Void.Styles;
 ///     The abilities the pawn shows on its character card as icons (hover for the description, click for the info
 ///     card, the cross takes the ability away) and an Add button that opens a table of every ability.
 /// </summary>
-public class PawnSection_Abilities() : SectionWorker<Pawn>("Abilities", SectionCategory.General)
+public class PawnSection_Abilities() : SectionWorker<Pawn>("Abilities")
 {
-    public override int Order => 100;
-
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { abilities: not null };

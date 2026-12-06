@@ -11,10 +11,8 @@ using static Void.Styles;
 ///     A pawn's favorite color is one of the <see cref="ColorDef" />s (the misc and ideology ones), not a free color,
 ///     so it is picked from a grid of those and filtered by kind.
 /// </summary>
-public class PawnSection_FavColor() : SectionWorker<Pawn>("Favorite color", SectionCategory.General)
+public class PawnSection_FavColor() : SectionWorker<Pawn>("Favorite color")
 {
-    public override int Order => 160;
-
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { story.favoriteColor: not null } p && ModsConfig.IdeologyActive &&

@@ -10,8 +10,6 @@ using static Void.Styles;
 
 public class ThingSection_StackCount() : ThingSection("Stack")
 {
-    public override int Order => 10;
-
     protected override bool Applies(Thing thing)
     {
         return thing.def.stackLimit > 1;

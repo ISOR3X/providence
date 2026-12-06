@@ -11,7 +11,7 @@ using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>What the pawn's health, mood and so on say right now, as on the inspect pane.</summary>
-public class PawnSection_Info() : SectionWorker<Pawn>("Info", SectionCategory.General)
+public class PawnSection_Info() : SectionWorker<Pawn>("Info")
 {
     private static readonly Style WidgetStyle = Box().Size(93f, 16f).FlexNone();
 

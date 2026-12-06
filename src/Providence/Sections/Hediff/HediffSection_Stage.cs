@@ -11,8 +11,6 @@ namespace Providence;
 
 public class HediffSection_Stage() : HediffSection("Stage")
 {
-    public override int Order => 10;
-
     // One stage has nothing to change.
     protected override bool Applies(Hediff h)
     {

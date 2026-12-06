@@ -6,7 +6,7 @@ using static Void.Styles;
 
 namespace Providence;
 
-public class PawnSection_Preview() : SectionWorker<Pawn>("Preview", SectionCategory.General)
+public class PawnSection_Preview() : SectionWorker<Pawn>("Preview")
 {
     public override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)
     {

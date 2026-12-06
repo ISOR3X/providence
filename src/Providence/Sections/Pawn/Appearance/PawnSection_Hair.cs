@@ -11,8 +11,6 @@ using static Void.Styles;
 
 public class PawnSection_Hair() : PawnSection_StyleItem<HairDef>("Hair")
 {
-    public override int Order => 50;
-
     protected override List<HairDef> AllItems()
     {
         return DefDatabase<HairDef>.AllDefsListForReading;

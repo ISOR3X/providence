@@ -10,8 +10,6 @@ using static Void.Styles;
 
 public class ThingSection_Quality() : ThingSection("Quality")
 {
-    public override int Order => 30;
-
     protected override bool Applies(Thing thing)
     {
         return thing.HasComp<CompQuality>();

@@ -1,33 +1,26 @@
 using Verse;
 using Void;
-using Void.Native;
 using static Void.Styles;
 
 namespace Providence;
 
-public class ThingLayout : ObjectLayout<Thing>
+/// <summary>The General tab of a thing that is not a pawn.</summary>
+public class ThingGeneralTab() : TabWorker<Thing>("general", "General")
 {
-    /// <summary>Where sections of mods can go on a thing.</summary>
-    public static class Slots
-    {
-        /// <summary>The grid of small labeled widgets (stack count, ...) under Basic; a section there is one cell.</summary>
-        public static readonly Slot<Thing> Basic = new("providence.thing.basic", SectionCategory.General);
-    }
+    /// <summary>The grid of small labeled widgets (stack count, ...) under Basic; a section there is one cell.</summary>
+    public static readonly Slot<Thing> Basic = new("providence.thing.basic");
 
     private static readonly Style InfoStyle = Row(GenUI.GapLabel).ItemsStart();
     private static readonly Style DetailStyle = Column(GenUI.GapTiny).JustifyStart();
 
-    /// <summary>As many columns as fit.</summary>
-    private static readonly Style AutoFit = Grid(GenUI.GapTiny).GapX(GenUI.GapLabel)
-        .GridCols(TrackSizingFunction.AutoFit(240f));
+    private static readonly Style AutoFit = LayoutStyles.AutoFit(240f);
 
-    protected override Action<LayoutBranch>? Arrange(SectionCategory category, Thing t)
+    public override bool AppliesTo(object target)
     {
-        if (category == SectionCategory.General) return General;
-        return null;
+        return target is Thing and not Pawn;
     }
 
-    private static void General(LayoutBranch b)
+    protected override void Describe(LayoutContainer b)
     {
         b.Group("Info", b2 =>
         {
@@ -43,7 +36,7 @@ public class ThingLayout : ObjectLayout<Thing>
         b.Group("Basic", b2 =>
         {
             b2.Section<ThingSection_StackCount>();
-            b2.Slot(Slots.Basic);
+            b2.Slot(Basic);
         }, AutoFit);
 
         b.Group("Appearance", b2 =>

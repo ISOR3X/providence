@@ -11,7 +11,7 @@ public static class HediffPanel
 {
     public static void Draw(UIBranch b, Hediff h, IEditorContext ctx)
     {
-        var scope = new LayoutScope(h, ctx, SectionCategory.Health,
+        var scope = new LayoutScope(h, ctx, "general",
             [.. SectionWorker.For(h).OfType<HediffSection>()]);
         LayoutBranch.Root(b, scope).Section<HediffSection_Part>();
     }

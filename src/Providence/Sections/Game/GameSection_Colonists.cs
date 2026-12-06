@@ -3,7 +3,7 @@ using Verse;
 
 namespace Providence;
 
-public class GameSection_Colonists(): PawnTableSection<Game>("Player pawns", SectionCategory.General)
+public class GameSection_Colonists(): PawnTableSection<Game>("Player pawns")
 {
     protected override IEnumerable<Pawn> Pawns(Game source)
     {

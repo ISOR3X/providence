@@ -10,8 +10,6 @@ using static Void.Styles;
 
 public class PawnSection_Apparel() : PawnSection_Things("Apparel", "Add apparel")
 {
-    public override int Order => 20;
-
     protected override IEnumerable<Thing> Things(Pawn pawn)
     {
         return pawn.apparel?.WornApparel ?? [];

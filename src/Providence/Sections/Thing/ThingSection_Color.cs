@@ -10,8 +10,6 @@ using static Void.Styles;
 
 public class ThingSection_Color() : ThingSection("Color")
 {
-    public override int Order => 50;
-
     protected override bool Applies(Thing thing)
     {
         return thing.HasComp<CompColorable>();

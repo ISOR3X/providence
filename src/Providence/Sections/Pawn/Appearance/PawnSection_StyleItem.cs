@@ -15,7 +15,7 @@ using static Void.Styles;
 ///     highlighted, hovering a row previews the icon, the headers sort and the search box filters on the label. Browse
 ///     opens a grid with filters, a live preview and Apply; closing it any other way puts the original back.
 /// </summary>
-public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Pawn>(label, SectionCategory.Appearance)
+public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Pawn>(label)
     where T : StyleItemDef
 {
     private const float RowHeight = 30f;

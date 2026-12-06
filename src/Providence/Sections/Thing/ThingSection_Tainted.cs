@@ -10,8 +10,6 @@ using static Void.Styles;
 
 public class ThingSection_Tainted() : ThingSection("Tainted")
 {
-    public override int Order => 70;
-
     protected override bool Applies(Thing thing)
     {
         return thing is Apparel;

@@ -282,15 +282,15 @@ internal static class BenchRunner
                    ?? Find.CurrentMap.mapPawns.AllPawnsSpawned.FirstOrDefault();
         if (pawn == null) throw new InvalidOperationException("The save has no pawn to open the editor on.");
 
-        _tabs = SectionWorker.ForCategorised(pawn).Select(g => g.Key.Id).ToList();
+        _tabs = TabWorkers.For(pawn).Select(t => t.Id).ToList();
         // What Window_Editor does on every frame to find its tabs.
-        for (var i = 0; i < 200; i++) SectionWorker.ForCategorised(pawn).ToList();
+        for (var i = 0; i < 200; i++) TabWorkers.For(pawn);
         var categorised = Stopwatch.GetTimestamp();
         const int categoriseRuns = 2000;
         var categoriseBytes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < categoriseRuns; i++) SectionWorker.ForCategorised(pawn).ToList();
+        for (var i = 0; i < categoriseRuns; i++) TabWorkers.For(pawn);
         categoriseBytes = GC.GetAllocatedBytesForCurrentThread() - categoriseBytes;
-        Notes.AppendLine($"SectionWorker.ForCategorised(pawn).ToList(): " +
+        Notes.AppendLine($"TabWorkers.For(pawn): " +
                          $"{(Stopwatch.GetTimestamp() - categorised) * 1e6 / Stopwatch.Frequency / categoriseRuns:0.0} us, " +
                          $"{categoriseBytes / 1024.0 / categoriseRuns:0.0} KB per call");
         Notes.AppendLine($"Editor target: {pawn.LabelShort} ({pawn.GetType().Name}); tabs: {string.Join(", ", _tabs)}");

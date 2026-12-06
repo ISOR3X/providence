@@ -10,8 +10,6 @@ using static Void.Styles;
 
 public class ThingSection_HitPoints() : ThingSection("Hit points")
 {
-    public override int Order => 20;
-
     protected override bool Applies(Thing thing)
     {
         return thing.def.useHitPoints;

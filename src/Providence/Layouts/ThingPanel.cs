@@ -21,7 +21,7 @@ public static class ThingPanel
     public static void Draw(UIBranch b, Thing thing, IEditorContext ctx)
     {
         var sections = SectionWorker.For(thing).OfType<ThingSection>().ToList();
-        var scope = new LayoutScope(thing, ctx, SectionCategory.General, sections);
+        var scope = new LayoutScope(thing, ctx, "general", sections);
 
         LayoutBranch.Root(b, scope).Region(b2 =>
         {

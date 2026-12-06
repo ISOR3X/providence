@@ -7,10 +7,8 @@ using Void.Components;
 using static Void.Components.Components;
 using static Void.Styles;
 
-public class PawnSection_EmpireTitle() : SectionWorker<Pawn>("Imperial title", SectionCategory.General)
+public class PawnSection_EmpireTitle() : SectionWorker<Pawn>("Imperial title")
 {
-    public override int Order => 140;
-
     public override bool ShowFor(object obj)
     {
         // Type first: without a game (main menu, mock object) there is no faction manager to ask.

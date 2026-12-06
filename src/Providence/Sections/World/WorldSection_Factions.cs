@@ -15,7 +15,7 @@ namespace Providence;
 ///     Every faction in the world, with its type, main ideology and leader, and a View button. How the factions stand
 ///     with each other is edited on the faction itself (see <see cref="FactionSection_Relations" />).
 /// </summary>
-public class WorldSection_Factions() : SectionWorker<World>("Factions", SectionCategory.General)
+public class WorldSection_Factions() : SectionWorker<World>("Factions")
 {
     private const float RowHeight = 28f;
 

@@ -4,10 +4,8 @@ using Verse;
 using Void;
 using static Void.Styles;
 
-public class PawnSection_ShapeHead() : SectionWorker<Pawn>("Head", SectionCategory.Appearance)
+public class PawnSection_ShapeHead() : SectionWorker<Pawn>("Head")
 {
-    public override int Order => 10;
-
     public override bool ShowFor(object obj)
     {
         return obj is Pawn p && p.kindDef.RaceProps.Humanlike;

@@ -7,10 +7,8 @@ using Void.Components;
 using Void.Native;
 using static Void.Styles;
 
-public class PawnSection_Name() : SectionWorker<Pawn>("Name", SectionCategory.General)
+public class PawnSection_Name() : SectionWorker<Pawn>("Name")
 {
-    public override int Order => 10;
-
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { Faction: not null, Name: not null };

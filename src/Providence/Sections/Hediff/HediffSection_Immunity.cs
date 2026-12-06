@@ -15,8 +15,6 @@ namespace Providence;
 /// </summary>
 public class HediffSection_Immunity() : HediffSection("Immunity")
 {
-    public override int Order => 30;
-
     protected override bool Applies(Hediff h)
     {
         return h.TryGetComp<HediffComp_Immunizable>() != null;

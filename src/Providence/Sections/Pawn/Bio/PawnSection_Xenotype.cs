@@ -12,10 +12,8 @@ using Void.Native;
 using static Void.Components.Components;
 using static Void.Styles;
 
-public class PawnSection_Xenotype() : SectionWorker<Pawn>("Xenotype", SectionCategory.General)
+public class PawnSection_Xenotype() : SectionWorker<Pawn>("Xenotype")
 {
-    public override int Order => 50;
-
     public override bool ShowFor(object obj)
     {
         return ModsConfig.BiotechActive && obj is Pawn { genes: not null } p && p.RaceProps.Humanlike;

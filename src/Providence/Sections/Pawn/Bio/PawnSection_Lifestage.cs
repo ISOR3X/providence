@@ -11,10 +11,8 @@ using static Void.Components.Components;
 using static Void.Styles;
 
 /// <summary>Shown, not changed: the life stage follows from the age.</summary>
-public class PawnSection_Lifestage() : SectionWorker<Pawn>("Life stage", SectionCategory.General)
+public class PawnSection_Lifestage() : SectionWorker<Pawn>("Life stage")
 {
-    public override int Order => 40;
-
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { ageTracker: not null };

@@ -14,8 +14,10 @@ namespace Providence.Compat.VFEE;
 ///     points allow. Goes at the bottom of the pawn's tab, under a heading of its own.
 /// </summary>
 [RequiresMod("OskarPotocki.VFE.Empire")]
-public class PawnSection_Vassals() : ModSectionWorker<Pawn>("Vassals")
+public class PawnSection_Vassals() : SlottedSectionWorker<Pawn>("Vassals")
 {
+    public override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+
     public override int Order => 110;
 
     public override bool ShowFor(object obj)

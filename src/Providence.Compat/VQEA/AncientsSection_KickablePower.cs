@@ -14,8 +14,10 @@ namespace Providence.Compat.VQEA;
 ///     Goes at the bottom of the thing's tab, under a heading of its own.
 /// </summary>
 [RequiresMod("vanillaquestsexpanded.ancients")]
-public class AncientsSection_KickablePower() : ModSectionWorker<Thing>("Kickable power")
+public class AncientsSection_KickablePower() : SlottedSectionWorker<Thing>("Kickable power")
 {
+    public override Slot AttachTo => TabWorker.Of<ThingGeneralTab>().Bottom;
+
     public override int Order => 100;
 
     public override bool ShowFor(object obj)

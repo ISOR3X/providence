@@ -13,8 +13,6 @@ public class ThingSection_Preview() : ThingSection("Preview")
 {
     private const float Size = 96f;
 
-    public override int Order => 0;
-
     protected override bool Applies(Thing thing)
     {
         return true;

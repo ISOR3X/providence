@@ -11,7 +11,7 @@ using static Void.Styles;
 /// <summary>
 ///     A section for things that are not pawns (a pawn is a thing too, but has sections of its own).
 /// </summary>
-public abstract class ThingSection(string label) : SectionWorker<Thing>(label, SectionCategory.General)
+public abstract class ThingSection(string label) : SectionWorker<Thing>(label)
 {
     protected abstract bool Applies(Thing thing);
 

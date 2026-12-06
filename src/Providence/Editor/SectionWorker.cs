@@ -3,13 +3,12 @@ using Void;
 
 namespace Providence;
 
-public abstract class SectionWorker(string label, SectionCategory? cat = null)
+/// <summary>
+///     A section of the editor: a piece of UI for editing one thing of an object. It does not know where it is shown:
+///     an <see cref="TabWorker" /> places it, or it attaches itself to a slot (<see cref="SlottedSectionWorker{T}" />).
+/// </summary>
+public abstract class SectionWorker(string label)
 {
-    /// <summary>
-    ///     Read externally to calculate height of a section. Can be set.
-    /// </summary>
-    public float Height = 100f;
-
     // What SectionGuard keeps of this section's failures; plain fields, as they are read for every section every frame.
     internal bool DrawDisabled;
     internal int DrawFailures;
@@ -24,35 +23,17 @@ public abstract class SectionWorker(string label, SectionCategory? cat = null)
     public static IReadOnlyList<SectionWorker> All => ExtensionPoint<SectionWorker>.All;
 
     public string Label { get; } = label;
-    /// <summary>The tab the section is in; <see cref="SectionCategory.General" /> unless it says otherwise.</summary>
-    public SectionCategory Category { get; } = cat ?? SectionCategory.General;
-
-    /// <summary>
-    ///     Where the section comes in its tab when it is not placed by a layout, lowest first; sections with the same order
-    ///     go by label. The convention is steps of 10, so one can be slipped in between.
-    /// </summary>
-    public virtual int Order => 0;
 
     public static IEnumerable<SectionWorker> For(object obj)
     {
         return All.Where(w => SectionGuard.Show(w, obj));
     }
 
-    public static IEnumerable<IGrouping<SectionCategory, SectionWorker>> ForCategorised(object obj)
-    {
-        return For(obj)
-            .OrderBy(s => s.Order)
-            .ThenBy(s => s.Label, StringComparer.CurrentCultureIgnoreCase)
-            .GroupBy(s => s.Category)
-            .OrderBy(g => g.Key.Priority);
-    }
-
     public abstract bool ShowFor(object obj);
     public abstract void DrawSectionContents(UIBranch b, object obj, IEditorContext ctx);
 }
 
-public abstract class SectionWorker<T>(string label, SectionCategory? cat = null) : SectionWorker(label, cat)
-    where T : class
+public abstract class SectionWorker<T>(string label) : SectionWorker(label) where T : class
 {
     public override bool ShowFor(object obj)
     {
@@ -68,41 +49,30 @@ public abstract class SectionWorker<T>(string label, SectionCategory? cat = null
 }
 
 /// <summary>
-///     A section added by a mod. A layout does not place it by name (it knows nothing of it): it goes into the
-///     <see cref="Slot" /> it names, or at the bottom of its tab when it names none. It draws its own heading, if it
-///     wants one, and can give itself a <see cref="Style" /> for the slot to fit it in.
+///     A section that is not placed by a layout, but attaches itself to a <see cref="Slot" />, typically one of a tab
+///     (<see cref="TabWorker.Bottom" /> if it needs no particular place). It draws its own heading, if it wants one,
+///     and can give itself a <see cref="Style" /> for the slot to fit it in. Several can attach to one slot: they are
+///     drawn by <see cref="Order" />, then by type name.
 /// </summary>
-public abstract class ModSectionWorker : SectionWorker
+public abstract class SlottedSectionWorker(string label) : SectionWorker(label)
 {
-    private protected ModSectionWorker(string label, SectionCategory category) : base(label, category)
-    {
-        SlotId = SlotHost.BottomId(category);
-    }
+    /// <summary>The id of the slot the section is drawn in.</summary>
+    internal abstract string SlotId { get; }
 
-    private protected ModSectionWorker(string label, Slot slot) : base(label, slot.Category)
-    {
-        SlotId = slot.Id;
-    }
-
-    internal string SlotId { get; }
+    /// <summary>Where the section comes in its slot, lowest first. The convention is steps of 10.</summary>
+    public virtual int Order => 0;
 
     /// <summary>Style of the section's own container, to fit the slot it is in (spanning grid columns, say).</summary>
     public virtual Style? Style => null;
 }
 
-/// <inheritdoc cref="ModSectionWorker" />
-public abstract class ModSectionWorker<T> : ModSectionWorker where T : class
+/// <summary>A <see cref="SlottedSectionWorker" /> for <typeparamref name="T" />s.</summary>
+public abstract class SlottedSectionWorker<T>(string label) : SlottedSectionWorker(label) where T : class
 {
-    /// <summary>A section at the bottom of <paramref name="category" />.</summary>
-    protected ModSectionWorker(string label, SectionCategory? category = null) : base(label,
-        category ?? SectionCategory.General)
-    {
-    }
+    /// <summary>The slot the section is drawn in; a static field of whoever declared it, so a typo does not compile.</summary>
+    public abstract Slot AttachTo { get; }
 
-    /// <summary>A section in <paramref name="slot" />, which also says which tab it is in.</summary>
-    protected ModSectionWorker(string label, Slot<T> slot) : base(label, slot)
-    {
-    }
+    internal override string SlotId => AttachTo.Id;
 
     public override bool ShowFor(object obj)
     {

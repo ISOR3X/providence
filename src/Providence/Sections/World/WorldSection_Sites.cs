@@ -19,7 +19,7 @@ namespace Providence;
 ///         hundreds), and the same list is given to the table in between, so it keeps its sorting.
 ///     </para>
 /// </summary>
-public class WorldSection_Sites() : SectionWorker<World>("Settlements and sites", SectionCategory.General)
+public class WorldSection_Sites() : SectionWorker<World>("Settlements and sites")
 {
     private const float RowHeight = 28f;
     private const int RowsVisible = 10;
@@ -32,8 +32,6 @@ public class WorldSection_Sites() : SectionWorker<World>("Settlements and sites"
 
     // Weak, like the editor's own target: a static section must not keep a finished game's world alive.
     private System.WeakReference<World>? _source;
-
-    public override int Order => 10;
 
     public override void DrawSectionContents(UIBranch b, World w, IEditorContext ctx)
     {

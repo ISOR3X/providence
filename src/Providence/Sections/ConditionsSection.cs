@@ -13,11 +13,9 @@ namespace Providence;
 ///     The conditions in effect (a heat wave, an eclipse...), which can be ended or added. Subclasses say whose
 ///     condition manager is edited: a map's, or the world's, whose conditions apply to every map.
 /// </summary>
-public abstract class ConditionsSection<T>() : SectionWorker<T>("Conditions", SectionCategory.General)
+public abstract class ConditionsSection<T>() : SectionWorker<T>("Conditions")
     where T : class
 {
-    public override int Order => 20;
-
     protected abstract GameConditionManager Manager(T source);
 
     /// <summary>Whether the condition can be added here.</summary>

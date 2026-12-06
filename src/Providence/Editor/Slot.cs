@@ -5,31 +5,27 @@ namespace Providence;
 
 /// <summary>
 ///     A place in a tab where sections from other mods can be put: a layout hosts one (<c>Slot</c> of <see cref="LayoutBranch" />,
-///     or <see cref="SlotHost.Draw{T}" /> from code), and a <see cref="ModSectionWorker{T}" /> names it to appear there.
+///     or <see cref="SlotHost.Draw{T}" /> from code), and a <see cref="SlottedSectionWorker{T}" /> names it to appear there.
 ///     <para>
 ///         A slot is a static field, so a section refers to it by name in code (a typo does not compile) and one mod can
 ///         use a slot another declared. Its id is global, so prefix it with your mod's: a second slot with the same id
-///         throws. Every tab also has an implicit slot at its bottom, which is where a section with no slot goes.
+///         throws. Every tab also has a slot at its bottom (<see cref="TabWorker.Bottom" />).
 ///     </para>
 /// </summary>
 public abstract class Slot
 {
     private static readonly Dictionary<string, Slot> Registry = [];
 
-    private protected Slot(string id, SectionCategory category)
+    private protected Slot(string id)
     {
         if (Registry.TryGetValue(id, out var other))
             throw new InvalidOperationException(
                 $"[Providence] A second slot has the id '{id}' (the first is for {other.TargetType.Name}).");
         Registry[id] = this;
         Id = id;
-        Category = category;
     }
 
     public string Id { get; }
-
-    /// <summary>The tab the slot is in; a section in it is in that tab too.</summary>
-    public SectionCategory Category { get; }
 
     internal abstract Type TargetType { get; }
 
@@ -40,7 +36,7 @@ public abstract class Slot
 }
 
 /// <summary>A <see cref="Slot" /> in the tab of a <typeparamref name="T" />, for sections of a <typeparamref name="T" />.</summary>
-public sealed class Slot<T>(string id, SectionCategory category) : Slot(id, category) where T : class
+public sealed class Slot<T>(string id) : Slot(id) where T : class
 {
     internal override Type TargetType => typeof(T);
 }
@@ -51,24 +47,19 @@ public static class SlotHost
     private const int MaxDepth = 8;
 
     // Sections by the slot they are in, in the order they are drawn. Built once, with the workers.
-    private static Dictionary<string, List<ModSectionWorker>>? _bySlot;
+    private static Dictionary<string, List<SlottedSectionWorker>>? _bySlot;
 
-    private static Dictionary<string, List<ModSectionWorker>> BySlot => _bySlot ??= Index();
+    private static Dictionary<string, List<SlottedSectionWorker>> BySlot => _bySlot ??= Index();
 
     private static int _depth;
 
-    private static Dictionary<string, List<ModSectionWorker>> Index()
+    private static Dictionary<string, List<SlottedSectionWorker>> Index()
     {
-        return SectionWorker.All.OfType<ModSectionWorker>()
+        return SectionWorker.All.OfType<SlottedSectionWorker>()
             .GroupBy(w => w.SlotId)
             .ToDictionary(g => g.Key, g => g
                 .OrderBy(w => w.Order)
-                .ThenBy(w => w.Label, StringComparer.CurrentCultureIgnoreCase).ToList());
-    }
-
-    internal static string BottomId(SectionCategory category)
-    {
-        return "bottom:" + category.Id;
+                .ThenBy(w => w.GetType().FullName, StringComparer.Ordinal).ToList());
     }
 
     /// <summary>
@@ -98,11 +89,6 @@ public static class SlotHost
         return false;
     }
 
-    internal static void DrawBottom(UIBranch b, LayoutScope scope)
-    {
-        Draw(b, BottomId(scope.Category), scope.Target, scope.Context, null);
-    }
-
     internal static void Draw(UIBranch b, string id, object target, IEditorContext ctx, Style? style)
     {
         if (!Has(id, target)) return;
@@ -129,6 +115,6 @@ public static class SlotHost
     {
         foreach (var w in BySlot[id])
             if (SectionGuard.Show(w, target))
-                LayoutScope.DrawWorker(b, w, target, ctx, false, false, w.Style);
+                LayoutScope.DrawWorker(b, w, target, ctx, w.Style);
     }
 }

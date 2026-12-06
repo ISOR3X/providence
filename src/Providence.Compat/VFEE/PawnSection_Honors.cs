@@ -18,8 +18,10 @@ namespace Providence.Compat.VFEE;
 ///     them one from the pool or a newly made one, without the quest or the ritual.
 /// </summary>
 [RequiresMod("OskarPotocki.VFE.Empire")]
-public class PawnSection_Honors() : ModSectionWorker<Pawn>("Honors")
+public class PawnSection_Honors() : SlottedSectionWorker<Pawn>("Honors")
 {
+    public override Slot AttachTo => TabWorker.Of<PawnGeneralTab>().Bottom;
+
     public override int Order => 111;
 
     public override bool ShowFor(object obj)

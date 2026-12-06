@@ -19,7 +19,7 @@ using static Void.Styles;
 ///         not in the shown pawn's list simply counts as nothing selected.
 ///     </para>
 /// </summary>
-public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCategory.Health)
+public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
 {
     private const float RowHeight = 28f;
     private const int RowsVisible = 10;
@@ -33,8 +33,6 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs", SectionCateg
     private System.WeakReference<Hediff>? _selected;
 
     private bool _showHidden;
-
-    public override int Order => 10;
 
     public override bool ShowFor(object obj)
     {

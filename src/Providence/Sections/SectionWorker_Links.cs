@@ -7,7 +7,7 @@ using Void;
 namespace Providence;
 
 public abstract class SectionWorker_Links<T, K>(string header)
-    : SectionWorker<T>(header, SectionCategory.Links) where T : class where K : class
+    : SectionWorker<T>(header) where T : class where K : class
 {
     protected abstract IEnumerable<K> GetLinks(T t);
 

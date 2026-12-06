@@ -10,8 +10,6 @@ using static Void.Styles;
 
 public class ThingSection_Material() : ThingSection("Material")
 {
-    public override int Order => 40;
-
     protected override bool Applies(Thing thing)
     {
         return thing.def.MadeFromStuff;

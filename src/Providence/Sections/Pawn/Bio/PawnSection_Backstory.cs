@@ -8,10 +8,8 @@ using static Void.Components.Components;
 using static Void.Components.ComponentTable;
 using static Void.Styles;
 
-public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory", SectionCategory.General)
+public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory")
 {
-    public override int Order => 70;
-
     public override bool ShowFor(object obj)
     {
         return obj is Pawn { story: not null };

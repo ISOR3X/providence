@@ -14,7 +14,7 @@ namespace Providence;
 ///     The resources of the map as the readout at the top left counts them (what is stored, fresh and in sight), with a
 ///     button to add more (see <see cref="ItemPlacement" />).
 /// </summary>
-public class MapSection_Resources() : SectionWorker<Map>("Resources", SectionCategory.General)
+public class MapSection_Resources() : SectionWorker<Map>("Resources")
 {
     private const float RowHeight = 28f;
     private const int RowsVisible = 10;
@@ -25,8 +25,6 @@ public class MapSection_Resources() : SectionWorker<Map>("Resources", SectionCat
 
     // Weak, like the editor's own target: a static section must not keep a finished game's map alive.
     private System.WeakReference<Map>? _source;
-
-    public override int Order => 40;
 
     public override void DrawSectionContents(UIBranch b, Map map, IEditorContext ctx)
     {

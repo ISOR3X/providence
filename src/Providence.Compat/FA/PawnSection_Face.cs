@@ -18,7 +18,7 @@ namespace Providence.Compat.FA;
 ///     pawn's appearance tab, under a heading of its own.
 /// </summary>
 [RequiresMod("Nals.FacialAnimation")]
-public class PawnSection_Face() : ModSectionWorker<Pawn>("Face", SectionCategory.Appearance)
+public class PawnSection_Face() : SlottedSectionWorker<Pawn>("Face")
 {
     private const float TileSize = 92f;
 
@@ -29,6 +29,8 @@ public class PawnSection_Face() : ModSectionWorker<Pawn>("Face", SectionCategory
     private readonly Dictionary<(FaceTypeDef, Gender), Texture2D?> _textures = [];
 
     private FacePart _tab = FaceParts.Head;
+
+    public override Slot AttachTo => TabWorker.Of<PawnAppearanceTab>().Bottom;
 
     public override int Order => 100;
 

@@ -20,7 +20,7 @@ namespace Providence;
 ///         same list is given to the table in between, so it keeps its sorting.
 ///     </para>
 /// </summary>
-public abstract class PawnTableSection<T>(string label, SectionCategory cat) : SectionWorker<T>(label, cat)
+public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label)
     where T : class
 {
     private const float RowHeight = 28f;

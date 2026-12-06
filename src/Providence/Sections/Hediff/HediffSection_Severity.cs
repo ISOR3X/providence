@@ -17,8 +17,6 @@ namespace Providence;
 /// </summary>
 public class HediffSection_Severity() : HediffSection("Severity")
 {
-    public override int Order => 20;
-
     public override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
         var edit = EditOf(h);

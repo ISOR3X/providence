@@ -8,10 +8,8 @@ using Void.Components;
 using static Void.Components.Components;
 using static Void.Styles;
 
-public class PawnSection_Faction() : SectionWorker<Pawn>("Faction", SectionCategory.General)
+public class PawnSection_Faction() : SectionWorker<Pawn>("Faction")
 {
-    public override int Order => 60;
-
     public override bool ShowFor(object obj)
     {
         return obj is Pawn p && p.def.CanHaveFaction;

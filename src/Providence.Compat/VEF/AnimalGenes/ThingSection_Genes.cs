@@ -22,13 +22,15 @@ namespace Providence.Compat.VEF.AnimalGenes;
 ///     </para>
 /// </summary>
 [RequiresMod("OskarPotocki.VanillaFactionsExpanded.Core")]
-public class ThingSection_Genes() : ModSectionWorker<Thing>("Animal genes")
+public class ThingSection_Genes() : SlottedSectionWorker<Thing>("Animal genes")
 {
     private const float RowHeight = 28f;
     private const int RowsVisible = 10;
 
     // Looked up once, and again only if the game reloads its content; ContentFinder searches every mod on each call.
     private static readonly CachedTexture StabilityIcon = new("UI/VRE_Stability");
+
+    public override Slot AttachTo => TabWorker.Of<ThingGeneralTab>().Bottom;
 
     public override int Order => 200;
 
