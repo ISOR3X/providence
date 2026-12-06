@@ -51,6 +51,8 @@ public static class CrumbInfo
             World => Current.Game,
             Faction => Find.World,
             Pawn p when IsStarting(p) => Current.Game,
+            // Listed under the world pawns, wherever its corpse lies.
+            Pawn p when !p.Spawned && Find.World.worldPawns.Contains(p) => Find.World,
             Pawn p => (object?)p.MapHeld ?? Find.World,
             Thing t => (object?)ThingOwnerUtility.GetAnyParent<Pawn>(t) ?? (object?)t.MapHeld ?? Find.World,
             Map => Current.Game,
@@ -66,6 +68,7 @@ public static class CrumbInfo
         {
             Faction => Find.World.factionManager.AllFactions,
             Pawn p when IsStarting(p) => ExplorerGroup.StartingPawns(Current.Game),
+            Pawn p when !p.Spawned && Find.World.worldPawns.Contains(p) => Find.World.worldPawns.AllPawnsAliveOrDead,
             Pawn p => p.MapHeld?.mapPawns.AllHumanlike ?? Find.World.worldPawns.AllPawnsAliveOrDead,
             // Held things only for now.
             Thing { Spawned: false, ParentHolder: { } holder } => holder.GetDirectlyHeldThings(),
@@ -109,6 +112,8 @@ public static class CrumbInfo
         return o switch
         {
             Hediff h => h.pawn?.health?.hediffSet?.hediffs.Contains(h) == true,
+            // A pawn that died or left the map is destroyed too, yet lives on in the world pawns (or in its corpse).
+            Pawn p => !p.Discarded && (!p.Destroyed || p.Corpse != null || Find.WorldPawns.Contains(p)),
             Thing t => !t.Destroyed && !t.Discarded,
             _ => true
         };

@@ -69,6 +69,14 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
                     onClick: _ => Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
                         $"Remove every hediff from {t.LabelShortCap}? Missing parts and implants go too.",
                         t.health.RemoveAllHediffs, true)), id: "clear");
+                if (t.Dead)
+                    b3.Button("Resurrect", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                            onClick: _ => Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+                                $"Bring {t.LabelShortCap} back to life? A corpse is removed and the pawn appears where it lay, " +
+                                "if that is on a map; one without a corpse stays a world pawn.",
+                                () => ResurrectionUtility.TryResurrect(t, new ResurrectionParams { noLord = true }),
+                                true)), id: "resurrect")
+                        .Tooltip(() => "Brings the pawn back to life, without the side effects of a resurrector serum.");
                 b3.Button("Table options", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                     style: Box().ML(Dimension.Auto()), onClick: _ => OpenTableOptions(), id: "options");
             }, style: Row(GenUI.GapTiny));
