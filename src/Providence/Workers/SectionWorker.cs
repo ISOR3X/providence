@@ -8,12 +8,6 @@ namespace Providence;
 /// </summary>
 public abstract class SectionWorker(string label)
 {
-    // What SectionGuard keeps of this section's failures; plain fields, as they are read for every section every frame.
-    internal bool DrawDisabled;
-    internal int DrawFailures;
-    internal bool ShowDisabled;
-    internal int ShowFailures;
-
     /// <summary>
     ///     Every concrete SectionWorker, instantiated once on first use. One that cannot be created (a compat section
     ///     for a mod that changed, say) is logged with the mod it is from and left out, not allowed to take the others

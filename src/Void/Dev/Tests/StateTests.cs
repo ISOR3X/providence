@@ -13,7 +13,7 @@ internal static class StateTests
     {
         yield return new TestCase("state", "nodes from one call site have their own state",
             StatePerNode);
-        yield return new TestCase("state", "inputs from one call site are focused on their own",
+        yield return new TestCase("state", "inputs from one call site are named apart and drawing them writes nothing",
             FocusPerNode, true);
         yield return new TestCase("state", "collapsibles from one call site open on their own",
             CollapsiblesApart, true);
@@ -35,10 +35,10 @@ internal static class StateTests
         Expect(!ReferenceEquals(states[0], states[1]), "two nodes from one call site share their state");
     }
 
-    // Two inputs from one call site, each in a parent of its own, holding more than their maximum. An input commits
-    // the clamped number unless it is focused, so with the first focused only the second does. They once shared a
-    // control name, so both took themselves to be focused. (The mouse is not involved: Mouse.IsOver is always false
-    // outside a window, where tests draw.)
+    // Two inputs from one call site, each in a parent of its own, holding more than their maximum. They once shared a
+    // control name, so both took themselves to be focused. Each must have a name of its own, and merely drawing a value
+    // that is out of range must not write to it, focused or not. (The mouse is not involved: Mouse.IsOver is always
+    // false outside a window, where tests draw.)
     private static void FocusPerNode()
     {
         using var tree = new UITree();
@@ -47,12 +47,13 @@ internal static class StateTests
 
         // A first pass, so the controls exist to be focused. A key event, so that the next build is not skipped.
         Send();
+        Expect(!string.IsNullOrEmpty(names[0]) && names[0] != names[1],
+            $"the inputs are named '{names[0]}' and '{names[1]}', not each their own");
         GUI.FocusControl(names[0]);
-        committed.Clear();
 
         Send();
-        Expect(committed.SequenceEqual([1]),
-            $"with the first input focused, [{string.Join(",", committed)}] committed, expected [1]");
+        Expect(committed.Count == 0,
+            $"drawing untouched inputs committed [{string.Join(",", committed)}], expected nothing");
         GUIUtility.keyboardControl = 0;
 
         void Send()

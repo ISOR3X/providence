@@ -28,10 +28,10 @@ public sealed class PresetEntry(string path, PawnSummary summary, DateTime saved
 public static class PresetLibrary
 {
     /// <summary>Newest first. Files that cannot be read are logged and left out.</summary>
-    public static List<PresetEntry> List()
+    public static List<PresetEntry> List(string? folder = null)
     {
         var entries = new List<PresetEntry>();
-        foreach (var path in PersistenceUtility.GetPresetFiles())
+        foreach (var path in PersistenceUtility.GetPresetFiles(folder))
             try
             {
                 entries.Add(new PresetEntry(path, ReadSummary(path), File.GetLastWriteTime(path)));

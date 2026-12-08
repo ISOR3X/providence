@@ -27,6 +27,7 @@ public class ThingSection_Genes() : SlottedSectionWorker<Thing>("Animal genes")
     // Looked up once, and again only if the game reloads its content; ContentFinder searches every mod on each call.
     private static readonly CachedTexture StabilityIcon = new("UI/VRE_Stability");
 
+    // For things that are not pawns (an egg, a gamete, a corpse): a pawn has a tab of its own, see PawnSection_AnimalGenes.
     protected override Slot AttachTo => TabWorker.Of<ThingTab_General>().Bottom;
 
     public override int Order => 200;

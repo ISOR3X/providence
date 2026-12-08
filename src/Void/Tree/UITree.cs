@@ -92,7 +92,8 @@ public unsafe class UITree : IDisposable
     /// <summary>The area and build the layouts in <see cref="Frame" /> were computed for, to reuse them if neither changed.</summary>
     private (Rect rect, float availableHeight, int build)? _laidOutFor;
 
-    private VoidTree* _native = void_tree_new();
+    // Null when the native library is unusable (see VoidMod.NativeReady): then nothing is built, laid out or drawn.
+    private VoidTree* _native = VoidMod.NativeReady ? void_tree_new() : null;
 
     /// <summary>The node a click began on, until the mouse is released: a click is a press and a release on the same node.</summary>
     private (ulong key, uint generation, MouseButton button)? _pressed;
@@ -118,14 +119,14 @@ public unsafe class UITree : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        void_tree_free(_native);
+        if (_native != null) void_tree_free(_native);
         _native = null;
     }
 
     public void Build(Action<UIBranch> builder, Style? style = null)
     {
         // Once per frame, unless an input event came in since: see _inputSinceBuild.
-        if (_disposed || (_builtFrame == Time.frameCount && !_inputSinceBuild)) return;
+        if (_disposed || _native == null || (_builtFrame == Time.frameCount && !_inputSinceBuild)) return;
 
         Frame.Clear();
         Nodes.BeginFrame();
@@ -208,14 +209,17 @@ public unsafe class UITree : IDisposable
     {
         // Read before drawing: a callback can mark the event as used.
         var type = Event.current.type;
-        if (_failed && !_disposed && type == EventType.Repaint)
+        var unavailable = _native == null && !_disposed;
+        if ((_failed || unavailable) && !_disposed && type == EventType.Repaint)
             using (new TextBlock(TextAnchor.MiddleCenter))
             using (new GUIColor(Colors.Error))
             {
-                Widgets.Label(rect, "This view failed to draw. The log has the error.");
+                Widgets.Label(rect, unavailable
+                    ? "Void's native library could not be used. The log has the error."
+                    : "This view failed to draw. The log has the error.");
             }
 
-        if (_disposed || Frame.Count == 0 || type == EventType.Layout) return _rootHeight;
+        if (_disposed || unavailable || Frame.Count == 0 || type == EventType.Layout) return _rootHeight;
 
         if (_laidOutFor != (rect, availableHeight, _buildCount)) LayOut(rect, availableHeight);
 

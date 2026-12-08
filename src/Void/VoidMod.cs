@@ -10,6 +10,12 @@ public class VoidMod : Mod
     public static string ModName = "Void";
     public static VoidSettings Settings = new();
 
+    /// <summary>
+    ///     Whether the native library loaded, matches this build and was set up. Until it is, no native call is made:
+    ///     a <see cref="UITree" /> then draws a notice instead of its view.
+    /// </summary>
+    public static bool NativeReady { get; private set; }
+
     public VoidMod(ModContentPack content) : base(content)
     {
         ModName = content.Name;
@@ -66,6 +72,7 @@ public class VoidMod : Mod
             }
 
             Measurer.Install();
+            NativeReady = true;
         }
         catch (Exception e)
         {

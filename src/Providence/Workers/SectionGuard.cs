@@ -10,39 +10,23 @@ namespace Providence;
 ///     failing should cost the user that section, not the window.
 ///     <para>
 ///         A section that throws while deciding whether it shows is left out of the tab; one that throws while drawing
-///         is replaced by a notice. Either is logged once, with the mod it came from, and after
-///         <see cref="MaxFailures" /> failures in a row it is not called again until the editor is opened anew.
+///         is replaced by a notice. Either is logged once, with the mod it came from, however many frames it keeps
+///         failing.
 ///     </para>
 /// </summary>
 internal static class SectionGuard
 {
-    private const int MaxFailures = 3;
-
     private static readonly Style NoticeStyle = Box().TextColor(ColorLibrary.RedReadable);
-
-    /// <summary>Forgives every section, so a fixed (or hot reloaded) one is tried again.</summary>
-    public static void Reset()
-    {
-        foreach (var w in SectionWorker.All)
-        {
-            w.ShowFailures = w.DrawFailures = 0;
-            w.ShowDisabled = w.DrawDisabled = false;
-        }
-    }
 
     public static bool Show(SectionWorker w, object target)
     {
-        if (w.ShowDisabled) return false;
         try
         {
-            var show = w.ShowFor(target);
-            w.ShowFailures = 0;
-            return show;
+            return w.ShowFor(target);
         }
         catch (Exception e)
         {
-            if (++w.ShowFailures >= MaxFailures) w.ShowDisabled = true;
-            Report(w, "ShowFor", e, w.ShowDisabled);
+            Report(w, "ShowFor", e);
             return false;
         }
     }
@@ -50,21 +34,13 @@ internal static class SectionGuard
     /// <summary>Draws the section's contents, or a notice in their place if it fails.</summary>
     public static void Draw(SectionWorker w, UIBranch b, object target, IEditorContext ctx)
     {
-        if (w.DrawDisabled)
-        {
-            Notice(b, w, "was turned off after it kept failing; reopen the editor to try again");
-            return;
-        }
-
         try
         {
             w.DrawSectionContents(b, target, ctx);
-            w.DrawFailures = 0;
         }
         catch (Exception e)
         {
-            if (++w.DrawFailures >= MaxFailures) w.DrawDisabled = true;
-            Report(w, "drawing", e, w.DrawDisabled);
+            Report(w, "drawing", e);
             Notice(b, w, "failed; see the log");
         }
     }
@@ -74,11 +50,11 @@ internal static class SectionGuard
         b.Text($"{w.Label} ({ModOrigin.Of(w.GetType())}) {what}", NoticeStyle);
     }
 
-    private static void Report(SectionWorker w, string where, Exception e, bool disabled)
+    private static void Report(SectionWorker w, string where, Exception e)
     {
         // Once per section and place however often it fails: a draw error comes every frame.
         Log.ErrorOnce($"[Providence] Section {w.GetType().FullName} (from {ModOrigin.Of(w.GetType())}) threw in " +
-                      $"{where}{(disabled ? " and is turned off until the editor is reopened" : "")}:\n{e}",
-            w.GetType().GetHashCode() ^ where.GetHashCode() ^ (disabled ? 1 : 0));
+                      $"{where}:\n{e}",
+            w.GetType().GetHashCode() ^ where.GetHashCode());
     }
 }

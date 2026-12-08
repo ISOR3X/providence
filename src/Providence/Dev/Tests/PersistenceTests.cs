@@ -141,13 +141,13 @@ internal static class PersistenceTests
 
     private static void Library(Pawn colonist, string dir)
     {
-        // The library reads the real preset folder, so this uses a name nobody would pick and removes it again.
-        var path = PersistenceUtility.SavePawn(colonist, "__providence_test_library") ??
+        var path = PersistenceUtility.SavePawn(colonist, "library", dir) ??
                    throw new InvalidOperationException("save failed");
         try
         {
             Expect(File.Exists(PresetPortrait.PathFor(path)), "no thumbnail written");
-            var entry = PresetLibrary.List().FirstOrDefault(e => e.Path == path);
+            Expect(!File.Exists(path + ".tmp"), "the temporary file of the save was left behind");
+            var entry = PresetLibrary.List(dir).FirstOrDefault(e => e.Path == path);
             if (entry == null) throw new InvalidOperationException("preset not listed");
             try
             {

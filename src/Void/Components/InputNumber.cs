@@ -148,8 +148,11 @@ public static partial class Components
                     return;
                 }
 
-                // On blur: parse and clamp, or fall back to the last committed value.
-                Commit(int.TryParse(buf, out var parsed) ? parsed : value);
+                // On blur: parse and clamp what was typed. An untouched buffer, or one that is not a number, is not an
+                // edit: it goes back to the value as it is, so merely drawing never writes (an out-of-range value that
+                // is only being looked at stays as it is).
+                if (int.TryParse(buf, out var parsed) && parsed != value) Commit(parsed);
+                else state.Buffer = value.ToString();
             }, style: mergedStyle, id: key);
 
             controlName = node.ControlName("VoidInputNumber");

@@ -16,9 +16,10 @@ public static class PersistenceUtility
 
     public static string PresetFolder => Path.Combine(GenFilePaths.SaveDataFolderPath, "Providence", "Presets");
 
-    public static string[] GetPresetFiles()
+    public static string[] GetPresetFiles(string? folder = null)
     {
-        return Directory.Exists(PresetFolder) ? Directory.GetFiles(PresetFolder, "*.xml") : [];
+        folder ??= PresetFolder;
+        return Directory.Exists(folder) ? Directory.GetFiles(folder, "*.xml") : [];
     }
 
     /// <returns>The file written, or null when saving failed (the error is logged).</returns>
@@ -27,16 +28,19 @@ public static class PersistenceUtility
         folder ??= PresetFolder;
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, GenFile.SanitizedFileName(name) + ".xml");
+        // Written beside the preset and moved over it when done, so a failed save keeps the preset it replaces.
+        var temp = path + ".tmp";
         try
         {
             var summary = PawnSummary.From(pawn);
             var identity = PawnIdentity.From(pawn);
-            Scribe.saver.InitSaving(path, RootNode);
+            Scribe.saver.InitSaving(temp, RootNode);
             // The summary first, so a list of presets can stop reading after it.
             Scribe_Deep.Look(ref summary, "summary");
             Scribe_Deep.Look(ref identity, "identity");
             Scribe_Deep.Look(ref pawn, "pawn");
             Scribe.saver.FinalizeSaving();
+            File.Move(temp, path, true);
             SavePortrait(pawn, path);
             return path;
         }
@@ -44,6 +48,7 @@ public static class PersistenceUtility
         {
             Log.Error($"[Providence] Failed to save {pawn} to {path}: {e}");
             Scribe.ForceStop();
+            File.Delete(temp);
             return null;
         }
     }

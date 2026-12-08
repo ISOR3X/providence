@@ -102,34 +102,23 @@ internal static class SectionTests
         TestSections.Throws = true;
         try
         {
-            SectionGuard.Reset();
             var pawn = Colonist;
             var general = TabWorker.For(pawn).First(t => t.Id == "general");
-            // Past the limit, so it is turned off and does not keep logging.
             for (var i = 0; i < 5; i++) Build(pawn, general);
 
-            var draws = SectionWorker.All.OfType<TestSections.FakeThrowsInDraw>().Single();
-            var shows = SectionWorker.All.OfType<TestSections.FakeThrowsInShow>().Single();
-            Expect(draws.DrawDisabled, "the section that throws in draw was not turned off");
-            Expect(shows.ShowDisabled, "the section that throws in ShowFor was not turned off");
             Expect(TestSections.Drawn.GetValueOrDefault("bottom") == 5, "the other sections stopped drawing");
 
             // Expected, and once per section and place, however many frames it keeps throwing.
             var mine = Errors.Where(e => e.Contains("FakeThrows")).ToList();
-            Expect(mine.Count is >= 2 and <= 4, $"{mine.Count} errors logged for two throwing sections");
+            Expect(mine.Count == 2, $"{mine.Count} errors logged for two throwing sections");
             Expect(mine.All(e => e.Contains("Providence")), "an error does not say which mod it is from");
             Errors.RemoveAll(e => e.Contains("FakeThrows"));
-
-            // And the editor opened anew tries them again.
-            SectionGuard.Reset();
-            Expect(!draws.DrawDisabled && !shows.ShowDisabled, "reopening the editor did not forgive the sections");
         }
         finally
         {
             TestSections.Enabled = false;
             TestSections.Throws = false;
             TestSections.Drawn.Clear();
-            SectionGuard.Reset();
         }
     }
 
