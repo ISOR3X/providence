@@ -5,7 +5,7 @@
     <supportedVersions>
         <li>1.7</li>
     </supportedVersions>
-    <packageId>isorex.providence.dev</packageId>
+    <packageId>isorex.providence</packageId>
     <modVersion>0.1.0</modVersion>
     <modDependencies>
         <li>
