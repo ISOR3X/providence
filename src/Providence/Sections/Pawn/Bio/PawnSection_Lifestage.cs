@@ -9,7 +9,8 @@ public class PawnSection_Lifestage() : SectionWorker<Pawn>("Life stage")
 {
     public override bool ShowFor(object obj)
     {
-        return obj is Pawn { ageTracker: not null };
+        // The stage icons are Biotech's, and without it there are no children to tell apart.
+        return ModsConfig.BiotechActive && obj is Pawn { ageTracker: not null };
     }
 
     protected override void DrawSectionContents(UIBranch b, Pawn t, IEditorContext ctx)

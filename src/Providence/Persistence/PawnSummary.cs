@@ -30,7 +30,8 @@ public sealed class PawnSummary : IExposable
             Name = pawn.Name?.ToStringFull ?? pawn.LabelShortCap,
             Age = pawn.ageTracker.AgeBiologicalYears,
             Kind = pawn.kindDef?.LabelCap,
-            Xenotype = pawn.genes?.XenotypeLabelCap,
+            // Pawns have a gene tracker without Biotech too, but its label throws: there is no baseliner to name.
+            Xenotype = ModsConfig.BiotechActive ? pawn.genes?.XenotypeLabelCap : null,
             Faction = pawn.Faction?.Name
         };
     }

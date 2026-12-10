@@ -84,7 +84,8 @@ public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory")
             TableColumn<BackstoryDef>.Text("Title", def => def.TitleCapFor(pawn.gender),
                 comparison: StringComparison.CurrentCultureIgnoreCase, sortable: true),
             TableColumns.Source<BackstoryDef>(def => def),
-            TableColumn<BackstoryDef>.Text("Spawn categories", def => string.Join(", ", def.spawnCategories),
+            TableColumn<BackstoryDef>.Text("Spawn categories",
+                def => string.Join(", ", def.spawnCategories.Select(c => c.ReadableCamelCase())),
                 color: ColoredText.SubtleGrayColor, sortable: true)
         ];
     }
