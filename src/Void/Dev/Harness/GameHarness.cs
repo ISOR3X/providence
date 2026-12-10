@@ -70,6 +70,7 @@ public static class GameHarness
 
     /// <summary>
     ///     Waits for the main menu, loads a save, and says when it is playing a map that has settled enough to use.
+    ///     With the game's own <c>-quicktest</c> there is no menu and no save: it waits for the generated map instead.
     ///     Poll it once a frame from the step.
     /// </summary>
     public sealed class SaveLoader(string save, int frameLimit = 20000)
@@ -81,9 +82,11 @@ public static class GameHarness
         /// <exception cref="TimeoutException">The save did not load in time (the error is in the game log).</exception>
         public bool Poll()
         {
-            if (++_frames > frameLimit) throw new TimeoutException($"Game '{save}' did not finish loading.");
+            var quickTest = Flag("quicktest");
+            if (++_frames > frameLimit)
+                throw new TimeoutException($"{(quickTest ? "The quick test map" : $"Game '{save}'")} did not load.");
 
-            if (!_requested)
+            if (!_requested && !quickTest)
             {
                 // Only once startup is over: defs loaded (DefOfs are null before) and no loading screen.
                 if (Current.ProgramState != ProgramState.Entry || LongEventHandler.AnyEventNowOrWaiting) return false;

@@ -36,7 +36,9 @@ rider.project.model.nuget.info
 [Rr]eleasePS/
 dlldata.c
 
-.claude/
+# Project skills are shared; the rest of .claude is personal
+.claude/*
+!.claude/skills/
 .ruff_cache/
 
 # void-native build output

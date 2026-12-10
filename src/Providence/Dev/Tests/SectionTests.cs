@@ -37,7 +37,8 @@ internal static class SectionTests
             "First is not null when nothing implements it");
     }
 
-    private static List<object> Targets()
+    /// <summary>An object of each kind the editor shows, from the loaded game.</summary>
+    internal static List<object> Targets()
     {
         var map = Find.CurrentMap;
         var targets = new List<object>
@@ -151,7 +152,7 @@ internal static class SectionTests
         return tree.NodeCount;
     }
 
-    private sealed class TestContext : IEditorContext
+    internal sealed class TestContext : IEditorContext
     {
         // Only what a click would reach, which a build never does.
         public Window Window => throw new NotSupportedException();
