@@ -124,8 +124,7 @@ internal static class BenchRunner
         // Only once startup is over: defs loaded (DefOfs are null before) and no loading screen.
         if (_scenario == null && (Current.ProgramState != ProgramState.Entry || LongEventHandler.AnyEventNowOrWaiting))
             return;
-        // Opt-in here, unlike the tests, which are always muted.
-        if (GameHarness.Flag("VoidBenchMute")) GameHarness.Mute();
+        GameHarness.Mute();
 
         if (_scenario == null && !_microDone && GenCommandLine.CommandLineArgPassed("VoidBenchMicro"))
         {

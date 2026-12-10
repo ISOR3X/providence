@@ -1,0 +1,86 @@
+name: native
+
+# Builds void_native for every platform the mod ships. The C# side is built locally (scripts/release.py), which fetches
+# these artifacts. Artifacts are named for the git tree of native/void-native, so the release script only ever takes
+# libraries built from the source it is releasing.
+on:
+  push:
+    paths: [ "native/**", ".github/workflows/native.yml" ]
+  pull_request:
+    paths: [ "native/**", ".github/workflows/native.yml" ]
+  # For when the artifacts of an unchanged crate have expired.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: native/void-native
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: win-x64
+            runner: windows-latest
+            targets: x86_64-pc-windows-msvc
+            library: void_native.dll
+          # The oldest hosted Ubuntu: the library needs at least the glibc it was built against.
+          - platform: linux-x64
+            runner: ubuntu-22.04
+            targets: x86_64-unknown-linux-gnu
+            library: libvoid_native.so
+          # One universal library, for Apple Silicon and Intel. VoidMod loads it from this folder on both.
+          - platform: osx-arm64
+            runner: macos-latest
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+            library: libvoid_native.dylib
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add ${{ matrix.targets }}
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build
+        run: |
+          for target in ${{ matrix.targets }}; do
+            cargo build --release --locked --target "$target"
+          done
+
+          mkdir -p out
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            lipo -create -output "out/${{ matrix.library }}" target/*-apple-darwin/release/${{ matrix.library }}
+            lipo -info "out/${{ matrix.library }}"
+          else
+            cp "target/${{ matrix.targets }}/release/${{ matrix.library }}" out/
+          fi
+
+      # build.rs writes the C# declarations, so a difference here means they were not committed.
+      - name: Check the generated bindings are committed
+        if: runner.os == 'Linux'
+        run: git diff --exit-code --ignore-space-at-eol -- ../../src/Void/Native/NativeMethods.g.cs
+
+      - name: Hash the source
+        id: source
+        run: echo "tree=$(git rev-parse HEAD:native/void-native)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: void-native-${{ matrix.platform }}-${{ steps.source.outputs.tree }}
+          path: native/void-native/out/${{ matrix.library }}
+          if-no-files-found: error
+          retention-days: 90
