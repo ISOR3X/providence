@@ -29,7 +29,7 @@ public static class PawnPlacement
     }
 
     /// <summary>Whether the pawn is in the starting pawns list, and which half; null when it is not in it.</summary>
-    private static bool? IsSelected(Pawn pawn)
+    public static bool? IsSelected(Pawn pawn)
     {
         var init = Find.GameInitData;
         var index = init?.startingAndOptionalPawns.IndexOf(pawn) ?? -1;

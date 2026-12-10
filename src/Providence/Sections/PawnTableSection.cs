@@ -37,6 +37,12 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
 
     protected abstract IEnumerable<Pawn> Pawns(T source);
 
+    /// <summary>The column that says how each pawn stands: where it is, unless a subclass knows better.</summary>
+    protected virtual (string Header, Func<Pawn, string> Text) StatusColumn(T source)
+    {
+        return ("Where", Location);
+    }
+
     protected override void DrawSectionContents(UIBranch b, T t, IEditorContext ctx)
     {
         if (_source == null || !_source.TryGetTarget(out var last) || !ReferenceEquals(last, t) ||
@@ -49,7 +55,7 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
 
         b.Div(b2 =>
         {
-            b2.Table(_filter.Get(_pawns, _query), GetColumns(ctx), RowHeight, p => p.ThingID,
+            b2.Table(_filter.Get(_pawns, _query), GetColumns(t, ctx), RowHeight, p => p.ThingID,
                 onRowHover: (r, p) => TooltipHandler.TipRegion(r, p.GetTooltip()),
                 style: TableMaxRows(RowsVisible, RowHeight));
 
@@ -61,7 +67,7 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
         }, style: Column(GenUI.GapTiny));
     }
 
-    private IReadOnlyList<TableColumn<Pawn>> GetColumns(IEditorContext ctx)
+    private IReadOnlyList<TableColumn<Pawn>> GetColumns(T source, IEditorContext ctx)
     {
         List<TableColumn<Pawn>> columns =
         [
@@ -75,7 +81,8 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
             columns.Add(TableColumns.FactionIcon<Pawn>("Faction", p => p.Faction, TableColumnWidth.Fixed(120f),
                 allegiance: true));
 
-        columns.Add(TableColumn<Pawn>.Text("Where", Location, TableColumnWidth.Fixed(120f),
+        var (header, status) = StatusColumn(source);
+        columns.Add(TableColumn<Pawn>.Text(header, status, TableColumnWidth.Fixed(120f),
             ColoredText.SubtleGrayColor, TableCellAlign.Center, sortable: true));
         columns.Add(TableColumns.ViewButton<Pawn>(ctx, p => p));
         return columns;

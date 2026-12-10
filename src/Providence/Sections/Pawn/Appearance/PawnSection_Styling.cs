@@ -23,6 +23,9 @@ public class PawnSection_Styling() : SectionWorker<Pawn>("Styling")
     // The label rather than the tab, which stays when a pawn does not have it and another is shown meanwhile.
     private string _tab = "";
 
+    // Which way the preview faces. The tiles stay facing us.
+    private Rot4 _rotation = Rot4.South;
+
     private static List<IAppearanceTab> AllTabs => _tabs ??=
     [
         .. ExtensionPoint<IAppearanceTab>.All.OrderBy(t => t.Order).ThenBy(t => t.Label)
@@ -41,14 +44,29 @@ public class PawnSection_Styling() : SectionWorker<Pawn>("Styling")
         var tab = tabs.FirstOrDefault(t => t.Label == _tab) ?? tabs[0];
         tab.Prepare(pawn);
         var preview = tab.Preview;
+        // From the side the head sits forward of the body, so the views of the head follow it, or it leaves the frame.
+        var offset = preview.Offset;
+        if (preview != TabPreview.Body) offset.x += pawn.Drawer.renderer.BaseHeadOffsetAt(_rotation).x;
 
         b.Div(b2 =>
         {
-            b2.PawnPortrait(pawn, Rot4.South, preview.Offset, preview.Zoom, false, preview.Clothes)
-                .W(212f).HFull();
             b2.Div(b3 =>
             {
-                b3.Tabs(tabs, tab, t => t.Label, t => _tab = t.Label).Shrink(0f).Gap(GenUI.GapTiny).OverflowXAuto().PB(12f);
+                b3.PawnPortrait(pawn, _rotation, offset, preview.Zoom, false, preview.Clothes)
+                    .W(212f).Flex1().MinH(0f);
+                b3.Div(b4 =>
+                {
+                    // Named for the way the pawn turns to look: clockwise takes one facing us to facing left.
+                    b4.Button("◀", onClick: _ => _rotation = _rotation.Rotated(RotationDirection.Clockwise),
+                        variant: ComponentVariant.Ghost);
+                    b4.Button("▶", onClick: _ => _rotation = _rotation.Rotated(RotationDirection.Counterclockwise),
+                        variant: ComponentVariant.Ghost);
+                }).Flex().JustifyBetween();
+            }, style: Column(GenUI.GapTiny));
+            b2.Div(b3 =>
+            {
+                b3.Tabs(tabs, tab, t => t.Label, t => _tab = t.Label).Shrink(0f).Gap(GenUI.GapTiny).OverflowXAuto()
+                    .PB(12f);
                 DrawGrid(b3, pawn, tab);
             }, style: Column(GenUI.GapTiny).MinW(0f).Flex1());
         }).Row().Gap(4f);
