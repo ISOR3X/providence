@@ -92,7 +92,11 @@ public static class DeathGuard
         return cause;
     }
 
-    private static string? CauseIf(Pawn pawn, Action change, Action undo)
+    /// <summary>
+    ///     Why the pawn would die after <paramref name="change" />, or null if it would not. The change must not tell
+    ///     the health tracker anything; <paramref name="undo" /> takes it back.
+    /// </summary>
+    public static string? CauseIf(Pawn pawn, Action change, Action undo)
     {
         change();
         pawn.health.hediffSet.DirtyCache();

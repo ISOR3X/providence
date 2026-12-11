@@ -17,6 +17,7 @@ public class HediffTab_General() : TabWorker<Hediff>("general", "General")
     protected override void Describe(LayoutContainer b)
     {
         b.Group<HediffSection_Info>("Info");
+        b.Group<HediffSection_Cheat>("Tweaks");
 
         b.Group("Stage", b2 =>
         {

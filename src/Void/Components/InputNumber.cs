@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using RimWorld;
@@ -37,7 +38,24 @@ public static partial class Components
         return !wasRepeating;
     }
 
-    private static string FilterNumeric(string input, bool allowNegative)
+    private static string FormatNumber(int value, int decimals)
+    {
+        return decimals == 0
+            ? value.ToString()
+            : (value / Math.Pow(10, decimals)).ToString("0." + new string('#', decimals), CultureInfo.InvariantCulture);
+    }
+
+    private static bool TryParseNumber(string text, int decimals, out int value)
+    {
+        if (decimals == 0) return int.TryParse(text, out value);
+        value = 0;
+        if (!double.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out var parsed)) return false;
+        value = (int)Math.Round(Math.Max(int.MinValue, Math.Min(int.MaxValue, parsed * Math.Pow(10, decimals))));
+        return true;
+    }
+
+    private static string FilterNumeric(string input, bool allowNegative, bool allowPoint)
     {
         if (string.IsNullOrEmpty(input)) return input;
         var sb = new StringBuilder(input.Length);
@@ -45,6 +63,8 @@ public static partial class Components
         {
             var ch = input[i];
             if (char.IsDigit(ch) || (allowNegative && ch == '-' && i == 0)) sb.Append(ch);
+            // A comma is taken for a point, as some keyboards have it.
+            else if (allowPoint && ch is '.' or ',') sb.Append('.');
         }
 
         return sb.ToString();
@@ -58,11 +78,13 @@ public static partial class Components
         ///     applied on blur, so an intermediate value can be typed through.
         ///     The buttons and the wheel move by <paramref name="step" />, and the wheel by five of them with Shift held.
         ///     <paramref name="onChange" /> fires only when the committed value actually changes.
+        ///     With <paramref name="decimals" /> the numbers are fixed point: 250 with two decimals is shown and typed as
+        ///     2.5, while <paramref name="value" />, the limits and <paramref name="step" /> stay whole.
         /// </summary>
         public UINode InputNumber(int value, Action<int> onChange, int min = 0, int max = 9999, int step = 1,
             bool disabled = false, ComponentSize size = ComponentSize.Default,
             ComponentVariant variant = ComponentVariant.Solid,
-            Style? style = null, string? id = null, [CallerFilePath] string? file = null,
+            Style? style = null, int decimals = 0, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {
             var key = UIBranch.ResolveKey(id, file, line);
@@ -140,7 +162,7 @@ public static partial class Components
                 if (buttonFired || scrollFired || disabled) return;
                 if (isFocused && !effectivelyFocused) Unfocus();
 
-                var buf = FilterNumeric(state.Buffer, min < 0);
+                var buf = FilterNumeric(state.Buffer, min < 0, decimals > 0);
                 if (effectivelyFocused)
                 {
                     // While focused, keep the raw buffer so it can be typed into freely.
@@ -151,19 +173,19 @@ public static partial class Components
                 // On blur: parse and clamp what was typed. An untouched buffer, or one that is not a number, is not an
                 // edit: it goes back to the value as it is, so merely drawing never writes (an out-of-range value that
                 // is only being looked at stays as it is).
-                if (int.TryParse(buf, out var parsed) && parsed != value) Commit(parsed);
-                else state.Buffer = value.ToString();
+                if (TryParseNumber(buf, decimals, out var parsed) && parsed != value) Commit(parsed);
+                else state.Buffer = FormatNumber(value, decimals);
             }, style: mergedStyle, id: key);
 
             controlName = node.ControlName("VoidInputNumber");
-            state = node.UpsertState("input", () => new InputNumberState { Seen = value, Buffer = value.ToString() });
+            state = node.UpsertState("input", () => new InputNumberState { Seen = value, Buffer = FormatNumber(value, decimals) });
 
             // Follow the value when it changed from outside. Comparing it to the buffer instead would wipe whatever is
             // being typed at the next build, since a typed number is only committed on blur.
             if (state.Seen != value)
             {
                 state.Seen = value;
-                state.Buffer = value.ToString();
+                state.Buffer = FormatNumber(value, decimals);
             }
 
             return node;
@@ -173,7 +195,7 @@ public static partial class Components
             {
                 if (disabled) return false;
                 var clamped = Mathf.Clamp(newValue, min, max);
-                state.Buffer = clamped.ToString();
+                state.Buffer = FormatNumber(clamped, decimals);
                 if (clamped == value) return false;
                 value = clamped;
                 state.Seen = clamped;

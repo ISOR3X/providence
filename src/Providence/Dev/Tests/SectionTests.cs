@@ -48,6 +48,8 @@ internal static class SectionTests
         if (thing != null) targets.Add(thing);
         var hediff = Colonist.health.hediffSet.hediffs.FirstOrDefault();
         if (hediff != null) targets.Add(hediff);
+        // After the pawn's own, so only what is for a cheat alone is drawn for this one.
+        targets.Add(CheatTests.Sample(Colonist));
         return targets;
     }
 
@@ -145,7 +147,7 @@ internal static class SectionTests
     }
 
     /// <summary>Builds one tab the way the editor does, and returns how many nodes it came to.</summary>
-    private static int Build(object target, TabWorker tab)
+    internal static int Build(object target, TabWorker tab)
     {
         using var tree = new UITree();
         tree.Build(b => tab.Draw(b, target, new TestContext()));

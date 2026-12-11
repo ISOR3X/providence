@@ -14,6 +14,12 @@ namespace Providence;
 /// </summary>
 public class HediffSection_Severity() : HediffSection("Severity")
 {
+    // A cheat's effects are set one by one; its severity does nothing.
+    protected override bool Applies(Hediff h)
+    {
+        return h is not Hediff_Cheat;
+    }
+
     protected override void DrawSectionContents(UIBranch b, Hediff h, IEditorContext ctx)
     {
         var edit = EditOf(h);
@@ -36,7 +42,7 @@ public class HediffSection_Severity() : HediffSection("Severity")
     /// </summary>
     public static bool HasSeverity(Hediff h)
     {
-        return h is not (Hediff_Implant or Hediff_MissingPart);
+        return h is not (Hediff_Implant or Hediff_MissingPart or Hediff_Cheat);
     }
 
     /// <summary>
