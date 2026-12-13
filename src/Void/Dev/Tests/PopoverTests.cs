@@ -62,6 +62,9 @@ internal static class PopoverTests
         var low = new Rect(100f, 700f, 80f, 30f);
         Check(low, PopoverSide.Bottom, PopoverAlign.Start, new Vector2(100f, 546f), "flipped up");
 
+        var below = PopoverPlacement.SideOf(new Rect(100f, 134f, 200f, 150f), anchor, PopoverSide.Top);
+        Expect(below == PopoverSide.Bottom, $"a popover flipped below is said to be {below}");
+
         var most = PopoverPlacement.MaxHeight(low, Screen, PopoverSide.Bottom);
         Expect(most == 696f, $"near the bottom it may be {most} high, not the room above, 696");
 

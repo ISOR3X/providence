@@ -31,10 +31,17 @@ internal sealed class PopoverWindow : Window
     /// <summary>What the tree is laid out in: the most the popover may take. The window clips it to the content.</summary>
     private Rect _area;
 
+    /// <summary>The key of the panel's node, for the state its content keeps there.</summary>
+    private ulong _panel;
+
+    /// <summary>The side it is on. Kept while it fits, so that content that gets shorter does not make it jump.</summary>
+    private PopoverSide _side;
+
     public PopoverWindow(PopoverHandle handle, Window? owner)
     {
         _handle = handle;
         _owner = owner;
+        _side = handle.Side;
 
         // Above dialogs, also ones that absorb the input around them.
         layer = WindowLayer.Super;
@@ -84,13 +91,14 @@ internal sealed class PopoverWindow : Window
         if (!Find.WindowStack.IsOpen(this)) return;
 
         var screen = new Vector2(UI.screenWidth, UI.screenHeight);
-        _area = new Rect(0f, 0f, screen.x, PopoverPlacement.MaxHeight(_handle.Anchor, screen, _handle.Side));
+        _area = new Rect(0f, 0f, screen.x, PopoverPlacement.MaxHeight(_handle.Anchor, screen, _side));
         Build();
 
         var size = _tree.MeasureFirstChild(_area);
         if (size.x <= 0f || size.y <= 0f) return;
 
-        windowRect = PopoverPlacement.Place(_handle.Anchor, size, screen, _handle.Side, _handle.Align);
+        windowRect = PopoverPlacement.Place(_handle.Anchor, size, screen, _side, _handle.Align);
+        _side = PopoverPlacement.SideOf(windowRect, _handle.Anchor, _side);
         drawShadow = true;
         base.WindowOnGUI();
     }
@@ -98,10 +106,19 @@ internal sealed class PopoverWindow : Window
     private void Build()
     {
         _tree.Build(
-            root => root.Div(panel => _handle.Content(panel, _handle),
+            root => _panel = root.Div(panel => _handle.Content(panel, _handle),
                 r => ProfilerGui.Bordered(r, ProfilerGui.WindowBackground, ProfilerGui.SurfaceBorder),
-                style: PanelStyles.Get(_handle.Width ?? 0f), id: "panel"),
+                style: PanelStyles.Get(_handle.Width ?? 0f), id: "panel").Key,
             RootStyle, _handle.Context);
+    }
+
+    /// <summary>How many nodes the content built, for tests.</summary>
+    internal int NodeCount => _tree.NodeCount;
+
+    /// <summary>State the content keeps on the panel, for tests.</summary>
+    internal T? State<T>(string key) where T : class
+    {
+        return _tree.Nodes.Get<T>(_panel, key);
     }
 
     public override void DoWindowContents(Rect inRect)
@@ -144,10 +161,12 @@ internal sealed class PopoverWindow : Window
         return false;
     }
 
-    // Enter would otherwise go on to the window below, which closes on it.
+    // The window stack takes Enter before the content can. Used up either way, as it would otherwise go on to the
+    // window below, which closes on it.
     public override void OnAcceptKeyPressed()
     {
         Event.current.Use();
+        _handle.Accept?.Invoke();
     }
 
     public override void PostClose()

@@ -57,6 +57,22 @@ internal static class PopoverPlacement
     }
 
     /// <summary>
+    ///     The side of the anchor a placed popover ended up on, of <paramref name="asked" /> and its opposite.
+    /// </summary>
+    public static PopoverSide SideOf(Rect placed, Rect anchor, PopoverSide asked)
+    {
+        var other = Opposite(asked);
+        var there = other switch
+        {
+            PopoverSide.Top => placed.yMax <= anchor.yMin,
+            PopoverSide.Bottom => placed.yMin >= anchor.yMax,
+            PopoverSide.Left => placed.xMax <= anchor.xMin,
+            _ => placed.xMin >= anchor.xMax
+        };
+        return there ? other : asked;
+    }
+
+    /// <summary>
     ///     How tall a popover may be: above or below its anchor, the larger of the two rooms, so it never has to cover
     ///     the anchor; beside it, the screen.
     /// </summary>

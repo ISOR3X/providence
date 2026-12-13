@@ -109,6 +109,8 @@ internal class Window_ComponentShowcase : Window
     private string _plain = "Some text";
     private bool _popover;
     private string _popoverName = "Randy";
+    private string? _selectedItem;
+    private Color _selectedColor = Swatches[1];
     private bool _rightOpen;
     private int _scale = 64;
     private string _section = Sections[0];
@@ -172,6 +174,7 @@ internal class Window_ComponentShowcase : Window
                         case Tab.Panels: PanelsTab(page); break;
                         case Tab.Menus: MenusTab(page); break;
                         case Tab.Popover: PopoverTab(page); break;
+                        case Tab.SelectMenu: SelectMenuTab(page); break;
                         case Tab.Styling: StylingTab(page); break;
                         case Tab.Layers: LayersTab(page); break;
                     }
@@ -668,6 +671,23 @@ internal class Window_ComponentShowcase : Window
             }, width: 200f));
     }
 
+    private void SelectMenuTab(UIBranch page)
+    {
+        Section(page, "Many items",
+            "Type to search; Up, Down and Enter pick without the mouse. Only the rows in view are built.", r =>
+            {
+                r.SelectMenu(_listItems, _selectedItem, item => item, item => _selectedItem = item,
+                    style: Box().W(220f));
+                r.Text($"Selected: {_selectedItem ?? "nothing"}", HintStyle);
+            });
+        Section(page, "Icons and disabled items", "A disabled item says why on hover.", r =>
+            r.SelectMenu(Swatches, _selectedColor, color => $"#{ColorUtility.ToHtmlStringRGB(color)}",
+                color => _selectedColor = color, icon: _ => BaseContent.WhiteTex, iconColor: color => color,
+                disabledReason: color => color == Swatches[2] ? "Out of paint" : null, style: Box().W(220f)));
+        Section(page, "Disabled", "", r =>
+            r.SelectMenu(_listItems, _listItems[0], item => item, _ => { }, disabled: true, style: Box().W(220f)));
+    }
+
     private List<FloatMenuOption> DemoMenu()
     {
         return
@@ -832,6 +852,7 @@ internal class Window_ComponentShowcase : Window
         Panels,
         Menus,
         Popover,
+        SelectMenu,
         Styling,
         Layers
     }

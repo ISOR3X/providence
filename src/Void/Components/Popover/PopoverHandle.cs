@@ -9,6 +9,9 @@ namespace Void;
 /// </summary>
 public sealed class PopoverHandle
 {
+    /// <summary>What Enter does while the popover is open; its content sets it, if anything.</summary>
+    internal Action? Accept;
+
     internal PopoverAlign Align;
 
     /// <summary>The trigger on screen, as of <see cref="SeenFrame" />.</summary>
@@ -44,8 +47,14 @@ public sealed class PopoverHandle
 
     public void Close()
     {
-        // Silent if it is not open any more.
-        Window?.Close();
+        Close(false);
+    }
+
+    /// <param name="silent">For what makes a sound of its own as it closes the popover.</param>
+    internal void Close(bool silent)
+    {
+        // Silent in any case if it is not open any more.
+        Window?.Close(!silent);
         Window = null;
     }
 

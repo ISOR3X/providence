@@ -14,21 +14,25 @@ public class ThingSection_Material() : ThingSection("Material")
 
     protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
-        var stuff = t.Stuff;
-        b.FormField("Material", b2 => b2.Button(stuff != null ? CrumbInfo.Label(stuff) : "None",
-            stuff != null ? Widgets.GetIconFor(stuff) : null, stuff?.uiIconColor,
-            _ => OpenStuffChangeMenuFor(t), style: Box().W(180f)));
+        b.FormField("Material", b2 => b2.SelectMenu(
+            GenStuff.AllowedStuffsFor(t.def).OrderBy(s => CrumbInfo.Label(s)), t.Stuff,
+            s => CrumbInfo.Label(s), s => SetStuff(t, s),
+            icon: s => Widgets.GetIconFor(s), iconColor: s => s.uiIconColor, placeholder: "None",
+            style: Box().W(180f)));
     }
 
     public static void OpenStuffChangeMenuFor(Thing thing)
     {
         Find.WindowStack.Add(new FloatMenu(GenStuff.AllowedStuffsFor(thing.def).Select(stuff =>
-            new FloatMenuOption(CrumbInfo.Label(stuff), () =>
-            {
-                thing.SetStuffDirect(stuff);
-                // Clothes and the like take their color from what they are made of.
-                if (thing.TryGetComp<CompColorable>() != null) thing.SetColor(stuff.stuffProps.color);
-                Refresh(thing);
-            }, Widgets.GetIconFor(stuff), stuff.uiIconColor)).ToList()));
+            new FloatMenuOption(CrumbInfo.Label(stuff), () => SetStuff(thing, stuff),
+                Widgets.GetIconFor(stuff), stuff.uiIconColor)).ToList()));
+    }
+
+    private static void SetStuff(Thing thing, ThingDef stuff)
+    {
+        thing.SetStuffDirect(stuff);
+        // Clothes and the like take their color from what they are made of.
+        if (thing.TryGetComp<CompColorable>() != null) thing.SetColor(stuff.stuffProps.color);
+        Refresh(thing);
     }
 }
