@@ -1,7 +1,14 @@
 namespace Void.Dev.Tests;
 
 /// <summary>One test: the suite it belongs to, its name, and what it does.</summary>
-public sealed record TestCase(string Suite, string Name, Action Run, bool NeedsPaint = false);
+public sealed record TestCase(string Suite, string Name, Action Run, bool NeedsPaint = false)
+{
+    /// <summary>
+    ///     For a test that takes more than one frame, such as one with windows on the stack: run in place of
+    ///     <see cref="Run" />, one step each repaint.
+    /// </summary>
+    public Func<System.Collections.IEnumerator>? Steps { get; init; }
+}
 
 /// <summary>
 ///     How a test says what is wrong. A test fails on anything it <see cref="Expect" />s that is not so, on an

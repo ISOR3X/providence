@@ -108,6 +108,7 @@ internal class Window_ComponentShowcase : Window
     private int _picked = 3;
     private string _plain = "Some text";
     private bool _popover;
+    private string _popoverName = "Randy";
     private bool _rightOpen;
     private int _scale = 64;
     private string _section = Sections[0];
@@ -170,6 +171,7 @@ internal class Window_ComponentShowcase : Window
                         case Tab.HorizontalList: HorizontalListTab(page); break;
                         case Tab.Panels: PanelsTab(page); break;
                         case Tab.Menus: MenusTab(page); break;
+                        case Tab.Popover: PopoverTab(page); break;
                         case Tab.Styling: StylingTab(page); break;
                         case Tab.Layers: LayersTab(page); break;
                     }
@@ -587,6 +589,85 @@ internal class Window_ComponentShowcase : Window
             });
     }
 
+    private void PopoverTab(UIBranch page)
+    {
+        Section(page, "Popover",
+            "A window next to its trigger. A click elsewhere or Esc closes it, the trigger toggles it, and a text field " +
+            "in it takes the keyboard.", r =>
+            {
+                r.Popover((t, popover) => t.Button("Rename", onClick: _ => popover.Toggle()), (p, popover) =>
+                {
+                    p.Text("Name").Font(GameFont.Tiny);
+                    p.Input(_popoverName, v => _popoverName = v, autoFocus: true);
+                    p.Button("Done", onClick: _ => popover.Close());
+                });
+                r.Text($"Name: {_popoverName}", HintStyle);
+            });
+        Section(page, "Sides", "The opposite side is taken where there is no room on screen.", r =>
+        {
+            foreach (var side in (PopoverSide[])Enum.GetValues(typeof(PopoverSide)))
+                r.Popover((t, popover) => t.Button(side.ToString(), onClick: _ => popover.Toggle()),
+                    (p, _) => p.Text($"On the {side.ToString().ToLowerInvariant()} of its button"),
+                    side, PopoverAlign.Center, id: side.ToString());
+        });
+        Section(page, "In a scroll view",
+            "Open one and scroll the box: the popover follows its row, and closes when the row is out of sight.", r =>
+            {
+                r.Div(view =>
+                {
+                    for (var i = 1; i <= 12; i++)
+                    {
+                        var index = i;
+                        view.Popover(
+                            (t, popover) => t.Button($"Row {index}", onClick: _ => popover.Toggle()),
+                            (p, popover) =>
+                            {
+                                for (var option = 1; option <= 3; option++)
+                                {
+                                    var picked = $"row {index}, option {option}";
+                                    p.Button($"Option {option}", variant: ComponentVariant.Ghost, onClick: _ =>
+                                    {
+                                        Click(picked);
+                                        popover.Close();
+                                    }, id: $"option{option}");
+                                }
+                            }, PopoverSide.Right, width: 160f, id: $"popoverRow{index}");
+                    }
+                }, Border).Column(GenUI.GapTiny).Size(240f, 140f).P(1f).OverflowYScroll();
+                r.Text($"Last click: {_event}", HintStyle);
+            });
+        Section(page, "Nested", "A popover opened from inside one. Esc and clicks in the first close the second only.",
+            r => r.Popover((t, popover) => t.Button("Save", onClick: _ => popover.Toggle()), (p, popover) =>
+            {
+                p.Button("Save pawn", variant: ComponentVariant.Ghost, onClick: _ =>
+                {
+                    Click("Save pawn");
+                    popover.Close();
+                });
+                p.Popover(
+                    (t, export) => t.Button("Export ›", variant: ComponentVariant.Ghost, onClick: _ => export.Toggle()),
+                    (inner, _) =>
+                    {
+                        inner.Button("As XML", variant: ComponentVariant.Ghost, onClick: _ =>
+                        {
+                            Click("Export as XML");
+                            popover.Close();
+                        });
+                        inner.Checkbox(_hints, v => _hints = v);
+                    }, PopoverSide.Right);
+            }, width: 160f));
+        Section(page, "Long content", "Higher than the room there is, so it scrolls inside.", r =>
+            r.Popover((t, popover) => t.Button("200 items", onClick: _ => popover.Toggle()), (p, popover) =>
+            {
+                foreach (var item in _listItems)
+                    p.Button(item, variant: ComponentVariant.Ghost, onClick: _ =>
+                    {
+                        Click(item);
+                        popover.Close();
+                    }, id: item).FlexNone();
+            }, width: 200f));
+    }
+
     private List<FloatMenuOption> DemoMenu()
     {
         return
@@ -750,6 +831,7 @@ internal class Window_ComponentShowcase : Window
         HorizontalList,
         Panels,
         Menus,
+        Popover,
         Styling,
         Layers
     }

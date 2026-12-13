@@ -23,9 +23,6 @@ public abstract class DevWindow : Window
     private Rect _restoreRect;
     private bool _settingsOpen;
 
-    /// <summary>The height the content needed, last time it was drawn. Only measured with <see cref="FitToContent" />.</summary>
-    protected float contentHeight;
-
     protected DevWindow()
     {
         doWindowBackground = false;
@@ -44,20 +41,10 @@ public abstract class DevWindow : Window
     public override float Margin => 0f;
     public override bool IsDebug => true;
 
-    /// <summary>Whether the title bar (with its close button) is drawn. Popovers turn it off.</summary>
-    protected virtual bool ShowTitleBar => true;
-
-    /// <summary>
-    ///     Whether <see cref="contentHeight" /> is measured. That lays the content out with no height limit, so anything that
-    ///     fills the window (<c>Flex1</c>, <c>SizeFull</c>) shrinks to its content instead: leave it off for windows that
-    ///     fill their size.
-    /// </summary>
-    protected virtual bool FitToContent => false;
-
     /// <summary>
     ///     Style of the div the window's contents are added to. Whatever it sets replaces the default (a padded column that
-    ///     takes the space left under the title bar); whatever it leaves unset keeps the default. A window with a title bar
-    ///     should keep <c>Flex1().MinHeight(0f)</c>, or its content runs off the bottom.
+    ///     takes the space left under the title bar); whatever it leaves unset keeps the default. It should keep
+    ///     <c>Flex1().MinHeight(0f)</c>, or its content runs off the bottom.
     /// </summary>
     protected virtual Style? ContentStyle => null;
 
@@ -97,7 +84,7 @@ public abstract class DevWindow : Window
 
         _tree.Build(b =>
         {
-            if (ShowTitleBar) DrawTitleBar(b, isFocused);
+            DrawTitleBar(b, isFocused);
 
             b.Div(DoWindowContents, style: ContentStyle?.Merge(DefaultContentStyle) ?? DefaultContentStyle);
 
@@ -111,29 +98,25 @@ public abstract class DevWindow : Window
                     ProfilerGui.Fill(r.LeftPartPixels(1f), ProfilerGui.Divider);
                 }, blocksInput: true);
         }, Column().SizeFull());
-        if (FitToContent) contentHeight = _tree.DrawMeasured(inRect);
-        else _tree.Draw(inRect);
+        _tree.Draw(inRect);
 
         _grip.Paint(windowRect.size);
 
         // After the tree, so the title bar's buttons take their clicks first (the first control to use a click wins).
-        // A window without a title bar has nothing else to grab, so it drags from anywhere.
-        GUI.DragWindow(ShowTitleBar
-            ? new Rect(0f, 0f, windowRect.width, TitleBarHeight)
-            : new Rect(0f, 0f, windowRect.width, windowRect.height));
+        GUI.DragWindow(new Rect(0f, 0f, windowRect.width, TitleBarHeight));
     }
 
     public abstract void DoWindowContents(UIBranch b);
 
     /// <summary>
-    ///     Similar to the Frame Profiler but this ignores FloatMenus and Tooltips
+    ///     Similar to the Frame Profiler but this ignores FloatMenus, popovers and Tooltips
     /// </summary>
     private bool IsTopmost()
     {
         var windows = Find.WindowStack.Windows;
         for (var i = windows.Count - 1; i >= 0; i--)
         {
-            if (windows[i] is ImmediateWindow or FloatMenu) continue;
+            if (windows[i] is ImmediateWindow or FloatMenu or PopoverWindow) continue;
             return windows[i] == this;
         }
 

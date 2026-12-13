@@ -1,0 +1,68 @@
+using UnityEngine;
+using Verse;
+
+namespace Void;
+
+/// <summary>
+///     One popover of a tree, as its trigger and its content see it: whether it is open, and how to open or close it.
+///     It is kept on the popover's node, so it is the same one for as long as that node is there.
+/// </summary>
+public sealed class PopoverHandle
+{
+    internal PopoverAlign Align;
+
+    /// <summary>The trigger on screen, as of <see cref="SeenFrame" />.</summary>
+    internal Rect Anchor;
+
+    internal Action<UIBranch, PopoverHandle> Content = null!;
+    internal RenderContext Context = RenderContext.Empty;
+
+    /// <summary>The window the trigger was last drawn in.</summary>
+    internal Window? Owner;
+
+    /// <summary>
+    ///     The frame the trigger was last drawn in. A popover whose trigger is no longer drawn (scrolled out of sight,
+    ///     on another tab, its window closed) closes.
+    /// </summary>
+    internal int SeenFrame = -1;
+
+    internal PopoverSide Side;
+    internal float? Width;
+    internal PopoverWindow? Window;
+
+    public bool IsOpen => Window is { Closing: false } window && Find.WindowStack.IsOpen(window);
+
+    /// <summary>Opens the popover next to its trigger. Does nothing if it is open already.</summary>
+    public void Open()
+    {
+        if (IsOpen) return;
+        // One that is still waiting to close would be in the way of its replacement.
+        Window?.Close(false);
+        Window = new PopoverWindow(this, Owner);
+        Find.WindowStack.Add(Window);
+    }
+
+    public void Close()
+    {
+        // Silent if it is not open any more.
+        Window?.Close();
+        Window = null;
+    }
+
+    public void Toggle()
+    {
+        if (IsOpen) Close();
+        else Open();
+    }
+
+    /// <summary>Notes where the trigger is, from its draw callback.</summary>
+    internal void Track(Rect rect)
+    {
+        // Only a repaint: inside a clip that does not hold the mouse, other events do not have usable coordinates.
+        if (Event.current.type != EventType.Repaint) return;
+
+        Anchor = UI.GUIToScreenRect(rect);
+        Owner = Find.WindowStack.currentlyDrawnWindow;
+        SeenFrame = Time.frameCount;
+    }
+}

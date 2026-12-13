@@ -90,15 +90,13 @@ public unsafe class UITree : IDisposable
     private bool _inputSinceBuild;
 
     /// <summary>The area and build the layouts in <see cref="Frame" /> were computed for, to reuse them if neither changed.</summary>
-    private (Rect rect, float availableHeight, int build)? _laidOutFor;
+    private (Rect rect, int build)? _laidOutFor;
 
     // Null when the native library is unusable (see VoidMod.NativeReady): then nothing is built, laid out or drawn.
     private VoidTree* _native = VoidMod.NativeReady ? void_tree_new() : null;
 
     /// <summary>The node a click began on, until the mouse is released: a click is a press and a release on the same node.</summary>
     private (ulong key, uint generation, MouseButton button)? _pressed;
-
-    private float _rootHeight;
 
     /// <summary>The overlay that notes what is drawn: only during a paint with debug drawing on.</summary>
     internal DebugOverlay? Debugging { get; private set; }
@@ -191,21 +189,19 @@ public unsafe class UITree : IDisposable
         }
     }
 
-    public void Draw(Rect rect)
-    {
-        LayOutAndDraw(rect, rect.height);
-    }
-
     /// <summary>
-    ///     Draws with an unconstrained height and returns the height the content actually needed,
-    ///     for windows that resize to fit their contents.
+    ///     Lays the built frame out in <paramref name="area" /> without drawing it, and returns the size of the root's
+    ///     first child, for a window that takes its size from it. A <see cref="Draw" /> of the same area that follows
+    ///     uses the same layout.
     /// </summary>
-    public float DrawMeasured(Rect rect)
+    internal Vector2 MeasureFirstChild(Rect area)
     {
-        return LayOutAndDraw(rect, float.PositiveInfinity);
+        if (_disposed || _native == null || Frame.Count < 2) return default;
+        if (_laidOutFor != (area, _buildCount)) LayOut(area);
+        return new Vector2(Frame.Layouts[1].width, Frame.Layouts[1].height);
     }
 
-    private float LayOutAndDraw(Rect rect, float availableHeight)
+    public void Draw(Rect rect)
     {
         // Read before drawing: a callback can mark the event as used.
         var type = Event.current.type;
@@ -219,14 +215,13 @@ public unsafe class UITree : IDisposable
                     : "This view failed to draw. The log has the error.");
             }
 
-        if (_disposed || unavailable || Frame.Count == 0 || type == EventType.Layout) return _rootHeight;
+        if (_disposed || unavailable || Frame.Count == 0 || type == EventType.Layout) return;
 
-        if (_laidOutFor != (rect, availableHeight, _buildCount)) LayOut(rect, availableHeight);
+        if (_laidOutFor != (rect, _buildCount)) LayOut(rect);
 
         DrawNodes();
 
         if (CanChangeState(type)) _inputSinceBuild = true;
-        return _rootHeight;
     }
 
     /// <summary>
@@ -240,7 +235,7 @@ public unsafe class UITree : IDisposable
             or EventType.Ignore);
     }
 
-    private void LayOut(Rect rect, float availableHeight)
+    private void LayOut(Rect rect)
     {
         FrameResult result;
         fixed (NodeRecord* records = Frame.Records)
@@ -250,7 +245,7 @@ public unsafe class UITree : IDisposable
             Measurer.Frame = Frame;
             try
             {
-                Check(void_frame(_native, records, (uint)Frame.Count, rect.width, availableHeight, rect.x, rect.y,
+                Check(void_frame(_native, records, (uint)Frame.Count, rect.width, rect.height, rect.x, rect.y,
                     layouts, &result), nameof(void_frame));
             }
             finally
@@ -259,8 +254,7 @@ public unsafe class UITree : IDisposable
             }
         }
 
-        _laidOutFor = (rect, availableHeight, _buildCount);
-        _rootHeight = result.root_height;
+        _laidOutFor = (rect, _buildCount);
         LastFrameLaidOut = result.laid_out != 0;
     }
 

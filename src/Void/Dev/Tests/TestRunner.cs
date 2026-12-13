@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Text;
 using UnityEngine;
 using Verse;
@@ -20,7 +21,8 @@ public static class TestRunner
     private static readonly List<Func<IEnumerable<TestCase>>> Suites =
     [
         HandlerTests.Cases, MaskingTests.Cases, LayerTests.Cases, StateTests.Cases, StyleTests.Cases,
-        ShowcaseTests.Cases, DebugOverlayTests.Cases, WindowGripTests.Cases, ScrollViewTests.Cases
+        ShowcaseTests.Cases, DebugOverlayTests.Cases, WindowGripTests.Cases, ScrollViewTests.Cases,
+        PopoverTests.Cases
     ];
 
     private static readonly List<Action> Setups = [];
@@ -30,6 +32,8 @@ public static class TestRunner
     private static bool _done;
     private static bool _started;
     private static List<TestCase>? _paintCases;
+    private static readonly Queue<TestCase> SteppedCases = [];
+    private static (TestCase testCase, IEnumerator steps)? _stepping;
     private static int _failures;
 
     public static bool Requested => GameHarness.Flag("VoidTests");
@@ -61,6 +65,12 @@ public static class TestRunner
             return;
         }
 
+        if (type == EventType.Repaint && (_stepping != null || SteppedCases.Count > 0))
+        {
+            StepNext();
+            return;
+        }
+
         if (type != EventType.Layout || _started) return;
         GameHarness.Mute();
 
@@ -79,7 +89,7 @@ public static class TestRunner
         try
         {
             RunAll();
-            if (_paintCases == null) Finish(null);
+            if (_paintCases == null && SteppedCases.Count == 0) Finish(null);
         }
         catch (Exception e)
         {
@@ -94,6 +104,8 @@ public static class TestRunner
         var filter = GameHarness.Arg("VoidTestsFilter", "");
         var cases = Suites.SelectMany(s => s()).Where(c => Matches(c, filter)).ToList();
         if (cases.Count == 0) Fail("harness", $"no test matches the filter '{filter}'");
+        foreach (var testCase in cases.Where(c => c.Steps != null)) SteppedCases.Enqueue(testCase);
+        cases.RemoveAll(c => c.Steps != null);
         foreach (var testCase in cases.Where(c => !c.NeedsPaint)) Run(testCase);
         // Tests that draw UI need a real paint pass: the GUI clips and mouse position of a Layout event are not usable.
         var paint = cases.Where(c => c.NeedsPaint).ToList();
@@ -107,7 +119,7 @@ public static class TestRunner
         try
         {
             foreach (var testCase in cases) Run(testCase);
-            Finish(null);
+            if (SteppedCases.Count == 0) Finish(null);
         }
         catch (Exception e)
         {
@@ -131,10 +143,47 @@ public static class TestRunner
         }
         catch (Exception e)
         {
-            var frames = (e.StackTrace ?? "").Split('\n').Take(4).Select(l => l.Trim());
-            Problems.Add($"threw {e.GetType().Name}: {e.Message} at {string.Join(" < ", frames)}");
+            Threw(e);
         }
 
+        Conclude(testCase);
+    }
+
+    private static void StepNext()
+    {
+        if (_stepping == null)
+        {
+            Problems.Clear();
+            Errors.Clear();
+            var next = SteppedCases.Dequeue();
+            _stepping = (next, next.Steps!());
+        }
+
+        var (testCase, steps) = _stepping.Value;
+        try
+        {
+            if (steps.MoveNext()) return;
+        }
+        catch (Exception e)
+        {
+            Threw(e);
+        }
+
+        // Runs what the steps have in their finally blocks, also after one threw.
+        (steps as IDisposable)?.Dispose();
+        _stepping = null;
+        Conclude(testCase);
+        if (SteppedCases.Count == 0) Finish(null);
+    }
+
+    private static void Threw(Exception e)
+    {
+        var frames = (e.StackTrace ?? "").Split('\n').Take(4).Select(l => l.Trim());
+        Problems.Add($"threw {e.GetType().Name}: {e.Message} at {string.Join(" < ", frames)}");
+    }
+
+    private static void Conclude(TestCase testCase)
+    {
         foreach (var error in Errors) Problems.Add($"logged error: {error.Split('\n')[0]}");
         var name = $"{testCase.Suite}: {testCase.Name}";
         if (Problems.Count == 0) Report.AppendLine($"PASS  {name}");
