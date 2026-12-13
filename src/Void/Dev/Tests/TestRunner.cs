@@ -30,10 +30,10 @@ public static class TestRunner
     private static readonly StringBuilder Report = new();
     private static GameHarness.SaveLoader _loader = null!;
     private static bool _done;
-    private static bool _started;
-    private static List<TestCase>? _paintCases;
-    private static readonly Queue<TestCase> SteppedCases = [];
-    private static (TestCase testCase, IEnumerator steps)? _stepping;
+
+    /// <summary>The whole run, once the save is loaded: see <see cref="RunAll" />.</summary>
+    private static IEnumerator? _run;
+
     private static int _failures;
 
     public static bool Requested => GameHarness.Flag("VoidTests");
@@ -59,19 +59,13 @@ public static class TestRunner
     private static void Step(EventType type)
     {
         if (_done) return;
-        if (type == EventType.Repaint && _paintCases != null)
+        if (_run != null)
         {
-            RunPaintCases();
+            if (type == EventType.Repaint) Advance();
             return;
         }
 
-        if (type == EventType.Repaint && (_stepping != null || SteppedCases.Count > 0))
-        {
-            StepNext();
-            return;
-        }
-
-        if (type != EventType.Layout || _started) return;
+        if (type != EventType.Layout) return;
         GameHarness.Mute();
 
         try
@@ -85,11 +79,15 @@ public static class TestRunner
             return;
         }
 
-        _started = true;
+        _run = RunAll();
+        Advance();
+    }
+
+    private static void Advance()
+    {
         try
         {
-            RunAll();
-            if (_paintCases == null && SteppedCases.Count == 0) Finish(null);
+            if (!_run!.MoveNext()) Finish(null);
         }
         catch (Exception e)
         {
@@ -97,33 +95,24 @@ public static class TestRunner
         }
     }
 
-    private static void RunAll()
+    // Each yield waits for the next repaint.
+    private static IEnumerator RunAll()
     {
         foreach (var setup in Setups) setup();
 
         var filter = GameHarness.Arg("VoidTestsFilter", "");
         var cases = Suites.SelectMany(s => s()).Where(c => Matches(c, filter)).ToList();
         if (cases.Count == 0) Fail("harness", $"no test matches the filter '{filter}'");
-        foreach (var testCase in cases.Where(c => c.Steps != null)) SteppedCases.Enqueue(testCase);
-        cases.RemoveAll(c => c.Steps != null);
-        foreach (var testCase in cases.Where(c => !c.NeedsPaint)) Run(testCase);
-        // Tests that draw UI need a real paint pass: the GUI clips and mouse position of a Layout event are not usable.
-        var paint = cases.Where(c => c.NeedsPaint).ToList();
-        if (paint.Count > 0) _paintCases = paint;
-    }
+        foreach (var testCase in cases.Where(c => c.Steps == null && !c.NeedsPaint)) Run(testCase);
 
-    private static void RunPaintCases()
-    {
-        var cases = _paintCases!;
-        _paintCases = null;
-        try
+        // Tests that draw UI need a real paint pass: the GUI clips and mouse position of a Layout event are not usable.
+        yield return null;
+        foreach (var testCase in cases.Where(c => c.Steps == null && c.NeedsPaint)) Run(testCase);
+
+        foreach (var testCase in cases.Where(c => c.Steps != null))
         {
-            foreach (var testCase in cases) Run(testCase);
-            if (SteppedCases.Count == 0) Finish(null);
-        }
-        catch (Exception e)
-        {
-            Finish(e.ToString());
+            var steps = RunSteps(testCase);
+            while (steps.MoveNext()) yield return null;
         }
     }
 
@@ -149,31 +138,31 @@ public static class TestRunner
         Conclude(testCase);
     }
 
-    private static void StepNext()
+    /// <summary>A stepped test, one item for every repaint it waits for.</summary>
+    private static IEnumerator RunSteps(TestCase testCase)
     {
-        if (_stepping == null)
+        Problems.Clear();
+        Errors.Clear();
+        var steps = testCase.Steps!();
+        while (true)
         {
-            Problems.Clear();
-            Errors.Clear();
-            var next = SteppedCases.Dequeue();
-            _stepping = (next, next.Steps!());
-        }
+            var wait = 0;
+            try
+            {
+                if (steps.MoveNext()) wait = steps.Current as int? ?? 1;
+            }
+            catch (Exception e)
+            {
+                Threw(e);
+            }
 
-        var (testCase, steps) = _stepping.Value;
-        try
-        {
-            if (steps.MoveNext()) return;
-        }
-        catch (Exception e)
-        {
-            Threw(e);
+            if (wait == 0) break;
+            for (var i = 0; i < wait; i++) yield return null;
         }
 
         // Runs what the steps have in their finally blocks, also after one threw.
         (steps as IDisposable)?.Dispose();
-        _stepping = null;
         Conclude(testCase);
-        if (SteppedCases.Count == 0) Finish(null);
     }
 
     private static void Threw(Exception e)

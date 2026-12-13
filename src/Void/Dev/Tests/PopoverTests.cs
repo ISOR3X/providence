@@ -17,15 +17,33 @@ internal static class PopoverTests
         yield return new TestCase("popover", "it goes to its side of the anchor, flips, and stays on screen",
             Placement);
         yield return new TestCase("popover", "it follows its trigger and closes once that is out of sight",
-            static () => { }) { Steps = () => Tracking(1f) };
+            () => WithHost((window, handle) => Tracking(window, handle, 1f)));
         yield return new TestCase("popover", "it follows its trigger at another UI scale",
-            static () => { }) { Steps = () => Tracking(1.5f) };
+            () => WithHost((window, handle) => Tracking(window, handle, 1.5f)));
         yield return new TestCase("popover", "it takes the keyboard, and closes on Esc and clicks elsewhere",
-            static () => { }) { Steps = Closing };
+            () => WithHost(Closing));
         yield return new TestCase("popover", "content taller than the room scrolls inside it",
-            static () => { }) { Steps = LongContent };
+            () => WithHost(LongContent, 5000f));
         yield return new TestCase("popover", "a popover in a popover is on top of it and closes with it",
-            static () => { }) { Steps = Nesting };
+            () => WithHost(Nesting));
+    }
+
+    /// <summary>Runs steps with a <see cref="Host" /> on the window stack that has drawn its trigger.</summary>
+    private static IEnumerator WithHost(Func<Host, PopoverHandle, IEnumerator> body, float contentHeight = 0f)
+    {
+        var window = new Host { ContentHeight = contentHeight };
+        try
+        {
+            Find.WindowStack.Add(window);
+            yield return 5;
+
+            var steps = body(window, window.Handle!);
+            while (steps.MoveNext()) yield return steps.Current;
+        }
+        finally
+        {
+            Find.WindowStack.TryRemove(window, false);
+        }
     }
 
     private static void Placement()
@@ -54,32 +72,29 @@ internal static class PopoverTests
         }
     }
 
-    private static IEnumerator Tracking(float scale)
+    private static IEnumerator Tracking(Host window, PopoverHandle handle, float scale)
     {
         var saved = Prefs.UIScale;
-        var window = new Host();
         try
         {
             Prefs.UIScale = scale;
-            Find.WindowStack.Add(window);
-            for (var i = 0; i < 5; i++) yield return null;
+            yield return 5;
 
-            var handle = window.Handle!;
             handle.Open();
-            for (var i = 0; i < 3; i++) yield return null;
+            yield return 3;
             Expect(handle.IsOpen, "it did not stay open");
             Placed("opened", 10f);
 
             window.ScrollTo(6f);
-            for (var i = 0; i < 3; i++) yield return null;
+            yield return 3;
             Placed("after scrolling", 4f);
 
             window.windowRect.x += 50f;
-            for (var i = 0; i < 3; i++) yield return null;
+            yield return 3;
             Placed("after moving the window", 4f);
 
             window.ScrollTo(80f);
-            for (var i = 0; i < 4; i++) yield return null;
+            yield return 4;
             Expect(!handle.IsOpen, "still open with its trigger scrolled out of sight");
 
             void Placed(string when, float below)
@@ -97,115 +112,85 @@ internal static class PopoverTests
         finally
         {
             Prefs.UIScale = saved;
-            Find.WindowStack.TryRemove(window, false);
         }
     }
 
-    private static IEnumerator Closing()
+    private static IEnumerator Closing(Host window, PopoverHandle handle)
     {
-        var window = new Host();
-        try
-        {
-            Find.WindowStack.Add(window);
-            for (var i = 0; i < 5; i++) yield return null;
-            var handle = window.Handle!;
+        handle.Open();
+        yield return 5;
+        var focused = GUI.GetNameOfFocusedControl();
+        Expect(focused.StartsWith("VoidInput"), $"the text field does not have the keyboard, but '{focused}'");
 
-            handle.Open();
-            for (var i = 0; i < 5; i++) yield return null;
-            var focused = GUI.GetNameOfFocusedControl();
-            Expect(focused.StartsWith("VoidInput"), $"the text field does not have the keyboard, but '{focused}'");
+        var popover = handle.Window!;
+        popover.ClickedOutside(window, handle.Anchor.center);
+        Expect(!popover.Closing, "a click on the trigger closed it, so the trigger would open it again");
 
-            var popover = handle.Window!;
-            popover.ClickedOutside(window, handle.Anchor.center);
-            Expect(!popover.Closing, "a click on the trigger closed it, so the trigger would open it again");
+        As(EventType.KeyDown, () => Find.WindowStack.Notify_PressedAccept());
+        Expect(handle.IsOpen && Find.WindowStack.IsOpen(window), "Enter closed a window");
 
-            As(EventType.KeyDown, () => Find.WindowStack.Notify_PressedAccept());
-            Expect(handle.IsOpen && Find.WindowStack.IsOpen(window), "Enter closed a window");
+        As(EventType.KeyDown, () => Find.WindowStack.Notify_PressedCancel());
+        Expect(!handle.IsOpen, "Esc did not close it");
+        Expect(Find.WindowStack.IsOpen(window), "Esc closed the window under it too");
 
-            As(EventType.KeyDown, () => Find.WindowStack.Notify_PressedCancel());
-            Expect(!handle.IsOpen, "Esc did not close it");
-            Expect(Find.WindowStack.IsOpen(window), "Esc closed the window under it too");
+        handle.Open();
+        yield return 3;
+        handle.Window!.ClickedOutside(window, handle.Anchor.center + new Vector2(0f, 200f));
+        yield return 2;
+        Expect(!handle.IsOpen, "a click elsewhere in the window did not close it");
+        Expect(handle.Window == null, "the trigger still holds on to the closed window");
 
-            handle.Open();
-            for (var i = 0; i < 3; i++) yield return null;
-            handle.Window!.ClickedOutside(window, handle.Anchor.center + new Vector2(0f, 200f));
-            yield return null;
-            yield return null;
-            Expect(!handle.IsOpen, "a click elsewhere in the window did not close it");
-            Expect(handle.Window == null, "the trigger still holds on to the closed window");
-
-            // The whole way through the window stack, which cannot lose a window while it tells them of a click.
-            handle.Open();
-            for (var i = 0; i < 3; i++) yield return null;
-            Find.WindowStack.Notify_ClickedInsideWindow(window);
-            yield return null;
-            yield return null;
-        }
-        finally
-        {
-            Find.WindowStack.TryRemove(window, false);
-        }
+        // The whole way through the window stack, which cannot lose a window while it tells them of a click.
+        handle.Open();
+        yield return 3;
+        Find.WindowStack.Notify_ClickedInsideWindow(window);
+        yield return 2;
     }
 
-    private static IEnumerator LongContent()
+    private static IEnumerator LongContent(Host window, PopoverHandle handle)
     {
-        var window = new Host { ContentHeight = 5000f };
-        try
-        {
-            Find.WindowStack.Add(window);
-            for (var i = 0; i < 5; i++) yield return null;
-            var handle = window.Handle!;
-
-            handle.Open();
-            for (var i = 0; i < 3; i++) yield return null;
-            var rect = handle.Window!.windowRect;
-            var room = PopoverPlacement.MaxHeight(handle.Anchor, new Vector2(UI.screenWidth, UI.screenHeight),
-                PopoverSide.Bottom);
-            Expect(rect.height > 0f && rect.height <= room, $"it is {rect.height} high in a room of {room}");
-            Expect(!rect.Overlaps(handle.Anchor), $"it covers its trigger: {rect} over {handle.Anchor}");
-        }
-        finally
-        {
-            Find.WindowStack.TryRemove(window, false);
-        }
+        handle.Open();
+        yield return 3;
+        var rect = handle.Window!.windowRect;
+        var room = PopoverPlacement.MaxHeight(handle.Anchor, new Vector2(UI.screenWidth, UI.screenHeight),
+            PopoverSide.Bottom);
+        Expect(rect.height > 0f && rect.height <= room, $"it is {rect.height} high in a room of {room}");
+        Expect(!rect.Overlaps(handle.Anchor), $"it covers its trigger: {rect} over {handle.Anchor}");
     }
 
-    private static IEnumerator Nesting()
+    private static IEnumerator Nesting(Host window, PopoverHandle parent)
     {
-        var window = new Host();
-        try
-        {
-            Find.WindowStack.Add(window);
-            for (var i = 0; i < 5; i++) yield return null;
-            var parent = window.Handle!;
+        parent.Open();
+        yield return 3;
+        var child = window.Child!;
+        child.Open();
+        yield return 3;
 
-            parent.Open();
-            for (var i = 0; i < 3; i++) yield return null;
-            var child = window.Child!;
-            child.Open();
-            for (var i = 0; i < 3; i++) yield return null;
+        Expect(parent.IsOpen && child.IsOpen, "both are not open");
+        var windows = Find.WindowStack.Windows;
+        Expect(windows.IndexOf(child.Window!) > windows.IndexOf(parent.Window!), "the inner one is not on top");
 
-            Expect(parent.IsOpen && child.IsOpen, "both are not open");
-            var windows = Find.WindowStack.Windows;
-            Expect(windows.IndexOf(child.Window!) > windows.IndexOf(parent.Window!), "the inner one is not on top");
+        var elsewhere = new Vector2(5f, 5f);
+        parent.Window!.ClickedOutside(child.Window, elsewhere);
+        Expect(!parent.Window.Closing, "a click in the inner one closed the outer one");
+        child.Window!.ClickedOutside(parent.Window, elsewhere);
+        Expect(child.Window.Closing, "a click in the outer one left the inner one open");
+        yield return null;
 
-            var elsewhere = new Vector2(5f, 5f);
-            parent.Window!.ClickedOutside(child.Window, elsewhere);
-            Expect(!parent.Window.Closing, "a click in the inner one closed the outer one");
-            child.Window!.ClickedOutside(parent.Window, elsewhere);
-            Expect(child.Window.Closing, "a click in the outer one left the inner one open");
-            yield return null;
+        child.Open();
+        yield return 3;
+        parent.Close();
+        yield return 4;
+        Expect(!child.IsOpen, "the inner one stayed open without the outer one");
 
-            child.Open();
-            for (var i = 0; i < 3; i++) yield return null;
-            parent.Close();
-            for (var i = 0; i < 4; i++) yield return null;
-            Expect(!child.IsOpen, "the inner one stayed open without the outer one");
-        }
-        finally
-        {
-            Find.WindowStack.TryRemove(window, false);
-        }
+        parent.Open();
+        yield return 3;
+        child = window.Child!;
+        child.Open();
+        yield return 3;
+        child.CloseAll();
+        yield return 4;
+        Expect(!parent.IsOpen && !child.IsOpen, "closing all from the inner one left a popover open");
     }
 
     private static void As(EventType type, Action action)

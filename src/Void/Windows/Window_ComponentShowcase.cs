@@ -646,12 +646,12 @@ internal class Window_ComponentShowcase : Window
                 });
                 p.Popover(
                     (t, export) => t.Button("Export ›", variant: ComponentVariant.Ghost, onClick: _ => export.Toggle()),
-                    (inner, _) =>
+                    (inner, export) =>
                     {
                         inner.Button("As XML", variant: ComponentVariant.Ghost, onClick: _ =>
                         {
                             Click("Export as XML");
-                            popover.Close();
+                            export.CloseAll();
                         });
                         inner.Checkbox(_hints, v => _hints = v);
                     }, PopoverSide.Right);

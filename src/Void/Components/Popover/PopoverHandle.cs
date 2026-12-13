@@ -49,6 +49,17 @@ public sealed class PopoverHandle
         Window = null;
     }
 
+    /// <summary>
+    ///     Closes this popover and every popover it was opened from, as after choosing something in a submenu. The ones
+    ///     inside close by themselves, once their triggers are no longer drawn.
+    /// </summary>
+    public void CloseAll()
+    {
+        var window = Window;
+        while (window?.Owner is PopoverWindow outer) window = outer;
+        window?.Close();
+    }
+
     public void Toggle()
     {
         if (IsOpen) Close();

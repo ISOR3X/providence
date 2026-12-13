@@ -27,9 +27,6 @@ public readonly ref struct UIBranch
 
     internal RenderContext Context { get; }
 
-    /// <summary>The node this branch adds to.</summary>
-    internal ulong Key => _key;
-
     /// <summary>
     ///     State stored on the branch node, saved across frames, found by its type and <paramref name="key" />.
     ///     Should only store light component data, e.g. scroll position & input buffers.

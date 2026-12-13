@@ -123,6 +123,12 @@ public unsafe class UITree : IDisposable
 
     public void Build(Action<UIBranch> builder, Style? style = null)
     {
+        Build(builder, style, null);
+    }
+
+    /// <param name="context">What the root branch provides, for a tree that goes on from a branch of another.</param>
+    internal void Build(Action<UIBranch> builder, Style? style, RenderContext? context)
+    {
         // Once per frame, unless an input event came in since: see _inputSinceBuild.
         if (_disposed || _native == null || (_builtFrame == Time.frameCount && !_inputSinceBuild)) return;
 
@@ -132,7 +138,7 @@ public unsafe class UITree : IDisposable
         var root = Frame.Open(NodeTable.Root, null, style, null);
         try
         {
-            builder(new UIBranch(this, NodeTable.Root));
+            builder(new UIBranch(this, NodeTable.Root, context));
             _failed = false;
         }
         catch (Exception e)

@@ -13,16 +13,14 @@ namespace Void;
 /// </summary>
 internal sealed class PopoverWindow : Window
 {
-    /// <summary>
-    ///     The most height there is room for is rounded down to whole steps of this, so that a trigger being scrolled does
-    ///     not ask for a new style at every position: a style, once used, is kept for good.
-    /// </summary>
-    private const float HeightStep = 16f;
+    /// <summary>As large as the area, so the panel shrinks to the room there is and scrolls.</summary>
+    private static readonly Style RootStyle = Column().ItemsStart().SizeFull().Freeze();
 
-    private static readonly StyleCache<(float maxHeight, float? width)> PanelStyles = new(k =>
+    /// <summary>The panel by its width; 0 is as wide as the content.</summary>
+    private static readonly StyleCache<float> PanelStyles = new(width =>
     {
-        var style = Column(GenUI.GapTiny).P(GenUI.GapSmall).OverflowYAuto().MaxH(k.maxHeight);
-        if (k.width is { } width) style.W(width);
+        var style = Column(GenUI.GapTiny).P(GenUI.GapSmall).OverflowYAuto();
+        if (width > 0f) style.W(width);
         return style;
     });
 
@@ -57,6 +55,9 @@ internal sealed class PopoverWindow : Window
     public override float Margin => 0f;
     public override bool IsDebug => true;
 
+    /// <summary>The window the trigger is in: another popover's, if this one was opened from inside one.</summary>
+    internal Window? Owner => _owner;
+
     /// <summary>
     ///     A click elsewhere happened. The window closes on the next update: the window stack is going through its
     ///     windows when it says so, and cannot lose one then.
@@ -83,8 +84,7 @@ internal sealed class PopoverWindow : Window
         if (!Find.WindowStack.IsOpen(this)) return;
 
         var screen = new Vector2(UI.screenWidth, UI.screenHeight);
-        var room = PopoverPlacement.MaxHeight(_handle.Anchor, screen, _handle.Side);
-        _area = new Rect(0f, 0f, screen.x, Mathf.Floor(room / HeightStep) * HeightStep);
+        _area = new Rect(0f, 0f, screen.x, PopoverPlacement.MaxHeight(_handle.Anchor, screen, _handle.Side));
         Build();
 
         var size = _tree.MeasureFirstChild(_area);
@@ -97,17 +97,11 @@ internal sealed class PopoverWindow : Window
 
     private void Build()
     {
-        _tree.Build(root =>
-        {
-            var branch = new UIBranch(_tree, root.Key, _handle.Context);
-            branch.Div(panel => _handle.Content(panel, _handle), r =>
-            {
-                ProfilerGui.Fill(r, ProfilerGui.SurfaceBorder);
-                ProfilerGui.Fill(r.ContractedBy(1f), ProfilerGui.WindowBackground);
-            },
-                // The room bounds the panel, not the space it is laid out in: a root grows with its content regardless.
-                style: PanelStyles.Get((_area.height, _handle.Width)), id: "panel");
-        }, Column().ItemsStart());
+        _tree.Build(
+            root => root.Div(panel => _handle.Content(panel, _handle),
+                r => ProfilerGui.Bordered(r, ProfilerGui.WindowBackground, ProfilerGui.SurfaceBorder),
+                style: PanelStyles.Get(_handle.Width ?? 0f), id: "panel"),
+            RootStyle, _handle.Context);
     }
 
     public override void DoWindowContents(Rect inRect)
