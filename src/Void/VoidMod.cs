@@ -28,33 +28,29 @@ public class VoidMod : Mod
     private static bool LoadNativeLibrary(string modRoot, string name)
     {
         string path;
-        IntPtr handle;
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-        {
             path = Path.Combine(modRoot, "Native", "win-x64", $"{name}.dll");
-            handle = LoadLibraryW(path);
-        }
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-        {
             path = Path.Combine(modRoot, "Native", "linux-x64", $"lib{name}.so");
-            handle = Dlopen(path, 2 /* RTLD_NOW */);
-        }
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-        {
             path = Path.Combine(modRoot, "Native", "osx-arm64", $"lib{name}.dylib");
-            handle = Dlopen(path, 2 /* RTLD_NOW */);
-        }
         else
         {
             Log.Error($"[{ModName}] Unknown OS: {name} native library not loaded.");
             return false;
         }
 
-        if (handle == IntPtr.Zero)
+        // NativeLibrary wraps LoadLibrary/dlopen for us. Importing dlopen from "libdl.so" by hand fails on current
+        // Linux distros, where glibc 2.34+ folded libdl into libc and only ships libdl.so.2.
+        if (!NativeLibrary.TryLoad(path, out var handle))
         {
             Log.Error($"[{ModName}] Could not load {name} from {path}.");
             return false;
         }
+
+        // Make the [DllImport("void_native")] calls resolve to this exact handle instead of probing by name.
+        NativeLibrary.SetDllImportResolver(typeof(VoidMod).Assembly,
+            (libraryName, _, _) => libraryName == name ? handle : IntPtr.Zero);
 
         Log.Message($"[{ModName}] Loaded {name}: handle={handle}");
         return true;
@@ -79,10 +75,4 @@ public class VoidMod : Mod
             Log.Error($"[{ModName}] Initializing void_native failed: {e}");
         }
     }
-
-    [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "LoadLibraryW")]
-    private static extern IntPtr LoadLibraryW([MarshalAs(UnmanagedType.LPWStr)] string lpFileName);
-
-    [DllImport("libdl.so", EntryPoint = "dlopen")]
-    private static extern IntPtr Dlopen(string filename, int flags);
 }
