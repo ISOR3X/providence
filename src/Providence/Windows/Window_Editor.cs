@@ -56,45 +56,46 @@ internal class Window_Editor : DevWindow, IEditorContext
 
     protected override void DoTitleBarLeadingButtons(UIBranch b)
     {
-        b.HamburgerButton(() =>
-        {
-            State.Target.TryGetTarget(out var target);
-            Find.WindowStack.Add(new FloatMenu(MenuOptions(target)));
-        }).Tooltip(() => "Menu");
+        State.Target.TryGetTarget(out var target);
+        b.DropdownMenu((t, menu) => t.HamburgerButton(menu.Toggle).Tooltip(() => "Menu"), MenuItems(target),
+            style: Box().SelfCenter());
 
         b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open)
             .Tooltip(() => _sidebarOpen ? "Hide the explorer" : "Show the explorer");
     }
 
     /// <summary>
-    ///     The rows of the menu in the title bar: Save and Load, each with what <paramref name="target" /> can do. A
-    ///     pawn can be saved and loaded; with nothing else to offer, a row without an action shows that.
+    ///     The menu in the title bar: Save and Load, each with what <paramref name="target" /> can do. A pawn can be
+    ///     saved and loaded; with nothing else to offer, an item that cannot be picked says so.
     /// </summary>
-    private List<FloatMenuOption> MenuOptions(object? target)
+    private List<MenuItem> MenuItems(object? target)
     {
         var pawn = target as Pawn;
 
         return
         [
-            new FloatMenuOptionSubmenu("Save",
-            [
-                pawn != null
-                    ? new FloatMenuOption(pawn.LabelShortCap,
-                        () => Find.WindowStack.Add(new Window_SavePawn(pawn, this)), pawn, Color.white)
-                    : NoOptions()
-            ]),
-            new FloatMenuOptionSubmenu("Load",
-            [
+            new MenuItem("Save")
+            {
+                Children =
+                [
+                    pawn != null
+                        ? new MenuItem(pawn.LabelShortCap,
+                            () => Find.WindowStack.Add(new Window_SavePawn(pawn, this)))
+                        {
+                            // The head of a person, as the tables show it.
+                            Icon = PortraitsCache.Get(pawn, new Vector2(48f, 48f), Rot4.South,
+                                pawn.RaceProps.Humanlike ? new Vector3(0f, 0f, 0.35f) : default,
+                                pawn.RaceProps.Humanlike ? 2f : 1f, renderHeadgear: false)
+                        }
+                        : new MenuItem("No options available")
+                ]
+            },
+            new MenuItem("Load")
+            {
                 // Loading does not use the pawn, it only goes where pawns are what is being edited.
-                new FloatMenuOption("Pawn...", () => Window_LoadPawn.Open(this, Navigate))
-            ])
+                Children = [new MenuItem("Pawn...", () => Window_LoadPawn.Open(this, Navigate))]
+            }
         ];
-    }
-
-    /// <summary>A row that does nothing, in the game's disabled look (a float menu option without an action).</summary>
-    private static FloatMenuOption NoOptions()
-    {
-        return new FloatMenuOption("No options available", null);
     }
 
     [DebugAction("Providence", "Open editor", allowedGameStates = AllowedGameStates.Invalid)]

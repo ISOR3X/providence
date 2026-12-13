@@ -14,11 +14,20 @@ public sealed class PopoverHandle
 
     internal PopoverAlign Align;
 
+    /// <summary>Whether it was opened with the keyboard, for content that then starts on something.</summary>
+    internal bool ByKeyboard;
+
     /// <summary>The trigger on screen, as of <see cref="SeenFrame" />.</summary>
     internal Rect Anchor;
 
     internal Action<UIBranch, PopoverHandle> Content = null!;
     internal RenderContext Context = RenderContext.Empty;
+
+    /// <summary>
+    ///     Gets the keys pressed while the popover is open and none is open from inside it; true for one it used. Its
+    ///     content sets it, if it wants them.
+    /// </summary>
+    internal Func<KeyCode, bool>? KeyPressed;
 
     /// <summary>The window the trigger was last drawn in.</summary>
     internal Window? Owner;

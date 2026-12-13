@@ -23,8 +23,8 @@ public static partial class Components
     {
         /// <summary>
         ///     A small button drawn as three bars (the icon of a menu), the same size as a <see cref="PanelToggle" /> so
-        ///     the two sit side by side in a toolbar. <paramref name="onClick" /> is what opens the menu, such as a
-        ///     <see cref="FloatMenu" /> with <see cref="FloatMenuOptionSubmenu" /> rows.
+        ///     the two sit side by side in a toolbar. <paramref name="onClick" /> is what opens the menu, such as the
+        ///     toggle of a <see cref="DropdownMenu" />.
         /// </summary>
         public UINode HamburgerButton(Action onClick, Style? style = null, string? id = null,
             [CallerFilePath] string? file = null, [CallerLineNumber] int line = 0)

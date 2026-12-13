@@ -137,7 +137,9 @@ internal sealed class PopoverWindow : Window
     {
         // The trigger opens and closes the popover itself.
         if (clicked == _owner && _handle.Anchor.Contains(mouse)) return;
-        // Something this popover opened, such as a popover or a float menu in it.
+        // A popover opened from inside this one, which can be under it once this one has been clicked.
+        if (clicked is PopoverWindow popover && popover.IsInside(this)) return;
+        // Something else this popover opened, such as a float menu in it.
         if (clicked != null && IsAbove(clicked) && !IsInside(clicked)) return;
 
         // A click on the map only closes the popover, as with a float menu.
@@ -159,6 +161,17 @@ internal sealed class PopoverWindow : Window
                 return true;
 
         return false;
+    }
+
+    // Here rather than in the content, which only gets keys while its window has the keyboard: a popover that closes
+    // does not hand that back to the one it was opened from.
+    public override void ExtraOnGUI()
+    {
+        var e = Event.current;
+        if (e.type != EventType.KeyDown || Closing || _handle.KeyPressed is not { } pressed) return;
+        if (Find.WindowStack.Windows.Any(w => w is PopoverWindow { Closing: false } inner && inner.Owner == this))
+            return;
+        if (pressed(e.keyCode)) e.Use();
     }
 
     // The window stack takes Enter before the content can. Used up either way, as it would otherwise go on to the

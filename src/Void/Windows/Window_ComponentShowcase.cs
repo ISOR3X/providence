@@ -582,12 +582,13 @@ internal class Window_ComponentShowcase : Window
 
     private void MenusTab(UIBranch page)
     {
-        Section(page, "Submenu",
-            "A game float menu whose Save, Load and Export rows open a menu of their own, to the right. Choosing an " +
-            "option closes them all; the toggle keeps them open; a click elsewhere closes them all.", r =>
+        Section(page, "Dropdown menu",
+            "Clicking Save, Load or Export opens a submenu. Picking an item closes the whole menu; a " +
+            "checkbox keeps it open. The arrows, Enter and Esc work without the mouse.", r =>
             {
-                r.Button("Open menu", onClick: _ => Find.WindowStack.Add(new FloatMenu(DemoMenu())), id: "menu");
-                r.HamburgerButton(() => Find.WindowStack.Add(new FloatMenu(DemoMenu())), id: "hamburger");
+                r.DropdownMenu((t, menu) => t.Button("Open menu", onClick: _ => menu.Toggle()), DemoMenu(),
+                    id: "menu");
+                r.DropdownMenu((t, menu) => t.HamburgerButton(menu.Toggle), DemoMenu(), id: "hamburger");
                 r.Text($"Last click: {_event}", HintStyle);
             });
     }
@@ -688,28 +689,40 @@ internal class Window_ComponentShowcase : Window
             r.SelectMenu(_listItems, _listItems[0], item => item, _ => { }, disabled: true, style: Box().W(220f)));
     }
 
-    private List<FloatMenuOption> DemoMenu()
+    private List<MenuItem> DemoMenu()
     {
         return
         [
-            new FloatMenuOptionSubmenu("Save",
-            [
-                new FloatMenuOption("Save pawn", () => Click("Save pawn")),
-                new FloatMenuOption("Save pawn as...", () => Click("Save pawn as")),
-                new FloatMenuOptionSubmenu("Export",
+            new MenuItem("Save")
+            {
+                Children =
                 [
-                    new FloatMenuOption("As XML", () => Click("Export as XML")),
-                    new FloatMenuOption("As text", () => Click("Export as text")),
-                    new FloatMenuOptionToggle("Include hints", () => _hints, v => _hints = v)
-                ])
-            ]),
-            new FloatMenuOptionSubmenu("Load",
-            [
-                new FloatMenuOption("Load pawn", () => Click("Load pawn")),
-                new FloatMenuOption("Load from clipboard", () => Click("Load from clipboard"))
-                    { Disabled = true }
-            ]),
-            new FloatMenuOption("Settings", () => Click("Settings"))
+                    new MenuItem("Save pawn", () => Click("Save pawn")),
+                    new MenuItem("Save pawn as...", () => Click("Save pawn as")),
+                    new MenuItem("Export")
+                    {
+                        Children =
+                        [
+                            new MenuItem("As XML", () => Click("Export as XML")),
+                            new MenuItem("As text", () => Click("Export as text")),
+                            MenuItem.Separator,
+                            MenuItem.Checkbox("Include hints", () => _hints, v => _hints = v)
+                        ]
+                    }
+                ]
+            },
+            new MenuItem("Load")
+            {
+                Children =
+                [
+                    new MenuItem("Load pawn", () => Click("Load pawn")),
+                    new MenuItem("Load from clipboard", () => Click("Load from clipboard"))
+                        { DisabledReason = "The clipboard is empty" }
+                ]
+            },
+            MenuItem.Separator,
+            MenuItem.Header("Other"),
+            new MenuItem("Settings", () => Click("Settings")) { Icon = TexButton.CategorizedResourceReadout }
         ];
     }
 

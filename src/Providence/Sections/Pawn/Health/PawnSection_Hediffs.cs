@@ -76,8 +76,11 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
                                 () => ResurrectionUtility.TryResurrect(t, new ResurrectionParams { noLord = true }),
                                 true)), id: "resurrect")
                         .Tooltip(() => "Brings the pawn back to life, without the side effects of a resurrector serum.");
-                b3.Button("Table options", variant: ComponentVariant.Soft, size: ComponentSize.Small,
-                    style: Box().ML(Dimension.Auto()), onClick: _ => OpenTableOptions(), id: "options");
+                b3.DropdownMenu(
+                    (t2, menu) => t2.Button("Table options", variant: ComponentVariant.Soft, size: ComponentSize.Small,
+                        onClick: _ => menu.Toggle()),
+                    [MenuItem.Checkbox("Show hidden hediffs", () => _showHidden, on => _showHidden = on)],
+                    align: PopoverAlign.End, style: Box().ML(Dimension.Auto()), id: "options");
             }, style: Row(GenUI.GapTiny));
         }, style: Column(GenUI.GapSmall));
     }
@@ -145,13 +148,6 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
         if (h.CurStage is not { } stage) return "-";
         var index = h.CurStageIndex;
         return !stage.label.NullOrEmpty() || h.def.stages.Count > 1 ? HediffSection_Stage.StageLabel(h.def, index) : "";
-    }
-
-    private void OpenTableOptions()
-    {
-        Find.WindowStack.Add(new FloatMenu([
-            new FloatMenuOptionToggle("Show hidden hediffs", () => _showHidden, on => _showHidden = on)
-        ]));
     }
 
     private static void TendAll(Pawn pawn)

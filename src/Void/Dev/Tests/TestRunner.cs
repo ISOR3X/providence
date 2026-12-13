@@ -22,7 +22,7 @@ public static class TestRunner
     [
         HandlerTests.Cases, MaskingTests.Cases, LayerTests.Cases, StateTests.Cases, StyleTests.Cases,
         ShowcaseTests.Cases, DebugOverlayTests.Cases, WindowGripTests.Cases, ScrollViewTests.Cases,
-        PopoverTests.Cases, SelectMenuTests.Cases
+        PopoverTests.Cases, SelectMenuTests.Cases, DropdownMenuTests.Cases
     ];
 
     private static readonly List<Action> Setups = [];

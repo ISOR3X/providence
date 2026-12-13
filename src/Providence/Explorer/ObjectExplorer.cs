@@ -124,8 +124,9 @@ internal sealed class ObjectExplorer
             b2.Div(bar =>
             {
                 bar.Search(_search, v => _search = v);
-                bar.Button(icon: TexButton.CategorizedResourceReadout, onClick: _ => OpenFilterMenu(),
-                    variant: ComponentVariant.Soft, size: ComponentSize.Small).Tooltip(() => "Filter");
+                bar.DropdownMenu((t, menu) => t.Button(icon: TexButton.CategorizedResourceReadout,
+                    onClick: _ => menu.Toggle(), variant: ComponentVariant.Soft, size: ComponentSize.Small)
+                    .Tooltip(() => "Filter"), FilterItems(), style: Box().SelfCenter());
             }, style: ToolbarStyle);
             b2.Div(bar =>
             {
@@ -142,18 +143,18 @@ internal sealed class ObjectExplorer
         b.Splitter(_width, w => _width = w, MinWidth, MaxWidth);
     }
 
-    private void OpenFilterMenu()
+    private List<MenuItem> FilterItems()
     {
-        List<FloatMenuOption> options = [];
-        foreach (var (filter, label) in Filters)
-            options.Add(new FloatMenuOptionToggle(label, () => _shown.Contains(filter), on =>
+        return
+        [
+            .. Filters.Select(f => MenuItem.Checkbox(f.Item2, () => _shown.Contains(f.Item1), on =>
             {
-                if (on) _shown.Add(filter);
-                else _shown.Remove(filter);
+                if (on) _shown.Add(f.Item1);
+                else _shown.Remove(f.Item1);
                 // A search keeps its rows for a while; redo it now, so the change shows at once.
                 _searched = null;
-            }));
-        Find.WindowStack.Add(new FloatMenu(options));
+            }))
+        ];
     }
 
     private bool Shown(ExplorerGroup g)
