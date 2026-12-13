@@ -79,7 +79,7 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
                 b3.DropdownMenu(
                     (t2, menu) => t2.Button("Table options", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                         onClick: _ => menu.Toggle()),
-                    [MenuItem.Checkbox("Show hidden hediffs", () => _showHidden, on => _showHidden = on)],
+                    () => [MenuItem.Checkbox("Show hidden hediffs", () => _showHidden, on => _showHidden = on)],
                     align: PopoverAlign.End, style: Box().ML(Dimension.Auto()), id: "options");
             }, style: Row(GenUI.GapTiny));
         }, style: Column(GenUI.GapSmall));

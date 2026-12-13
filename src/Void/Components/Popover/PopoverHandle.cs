@@ -9,10 +9,8 @@ namespace Void;
 /// </summary>
 public sealed class PopoverHandle
 {
-    /// <summary>What Enter does while the popover is open; its content sets it, if anything.</summary>
-    internal Action? Accept;
-
     internal PopoverAlign Align;
+    internal bool AtLeastTriggerWidth;
 
     /// <summary>Whether it was opened with the keyboard, for content that then starts on something.</summary>
     internal bool ByKeyboard;

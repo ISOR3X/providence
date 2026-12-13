@@ -72,9 +72,6 @@ public static partial class Components
 
     private static readonly Style MenuStyle = Column(GenUI.GapTiny).MinW(MenuMinWidth).Shrink(0f);
 
-    // The popover a submenu row is wrapped in is as wide as its content, unless told otherwise.
-    private static readonly Style MenuSubmenuStyle = Box().SelfStretch();
-
     private static readonly Style MenuRowStyle =
         Row(GenUI.GapSmall).H(UIUtility.ButtonHeight).Shrink(0f).Grow().ItemsCenter().PX(GenUI.GapSmall);
 
@@ -97,18 +94,22 @@ public static partial class Components
         ///     <code>
         /// b.DropdownMenu(
         ///     (t, menu) => t.HamburgerButton(menu.Toggle),
-        ///     [new MenuItem("Save", Save), MenuItem.Checkbox("Hints", () => _hints, on => _hints = on)]);
+        ///     () => [new MenuItem("Save", Save), MenuItem.Checkbox("Hints", () => _hints, on => _hints = on)]);
         /// </code>
         /// </summary>
-        /// <param name="trigger">Builds what the menu belongs to; it opens and closes it with the handle.</param>
+        /// <param name="trigger">
+        ///     Builds what the menu belongs to, which opens and closes it with the handle, and returns that node.
+        /// </param>
+        /// <param name="items">What is in the menu; only asked for while it is open.</param>
         /// <param name="style">Merged over the style of what wraps the trigger.</param>
-        public UINode DropdownMenu(Action<UIBranch, PopoverHandle> trigger, IReadOnlyList<MenuItem> items,
+        public UINode DropdownMenu(Func<UIBranch, PopoverHandle, UINode> trigger,
+            Func<IReadOnlyList<MenuItem>> items,
             PopoverSide side = PopoverSide.Bottom, PopoverAlign align = PopoverAlign.Start, Style? style = null,
             string? id = null, [CallerFilePath] string? file = null, [CallerLineNumber] int line = 0)
         {
             var key = UIBranch.ResolveKey(id, file, line);
 
-            return branch.Popover(trigger, (panel, popover) => new Menu(items, popover, popover).Draw(panel), side,
+            return branch.Popover(trigger, (panel, popover) => new Menu(items(), popover, popover).Draw(panel), side,
                 align, style: style, id: key);
         }
     }
@@ -126,7 +127,6 @@ public static partial class Components
         public void Draw(UIBranch panel)
         {
             _state = panel.UpsertState("menu", () => new MenuState(items, popover.ByKeyboard));
-            popover.Accept = () => Activate(_state.Highlight, true);
             popover.KeyPressed = Key;
 
             panel.Div(menu =>
@@ -159,10 +159,12 @@ public static partial class Components
             menu.Popover((trigger, submenu) =>
                 {
                     _submenus[at] = submenu;
-                    Wire(trigger.Div(row => Content(row, item), style: MenuRowStyle, id: "row"), at);
+                    var node = trigger.Div(row => Content(row, item), style: MenuRowStyle, id: "row");
+                    Wire(node, at);
+                    return node;
                 },
                 (panel, submenu) => new Menu(children, submenu, root).Draw(panel),
-                PopoverSide.Right, style: MenuSubmenuStyle, id: id);
+                PopoverSide.Right, id: id);
         }
 
         private static void Content(UIBranch row, MenuItem item)
@@ -172,7 +174,7 @@ public static partial class Components
             if (item.Kind == MenuItemKind.Checkbox)
                 row.Icon(item.IsOn!() ? Widgets.CheckboxOnTex : Widgets.CheckboxOffTex, size: ComponentSize.Large);
             else if (item.Children != null)
-                row.Text("›");
+                row.Text("▶");
         }
 
         private void Wire(UINode node, int at)
@@ -180,6 +182,8 @@ public static partial class Components
             var item = items[at];
             node.Paint(r =>
             {
+                // Only a repaint has the mouse where it is on screen.
+                if (Event.current.type == EventType.Repaint && !Mouse.IsOver(r)) _state.Leave(at);
                 if (at == _state.Highlight || _submenus[at] is { IsOpen: true }) Widgets.DrawHighlight(r);
             });
             node.OnHover(_ =>
@@ -227,9 +231,14 @@ public static partial class Components
                 if (i != at)
                     _submenus[i]?.Close(true);
 
-            if (!items[at].Enabled || _submenus[at] is not { IsOpen: false } submenu) return;
+            if (_submenus[at] is not { IsOpen: false } submenu) return;
             submenu.ByKeyboard = byKeyboard;
             submenu.Open();
+        }
+
+        private bool HighlightsSubmenu()
+        {
+            return _state.Highlight >= 0 && _state.Highlight < items.Count && items[_state.Highlight].Children != null;
         }
 
         private bool Key(KeyCode key)
@@ -242,8 +251,10 @@ public static partial class Components
                     foreach (var submenu in _submenus) submenu?.Close(true);
                     return true;
                 case KeyCode.RightArrow:
-                    if (_state.Highlight >= 0 && items[_state.Highlight].Children != null)
-                        Activate(_state.Highlight, true);
+                    if (HighlightsSubmenu()) Activate(_state.Highlight, true);
+                    return true;
+                case KeyCode.Return:
+                    Activate(_state.Highlight, true);
                     return true;
                 case KeyCode.LeftArrow when popover != root:
                     popover.Close();
@@ -255,14 +266,9 @@ public static partial class Components
     }
 }
 
-/// <summary>What an open menu remembers: which row is highlighted, and where the mouse was.</summary>
-internal sealed class MenuState
+/// <summary>What an open menu remembers: which item is highlighted.</summary>
+internal sealed class MenuState : HighlightState
 {
-    private Vector2 _mouse;
-
-    /// <summary>The index of the item that Enter picks; -1 for none.</summary>
-    public int Highlight = -1;
-
     /// <param name="highlightFirst">Whether to start on the first item, as for one opened with the keyboard.</param>
     public MenuState(IReadOnlyList<MenuItem> items, bool highlightFirst)
     {
@@ -272,25 +278,6 @@ internal sealed class MenuState
     /// <summary>Moves the highlight to the next item that can be picked, going round at the ends.</summary>
     public void Move(IReadOnlyList<MenuItem> items, int by)
     {
-        var at = Highlight < 0 && by < 0 ? 0 : Highlight;
-        for (var tried = 0; tried < items.Count; tried++)
-        {
-            at = (at + by + items.Count) % items.Count;
-            if (!items[at].Enabled) continue;
-
-            Highlight = at;
-            return;
-        }
-    }
-
-    /// <summary>
-    ///     The mouse is over a row. It takes the highlight only once it moves, so that a mouse at rest does not take it
-    ///     back from the arrow keys.
-    /// </summary>
-    public void Hover(int at, Vector2 mouse)
-    {
-        if (mouse == _mouse) return;
-        _mouse = mouse;
-        Highlight = at;
+        Step(by, items.Count, at => items[at].Enabled);
     }
 }

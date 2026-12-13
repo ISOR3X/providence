@@ -126,7 +126,7 @@ internal sealed class ObjectExplorer
                 bar.Search(_search, v => _search = v);
                 bar.DropdownMenu((t, menu) => t.Button(icon: TexButton.CategorizedResourceReadout,
                     onClick: _ => menu.Toggle(), variant: ComponentVariant.Soft, size: ComponentSize.Small)
-                    .Tooltip(() => "Filter"), FilterItems(), style: Box().SelfCenter());
+                    .Tooltip(() => "Filter"), FilterItems);
             }, style: ToolbarStyle);
             b2.Div(bar =>
             {

@@ -22,6 +22,7 @@ internal static class PopoverTests
             () => WithHost((window, handle) => Tracking(window, handle, 1.5f)));
         yield return new TestCase("popover", "it takes the keyboard, and closes on Esc and clicks elsewhere",
             () => WithHost(Closing));
+        yield return new TestCase("popover", "what a window lies over is not hovered", Covered);
         yield return new TestCase("popover", "content taller than the room scrolls inside it",
             () => WithHost(LongContent, 5000f));
         yield return new TestCase("popover", "a popover in a popover is on top of it and closes with it",
@@ -31,19 +32,7 @@ internal static class PopoverTests
     /// <summary>Runs steps with a <see cref="Host" /> on the window stack that has drawn its trigger.</summary>
     private static IEnumerator WithHost(Func<Host, PopoverHandle, IEnumerator> body, float contentHeight = 0f)
     {
-        var window = new Host { ContentHeight = contentHeight };
-        try
-        {
-            Find.WindowStack.Add(window);
-            yield return 5;
-
-            var steps = body(window, window.Handle!);
-            while (steps.MoveNext()) yield return steps.Current;
-        }
-        finally
-        {
-            Find.WindowStack.TryRemove(window, false);
-        }
+        return TestTree.With(new Host { ContentHeight = contentHeight }, window => body(window, window.Handle!));
     }
 
     private static void Placement()
@@ -62,16 +51,15 @@ internal static class PopoverTests
         var low = new Rect(100f, 700f, 80f, 30f);
         Check(low, PopoverSide.Bottom, PopoverAlign.Start, new Vector2(100f, 546f), "flipped up");
 
-        var below = PopoverPlacement.SideOf(new Rect(100f, 134f, 200f, 150f), anchor, PopoverSide.Top);
-        Expect(below == PopoverSide.Bottom, $"a popover flipped below is said to be {below}");
-
         var most = PopoverPlacement.MaxHeight(low, Screen, PopoverSide.Bottom);
         Expect(most == 696f, $"near the bottom it may be {most} high, not the room above, 696");
 
         void Check(Rect at, PopoverSide side, PopoverAlign align, Vector2 expected, string what)
         {
-            var rect = PopoverPlacement.Place(at, size, Screen, side, align);
+            var taken = side;
+            var rect = PopoverPlacement.Place(at, size, Screen, ref taken, align);
             Expect(rect.position == expected, $"{what}: placed at {rect.position}, not {expected}");
+            Expect(taken == side || what.StartsWith("flipped"), $"{what}: said to have taken {taken}, not {side}");
         }
     }
 
@@ -129,10 +117,10 @@ internal static class PopoverTests
         popover.ClickedOutside(window, handle.Anchor.center);
         Expect(!popover.Closing, "a click on the trigger closed it, so the trigger would open it again");
 
-        As(EventType.KeyDown, () => Find.WindowStack.Notify_PressedAccept());
+        TestTree.PressAccept();
         Expect(handle.IsOpen && Find.WindowStack.IsOpen(window), "Enter closed a window");
 
-        As(EventType.KeyDown, () => Find.WindowStack.Notify_PressedCancel());
+        TestTree.As(EventType.KeyDown, () => Find.WindowStack.Notify_PressedCancel());
         Expect(!handle.IsOpen, "Esc did not close it");
         Expect(Find.WindowStack.IsOpen(window), "Esc closed the window under it too");
 
@@ -148,6 +136,53 @@ internal static class PopoverTests
         yield return 3;
         Find.WindowStack.Notify_ClickedInsideWindow(window);
         yield return 2;
+    }
+
+    private static IEnumerator Covered()
+    {
+        return TestTree.With(new Hovered(), Covered);
+    }
+
+    // As with a menu over the fields of a section.
+    private static IEnumerator Covered(Hovered window)
+    {
+        Expect(window.Hovers > 0, "the node under the mouse is not hovered");
+
+        var cover = new Hovered();
+        try
+        {
+            Find.WindowStack.Add(cover);
+            yield return 3;
+            var before = window.Hovers;
+            yield return 3;
+            Expect(window.Hovers == before, "a node under another window is still hovered");
+            Expect(cover.Hovers > 0, "the node of the window on top is not hovered");
+        }
+        finally
+        {
+            Find.WindowStack.TryRemove(cover, false);
+        }
+    }
+
+    // A window around the mouse, filled by a node that counts how often it is hovered.
+    private sealed class Hovered : TreeWindow
+    {
+        public int Hovers;
+
+        public Hovered() : base(100f, 100f)
+        {
+            onlyOneOfTypeAllowed = false;
+        }
+
+        public override void SetInitialSizeAndPosition()
+        {
+            windowRect = new Rect(UI.MousePositionOnUIInverted - new Vector2(50f, 50f), InitialSize);
+        }
+
+        protected override void Build(UIBranch b)
+        {
+            b.Div().Size(100f, 100f).OnHover(_ => Hovers++);
+        }
     }
 
     private static IEnumerator LongContent(Host window, PopoverHandle handle)
@@ -196,24 +231,9 @@ internal static class PopoverTests
         Expect(!parent.IsOpen && !child.IsOpen, "closing all from the inner one left a popover open");
     }
 
-    private static void As(EventType type, Action action)
-    {
-        var saved = Event.current.type;
-        try
-        {
-            Event.current.type = type;
-            action();
-        }
-        finally
-        {
-            Event.current.type = saved;
-        }
-    }
-
     // A popover 10 down a scroll view of 200 by 60, with a text field and a popover of its own.
-    private sealed class Host : Window
+    private sealed class Host() : TreeWindow(200f, 60f)
     {
-        private readonly UITree _tree = new();
         private ulong _view;
 
         public PopoverHandle? Handle;
@@ -222,51 +242,32 @@ internal static class PopoverTests
         /// <summary>The height of an extra block in the popover.</summary>
         public float ContentHeight;
 
-        public Host()
-        {
-            doWindowBackground = false;
-            closeOnClickedOutside = false;
-        }
-
-        public override Vector2 InitialSize => new(200f, 60f);
-        public override float Margin => 0f;
-
         public void ScrollTo(float y)
         {
-            _tree.Nodes.Get<ScrollState>(_view, "scroll")!.pos.y = y;
+            Tree.Nodes.Get<ScrollState>(_view, "scroll")!.pos.y = y;
         }
 
-        public override void DoWindowContents(Rect inRect)
+        protected override void Build(UIBranch b)
         {
-            _tree.Build(b =>
+            _view = b.Div(view =>
             {
-                _view = b.Div(view =>
+                view.Div().H(10f).FlexNone();
+                view.Popover((t, popover) =>
                 {
-                    view.Div().H(10f).FlexNone();
-                    view.Popover((t, popover) =>
+                    Handle = popover;
+                    return t.Div().Size(80f, 20f);
+                }, (p, _) =>
+                {
+                    p.Input("text", _ => { }, autoFocus: true);
+                    p.Div().H(ContentHeight).FlexNone();
+                    p.Popover((t, popover) =>
                     {
-                        Handle = popover;
-                        t.Div().Size(80f, 20f);
-                    }, (p, _) =>
-                    {
-                        p.Input("text", _ => { }, autoFocus: true);
-                        p.Div().H(ContentHeight).FlexNone();
-                        p.Popover((t, popover) =>
-                        {
-                            Child = popover;
-                            t.Div().Size(80f, 20f);
-                        }, (inner, _) => inner.Text("inner"), PopoverSide.Right);
-                    });
-                    view.Div().H(200f).FlexNone();
-                }, style: Column().Size(200f, 60f).OverflowYScroll()).Key;
-            }, Column().SizeFull());
-            _tree.Draw(inRect);
-        }
-
-        public override void PostClose()
-        {
-            base.PostClose();
-            _tree.Dispose();
+                        Child = popover;
+                        return t.Div().Size(80f, 20f);
+                    }, (inner, _) => inner.Text("inner"), PopoverSide.Right);
+                });
+                view.Div().H(200f).FlexNone();
+            }, style: Column().Size(200f, 60f).OverflowYScroll()).Key;
         }
     }
 }

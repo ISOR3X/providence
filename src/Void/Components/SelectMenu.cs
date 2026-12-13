@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.ProfilerUI;
 using Verse.Sound;
 using static Void.Styles;
 
@@ -16,8 +17,7 @@ public static partial class Components
     private static readonly Style SelectTriggerStyle = Box().Grow();
 
     // Shrinks with the popover, so that it is the list that scrolls and not the search box with it.
-    private static readonly StyleCache<float> SelectMenuStyles = new(width =>
-        Column(GenUI.GapTiny).W(width).MinH(0f).Shrink());
+    private static readonly Style SelectMenuStyle = Column(GenUI.GapTiny).MinH(0f).Shrink();
 
     private static readonly Style SelectRowStyle =
         Row(GenUI.GapSmall).WFull().HFull().ItemsCenter().PX(GenUI.GapSmall);
@@ -66,13 +66,14 @@ public static partial class Components
             var menu = new SelectMenuParts<T>(items, selected, label, onSelect, icon, iconColor, tooltip,
                 disabledReason);
 
+            // A width of its own, as only the rows in view are built and could be measured.
             return branch.Popover(
                 (t, popover) => t.Button(selected is null ? placeholder : label(selected),
                     selected is null ? null : icon?.Invoke(selected),
                     selected is null ? null : iconColor?.Invoke(selected),
                     _ => popover.Toggle(), disabled: disabled, size: size, variant: variant,
                     style: SelectTriggerStyle, id: "trigger"),
-                menu.Draw, style: style, id: key);
+                menu.Draw, width: SelectMenuMinWidth, atLeastTriggerWidth: true, style: style, id: key);
         }
     }
 
@@ -90,20 +91,20 @@ public static partial class Components
         public void Draw(UIBranch panel, PopoverHandle popover)
         {
             var state = panel.UpsertState("select", () => new SelectMenuState<T>(items, label, selected));
-            popover.Accept = () => Choose(state, popover, state.Highlight);
+            popover.KeyPressed = key => Key(state, popover, key);
 
-            var width = Mathf.Round(Mathf.Max(SelectMenuMinWidth, popover.Anchor.width) - 2f * GenUI.GapSmall);
             panel.Div(menu =>
             {
                 menu.Input(state.Query, state.Search, placeholder: "Search", autoFocus: true, style: Box().WFull());
+                menu.Div().H(1f).MY(4f).Paint(r =>
+                {
+                    Widgets.DrawBoxSolid(r, ProfilerGui.SurfaceBorder);
+                });
                 menu.List(state.Shown, (row, index) => DrawRow(row, state.Items[index], state.Labels[index]),
                     rowNode: (node, index, at) => Wire(node, state, popover, index, at),
-                    emptyText: "No results", style: ListMaxItems(SelectMenuRows),
+                    emptyText: "No results", style: Box().GapY(0f).Merge(ListMaxItems(SelectMenuRows)),
                     handle: state.List);
-            },
-                // Drawn before the search box, which would otherwise take the arrow keys for its cursor.
-                _ => ReadArrows(state),
-                style: SelectMenuStyles.Get(width));
+            }, style: SelectMenuStyle);
         }
 
         private void DrawRow(UIBranch row, T item, string text)
@@ -131,16 +132,20 @@ public static partial class Components
                 node.Tooltip(() => disabledReason?.Invoke(item) ?? tooltip?.Invoke(item));
         }
 
-        private void ReadArrows(SelectMenuState<T> state)
+        private bool Key(SelectMenuState<T> state, PopoverHandle popover, KeyCode key)
         {
-            var e = Event.current;
-            if (e.type != EventType.KeyDown) return;
-
-            var by = e.keyCode switch { KeyCode.DownArrow => 1, KeyCode.UpArrow => -1, _ => 0 };
-            if (by == 0) return;
-
-            state.Move(by, item => disabledReason?.Invoke(item) == null);
-            e.Use();
+            switch (key)
+            {
+                case KeyCode.DownArrow:
+                case KeyCode.UpArrow:
+                    state.Move(key == KeyCode.DownArrow ? 1 : -1, item => disabledReason?.Invoke(item) == null);
+                    return true;
+                case KeyCode.Return:
+                    Choose(state, popover, state.Highlight);
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         private void Choose(SelectMenuState<T> state, PopoverHandle popover, int at)
@@ -158,10 +163,8 @@ public static partial class Components
 }
 
 /// <summary>What an open select menu remembers: what was typed, what that leaves and which of it is highlighted.</summary>
-internal sealed class SelectMenuState<T>
+internal sealed class SelectMenuState<T> : HighlightState
 {
-    private Vector2 _mouse;
-
     /// <summary>The label of each item, without rich text tags.</summary>
     public readonly string[] Labels;
 
@@ -171,9 +174,6 @@ internal sealed class SelectMenuState<T>
     /// <summary>The indices into <see cref="Items" /> of those the search leaves.</summary>
     public readonly List<int> Shown = [];
 
-    /// <summary>The position in <see cref="Shown" /> that Enter picks.</summary>
-    public int Highlight;
-
     public string Query = "";
 
     public SelectMenuState(IEnumerable<T> items, Func<T, string> label, T? selected)
@@ -181,6 +181,8 @@ internal sealed class SelectMenuState<T>
         Items = items.ToArray();
         Labels = Array.ConvertAll(Items, item => label(item).StripTags());
         Show();
+        // Highlight is a position in Shown; with nothing selected, Enter picks the first.
+        Highlight = 0;
 
         var at = selected is null ? -1 : Array.IndexOf(Items, selected);
         if (at < 0) return;
@@ -199,27 +201,7 @@ internal sealed class SelectMenuState<T>
     /// <summary>Moves the highlight to the next item that can be picked, going round at the ends.</summary>
     public void Move(int by, Func<T, bool> enabled)
     {
-        var at = Highlight;
-        for (var tried = 0; tried < Shown.Count; tried++)
-        {
-            at = (at + by + Shown.Count) % Shown.Count;
-            if (!enabled(Items[Shown[at]])) continue;
-
-            Highlight = at;
-            List.ScrollIntoView(at);
-            return;
-        }
-    }
-
-    /// <summary>
-    ///     The mouse is over a row. It takes the highlight only once it moves, so that a mouse at rest does not take it
-    ///     back from the arrow keys, or from the top of new search results.
-    /// </summary>
-    public void Hover(int at, Vector2 mouse)
-    {
-        if (mouse == _mouse) return;
-        _mouse = mouse;
-        Highlight = at;
+        if (Step(by, Shown.Count, at => enabled(Items[Shown[at]]))) List.ScrollIntoView(Highlight);
     }
 
     private void Show()

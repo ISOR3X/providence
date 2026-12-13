@@ -586,9 +586,9 @@ internal class Window_ComponentShowcase : Window
             "Clicking Save, Load or Export opens a submenu. Picking an item closes the whole menu; a " +
             "checkbox keeps it open. The arrows, Enter and Esc work without the mouse.", r =>
             {
-                r.DropdownMenu((t, menu) => t.Button("Open menu", onClick: _ => menu.Toggle()), DemoMenu(),
+                r.DropdownMenu((t, menu) => t.Button("Open menu", onClick: _ => menu.Toggle()), DemoMenu,
                     id: "menu");
-                r.DropdownMenu((t, menu) => t.HamburgerButton(menu.Toggle), DemoMenu(), id: "hamburger");
+                r.DropdownMenu((t, menu) => t.HamburgerButton(menu.Toggle), DemoMenu, id: "hamburger");
                 r.Text($"Last click: {_event}", HintStyle);
             });
     }

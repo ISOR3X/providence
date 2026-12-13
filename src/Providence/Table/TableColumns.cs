@@ -30,9 +30,8 @@ public static class TableColumns
                 return;
             }
 
-            cell.Div(b2 => b2.PawnPortrait(p,
-                cameraOffset: p.RaceProps.Humanlike ? new Vector3(0f, 0f, 0.35f) : default,
-                zoom: p.RaceProps.Humanlike ? 2f : 1f, renderHeadgear: false,
+            var (offset, zoom) = PawnPortraitComponent.HeadFraming(p);
+            cell.Div(b2 => b2.PawnPortrait(p, cameraOffset: offset, zoom: zoom, renderHeadgear: false,
                 style: Box().Size(24f, 24f)));
         })
         {

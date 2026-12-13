@@ -552,6 +552,10 @@ public unsafe class UITree : IDisposable
     /// <summary>Runs the hover and tooltip handlers of a node the mouse is over, where the node is drawn.</summary>
     private void RunHover(int index, Rect rect)
     {
+        // Another window over this one, such as a menu, has the mouse: the same as for Mouse.IsOver. A tree drawn
+        // outside any window, as by a test, has none to be under.
+        if (Find.WindowStack.currentlyDrawnWindow != null && Mouse.IsInputBlockedNow) return;
+
         var handler = Frame.Inputs[index].Handler;
         if (handler == 0) return;
 

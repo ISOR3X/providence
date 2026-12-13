@@ -1,5 +1,6 @@
 using LudeonTK;
 using Providence;
+using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -56,9 +57,11 @@ internal class Window_Editor : DevWindow, IEditorContext
 
     protected override void DoTitleBarLeadingButtons(UIBranch b)
     {
-        State.Target.TryGetTarget(out var target);
-        b.DropdownMenu((t, menu) => t.HamburgerButton(menu.Toggle).Tooltip(() => "Menu"), MenuItems(target),
-            style: Box().SelfCenter());
+        b.DropdownMenu((t, menu) => t.HamburgerButton(menu.Toggle).Tooltip(() => "Menu"), () =>
+        {
+            State.Target.TryGetTarget(out var target);
+            return MenuItems(target);
+        });
 
         b.PanelToggle(PanelSide.Left, _sidebarOpen, open => _sidebarOpen = open)
             .Tooltip(() => _sidebarOpen ? "Hide the explorer" : "Show the explorer");
@@ -82,10 +85,7 @@ internal class Window_Editor : DevWindow, IEditorContext
                         ? new MenuItem(pawn.LabelShortCap,
                             () => Find.WindowStack.Add(new Window_SavePawn(pawn, this)))
                         {
-                            // The head of a person, as the tables show it.
-                            Icon = PortraitsCache.Get(pawn, new Vector2(48f, 48f), Rot4.South,
-                                pawn.RaceProps.Humanlike ? new Vector3(0f, 0f, 0.35f) : default,
-                                pawn.RaceProps.Humanlike ? 2f : 1f, renderHeadgear: false)
+                            Icon = PawnPortraitComponent.HeadTexture(pawn, 48f)
                         }
                         : new MenuItem("No options available")
                 ]

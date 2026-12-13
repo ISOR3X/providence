@@ -71,90 +71,52 @@ internal static class SelectMenuTests
 
     private static IEnumerator Picking()
     {
-        var window = new Host();
-        try
-        {
-            Find.WindowStack.Add(window);
-            yield return 5;
-            var handle = window.Handle;
-
-            handle.Open();
-            yield return 5;
-            var popover = handle.Window!;
-            var state = popover.State<SelectMenuState<string>>("select")!;
-            Expect(state.Highlight == 500, $"it opened on {state.Highlight}, not on the selected item");
-            Expect(state.List is not null && popover.NodeCount < 150,
-                $"{popover.NodeCount} nodes for 1000 items, so rows out of view are built");
-            var focused = GUI.GetNameOfFocusedControl();
-            Expect(focused.StartsWith("VoidInput"), $"the search box does not have the keyboard, but '{focused}'");
-
-            Press(KeyCode.DownArrow, () => popover.DoWindowContents(default));
-            Press(KeyCode.DownArrow, () => popover.DoWindowContents(default));
-            Press(KeyCode.UpArrow, () => popover.DoWindowContents(default));
-            Press(KeyCode.Return, () => Find.WindowStack.Notify_PressedAccept());
-            Expect(window.Selected == "Item 502", $"the arrows and Enter picked {window.Selected}");
-            Expect(!handle.IsOpen, "picking did not close the menu");
-            Expect(Find.WindowStack.IsOpen(window), "Enter closed the window under the menu");
-
-            yield return 3;
-            handle.Open();
-            yield return 3;
-            handle.Window!.State<SelectMenuState<string>>("select")!.Search("item 99");
-            yield return 2;
-            Press(KeyCode.Return, () => Find.WindowStack.Notify_PressedAccept());
-            Expect(window.Selected == "Item 99", $"Enter after a search picked {window.Selected}");
-        }
-        finally
-        {
-            Find.WindowStack.TryRemove(window, false);
-        }
+        return TestTree.With(new Host(), Picking);
     }
 
-    private static void Press(KeyCode key, Action action)
+    private static IEnumerator Picking(Host window)
     {
-        var e = Event.current;
-        var (type, code) = (e.type, e.keyCode);
-        try
-        {
-            (e.type, e.keyCode) = (EventType.KeyDown, key);
-            action();
-        }
-        finally
-        {
-            (e.type, e.keyCode) = (type, code);
-        }
+        var handle = window.Handle;
+
+        handle.Open();
+        yield return 5;
+        var popover = handle.Window!;
+        var state = popover.State<SelectMenuState<string>>("select")!;
+        Expect(state.Highlight == 500, $"it opened on {state.Highlight}, not on the selected item");
+        Expect(popover.NodeCount < 150, $"{popover.NodeCount} nodes for 1000 items, so rows out of view are built");
+        Expect(popover.windowRect.width == 220f, $"it is {popover.windowRect.width} wide, not the least, 220");
+        var focused = GUI.GetNameOfFocusedControl();
+        Expect(focused.StartsWith("VoidInput"), $"the search box does not have the keyboard, but '{focused}'");
+
+        TestTree.Press(popover, KeyCode.DownArrow);
+        TestTree.Press(popover, KeyCode.DownArrow);
+        TestTree.Press(popover, KeyCode.UpArrow);
+        TestTree.PressAccept();
+        Expect(window.Selected == "Item 502", $"the arrows and Enter picked {window.Selected}");
+        Expect(!handle.IsOpen, "picking did not close the menu");
+        Expect(Find.WindowStack.IsOpen(window), "Enter closed the window under the menu");
+
+        yield return 3;
+        handle.Open();
+        yield return 3;
+        handle.Window!.State<SelectMenuState<string>>("select")!.Search("item 99");
+        yield return 2;
+        TestTree.PressAccept();
+        Expect(window.Selected == "Item 99", $"Enter after a search picked {window.Selected}");
     }
 
-    private sealed class Host : Window
+    private sealed class Host() : TreeWindow(220f, 60f)
     {
         private readonly List<string> _items = Enumerable.Range(1, 1000).Select(i => $"Item {i}").ToList();
-        private readonly UITree _tree = new();
         private ulong _menu;
 
         public string Selected = "Item 501";
 
-        public Host()
+        public PopoverHandle Handle => Tree.Nodes.Get<PopoverHandle>(_menu, "popover")!;
+
+        protected override void Build(UIBranch b)
         {
-            doWindowBackground = false;
-            closeOnClickedOutside = false;
-        }
-
-        public override Vector2 InitialSize => new(220f, 60f);
-        public override float Margin => 0f;
-
-        public PopoverHandle Handle => _tree.Nodes.Get<PopoverHandle>(_menu, "popover")!;
-
-        public override void DoWindowContents(Rect inRect)
-        {
-            _tree.Build(b => _menu = b.SelectMenu(_items, Selected, item => item, item => Selected = item,
-                style: Box().W(180f)).Key, Column().SizeFull());
-            _tree.Draw(inRect);
-        }
-
-        public override void PostClose()
-        {
-            base.PostClose();
-            _tree.Dispose();
+            _menu = b.SelectMenu(_items, Selected, item => item, item => Selected = item, style: Box().W(180f)).Key;
         }
     }
 }

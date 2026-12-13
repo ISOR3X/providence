@@ -5,8 +5,8 @@ namespace Void.Components;
 
 public static partial class Components
 {
-    // As wide as the trigger, also in a column that stretches its items: the popover is placed against it.
-    private static readonly Style PopoverAnchorStyle = Box().Flex().SelfStart().Shrink(0f);
+    // Only there to keep the popover's state: what the popover is placed against is the trigger in it.
+    private static readonly Style PopoverWrapperStyle = Box().Flex().Shrink(0f);
 
     extension(UIBranch branch)
     {
@@ -23,12 +23,17 @@ public static partial class Components
         ///     popover's own tree, with the context of this branch, so it has state and ids of its own. A popover in it
         ///     opens on top of this one.
         /// </summary>
-        /// <param name="trigger">Builds what the popover belongs to and is placed against.</param>
+        /// <param name="trigger">
+        ///     Builds what the popover belongs to, and returns the node the popover is placed against.
+        /// </param>
         /// <param name="content">Builds what is in the popover; it is kept and run while the popover is open.</param>
         /// <param name="side">Where it goes; the opposite side is taken where it does not fit.</param>
         /// <param name="width">The panel's width; null makes it as wide as its content.</param>
-        public UINode Popover(Action<UIBranch, PopoverHandle> trigger, Action<UIBranch, PopoverHandle> content,
-            PopoverSide side = PopoverSide.Bottom, PopoverAlign align = PopoverAlign.Start, float? width = null,
+        /// <param name="atLeastTriggerWidth">Keeps the panel from being narrower than the trigger.</param>
+        /// <param name="style">Merged over the style of what wraps the trigger.</param>
+        public UINode Popover(Func<UIBranch, PopoverHandle, UINode> trigger,
+            Action<UIBranch, PopoverHandle> content, PopoverSide side = PopoverSide.Bottom,
+            PopoverAlign align = PopoverAlign.Start, float? width = null, bool atLeastTriggerWidth = false,
             Style? style = null, string? id = null, [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
         {
@@ -39,10 +44,10 @@ public static partial class Components
             {
                 handle = b.UpsertState("popover", () => new PopoverHandle());
                 (handle.Content, handle.Context) = (content, b.Context);
-                (handle.Side, handle.Align, handle.Width) = (side, align, width);
-                trigger(b, handle);
-            }, r => handle.Track(r), style: style == null ? PopoverAnchorStyle : style.Merge(PopoverAnchorStyle),
-                id: key);
+                (handle.Side, handle.Align) = (side, align);
+                (handle.Width, handle.AtLeastTriggerWidth) = (width, atLeastTriggerWidth);
+                trigger(b, handle).Paint(handle.Track);
+            }, style: style == null ? PopoverWrapperStyle : style.Merge(PopoverWrapperStyle), id: key);
         }
     }
 }

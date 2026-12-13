@@ -46,93 +46,89 @@ internal static class DropdownMenuTests
 
         state.Hover(1, mouse);
         Expect(state.Highlight == 1, "a row the mouse moved to is not highlighted");
+        state.Leave(1);
+        Expect(state.Highlight == -1, "a row the mouse left is still highlighted");
+
         state.Move(items, 1);
         state.Hover(1, mouse);
         Expect(state.Highlight == 0, "a mouse at rest took the highlight back");
+        state.Leave(0);
+        Expect(state.Highlight == 0, "the mouse took the highlight the arrow keys gave");
     }
 
     private static IEnumerator Keys()
     {
-        var window = new Host();
-        try
-        {
-            Find.WindowStack.Add(window);
-            yield return 5;
-            var handle = window.Handle;
-            handle.Open();
-            yield return 3;
-            var menu = handle.Window!;
+        return TestTree.With(new Host(), Keys);
+    }
 
-            Press(menu, KeyCode.DownArrow);
-            Press(menu, KeyCode.RightArrow);
-            yield return 3;
-            var sub = Inner(menu);
-            Expect(sub != null, "Right did not open the submenu");
-            Expect(sub!.windowRect.xMin >= menu.windowRect.xMin + 100f || sub.windowRect.xMax <= menu.windowRect.xMax,
-                $"the submenu is at {sub.windowRect}, not beside {menu.windowRect}");
+    private static IEnumerator Keys(Host window)
+    {
+        var handle = window.Handle;
+        Expect(window.Asked == 0, "the items of a closed menu were asked for");
+        handle.Open();
+        yield return 3;
+        var menu = handle.Window!;
 
-            // The menu under the submenu leaves the keys to it.
-            Press(menu, KeyCode.DownArrow);
-            Expect(Inner(menu) == sub, "the menu under the submenu took a key");
+        TestTree.Press(menu, KeyCode.DownArrow);
+        TestTree.Press(menu, KeyCode.RightArrow);
+        yield return 3;
+        var sub = Inner(menu);
+        Expect(sub != null, "Right did not open the submenu");
+        Expect(sub!.windowRect.xMin >= menu.windowRect.xMin + 100f || sub.windowRect.xMax <= menu.windowRect.xMax,
+            $"the submenu is at {sub.windowRect}, not beside {menu.windowRect}");
 
-            Press(sub, KeyCode.LeftArrow);
-            yield return 3;
-            Expect(Inner(menu) == null && handle.IsOpen, "Left did not close only the submenu");
+        // The menu under the submenu leaves the keys to it.
+        TestTree.Press(menu, KeyCode.DownArrow);
+        Expect(Inner(menu) == sub, "the menu under the submenu took a key");
 
-            Press(menu, KeyCode.RightArrow);
-            yield return 3;
-            sub = Inner(menu)!;
-            Press(sub, KeyCode.DownArrow);
-            Accept();
-            yield return 3;
-            Expect(window.Checked, "Enter on a checkbox did not check it");
-            Expect(handle.IsOpen && Inner(menu) == sub, "a checkbox closed the menu");
+        TestTree.Press(sub, KeyCode.LeftArrow);
+        yield return 3;
+        Expect(Inner(menu) == null && handle.IsOpen, "Left did not close only the submenu");
 
-            Press(sub, KeyCode.UpArrow);
-            Accept();
-            Expect(window.Picked == "inner", $"Enter picked {window.Picked}");
-            yield return 4;
-            Expect(!handle.IsOpen && !Find.WindowStack.Windows.OfType<PopoverWindow>().Any(),
-                "picking in a submenu did not close the menus");
-            Expect(Find.WindowStack.IsOpen(window), "Enter closed the window under the menu");
-        }
-        finally
-        {
-            Find.WindowStack.TryRemove(window, false);
-        }
+        TestTree.Press(menu, KeyCode.RightArrow);
+        yield return 3;
+        sub = Inner(menu)!;
+        TestTree.Press(sub, KeyCode.DownArrow);
+        TestTree.PressAccept();
+        yield return 3;
+        Expect(window.Checked, "Enter on a checkbox did not check it");
+        Expect(handle.IsOpen && Inner(menu) == sub, "a checkbox closed the menu");
+
+        TestTree.Press(sub, KeyCode.UpArrow);
+        TestTree.PressAccept();
+        Expect(window.Picked == "inner", $"Enter picked {window.Picked}");
+        yield return 4;
+        Expect(!handle.IsOpen && !Find.WindowStack.Windows.OfType<PopoverWindow>().Any(),
+            "picking in a submenu did not close the menus");
+        Expect(Find.WindowStack.IsOpen(window), "Enter closed the window under the menu");
     }
 
     private static IEnumerator Clicks()
     {
-        var window = new Host();
-        try
-        {
-            Find.WindowStack.Add(window);
-            yield return 5;
-            var handle = window.Handle;
-            handle.Open();
-            yield return 3;
-            var menu = handle.Window!;
-            Press(menu, KeyCode.DownArrow);
-            Press(menu, KeyCode.RightArrow);
-            yield return 3;
-            var sub = Inner(menu)!;
+        return TestTree.With(new Host(), Clicks);
+    }
 
-            menu.ClickedOutside(sub, sub.windowRect.center);
-            Expect(!menu.Closing, "a click in the submenu closed the menu");
-            // As the window stack does with a window that is clicked.
-            Find.WindowStack.Notify_ClickedInsideWindow(menu);
-            menu.ClickedOutside(sub, sub.windowRect.center);
-            Expect(!menu.Closing, "a click in a submenu that is under its menu closed the menu");
-            sub.ClickedOutside(menu, menu.windowRect.center);
-            Expect(sub.Closing && !menu.Closing, "a click elsewhere in the menu did not close just the submenu");
-            yield return 3;
-            Expect(handle.IsOpen, "the menu closed with its submenu");
-        }
-        finally
-        {
-            Find.WindowStack.TryRemove(window, false);
-        }
+    private static IEnumerator Clicks(Host window)
+    {
+        var handle = window.Handle;
+        handle.Open();
+        yield return 3;
+        var menu = handle.Window!;
+        TestTree.Press(menu, KeyCode.DownArrow);
+        TestTree.Press(menu, KeyCode.RightArrow);
+        yield return 3;
+        var sub = Inner(menu)!;
+
+        menu.ClickedOutside(sub, sub.windowRect.center);
+        Expect(!menu.Closing, "a click in the submenu closed the menu");
+        // As the window stack does with a window that is clicked.
+        Find.WindowStack.Notify_ClickedInsideWindow(menu);
+        menu.ClickedOutside(sub, sub.windowRect.center);
+        Expect(!menu.Closing, "a click in a submenu that is under its menu closed the menu");
+        sub.ClickedOutside(menu, menu.windowRect.center);
+        Expect(sub.Closing && !menu.Closing, "a click elsewhere in the menu did not close just the submenu");
+        yield return 3;
+        Expect(handle.IsOpen, "the menu closed with its submenu");
     }
 
     private static PopoverWindow? Inner(PopoverWindow menu)
@@ -140,72 +136,36 @@ internal static class DropdownMenuTests
         return Find.WindowStack.Windows.OfType<PopoverWindow>().FirstOrDefault(w => w.Owner == menu && !w.Closing);
     }
 
-    private static void Press(Window window, KeyCode key)
+    private sealed class Host() : TreeWindow(220f, 60f)
     {
-        WithKey(key, window.ExtraOnGUI);
-    }
-
-    private static void Accept()
-    {
-        WithKey(KeyCode.Return, () => Find.WindowStack.Notify_PressedAccept());
-    }
-
-    private static void WithKey(KeyCode key, Action action)
-    {
-        var e = Event.current;
-        var (type, code) = (e.type, e.keyCode);
-        try
-        {
-            (e.type, e.keyCode) = (EventType.KeyDown, key);
-            action();
-        }
-        finally
-        {
-            (e.type, e.keyCode) = (type, code);
-        }
-    }
-
-    private sealed class Host : Window
-    {
-        private readonly UITree _tree = new();
         private ulong _menu;
 
+        public int Asked;
         public bool Checked;
         public string Picked = "";
 
-        public Host()
+        public PopoverHandle Handle => Tree.Nodes.Get<PopoverHandle>(_menu, "popover")!;
+
+        protected override void Build(UIBranch b)
         {
-            doWindowBackground = false;
-            closeOnClickedOutside = false;
+            _menu = b.DropdownMenu((t, menu) => t.Button("Menu", onClick: _ => menu.Toggle()), Items).Key;
         }
 
-        public override Vector2 InitialSize => new(220f, 60f);
-        public override float Margin => 0f;
-
-        public PopoverHandle Handle => _tree.Nodes.Get<PopoverHandle>(_menu, "popover")!;
-
-        public override void DoWindowContents(Rect inRect)
+        private IReadOnlyList<MenuItem> Items()
         {
-            _tree.Build(b => _menu = b.DropdownMenu(
-                (t, menu) => t.Button("Menu", onClick: _ => menu.Toggle()),
-                [
-                    new MenuItem("More")
-                    {
-                        Children =
-                        [
-                            new MenuItem("Inner", () => Picked = "inner"),
-                            MenuItem.Checkbox("Check", () => Checked, on => Checked = on)
-                        ]
-                    },
-                    new MenuItem("Other", () => Picked = "other")
-                ]).Key, Column().SizeFull());
-            _tree.Draw(inRect);
-        }
-
-        public override void PostClose()
-        {
-            base.PostClose();
-            _tree.Dispose();
+            Asked++;
+            return
+            [
+                new MenuItem("More")
+                {
+                    Children =
+                    [
+                        new MenuItem("Inner", () => Picked = "inner"),
+                        MenuItem.Checkbox("Check", () => Checked, on => Checked = on)
+                    ]
+                },
+                new MenuItem("Other", () => Picked = "other")
+            ];
         }
     }
 }

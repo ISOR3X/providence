@@ -31,8 +31,9 @@ internal static class PopoverPlacement
     /// <summary>
     ///     The rect of a popover of <paramref name="size" />: on <paramref name="side" /> of the anchor, or on the
     ///     opposite side if it does not fit there and that one has more room, and always moved onto the screen.
+    ///     <paramref name="side" /> is left at the side taken.
     /// </summary>
-    public static Rect Place(Rect anchor, Vector2 size, Vector2 screen, PopoverSide side, PopoverAlign align)
+    public static Rect Place(Rect anchor, Vector2 size, Vector2 screen, ref PopoverSide side, PopoverAlign align)
     {
         var needed = Vertical(side) ? size.y : size.x;
         var room = Room(anchor, screen, side);
@@ -54,22 +55,6 @@ internal static class PopoverPlacement
         x = Mathf.Clamp(x, 0f, Mathf.Max(0f, screen.x - size.x));
         y = Mathf.Clamp(y, 0f, Mathf.Max(0f, screen.y - size.y));
         return new Rect(Mathf.Round(x), Mathf.Round(y), size.x, size.y);
-    }
-
-    /// <summary>
-    ///     The side of the anchor a placed popover ended up on, of <paramref name="asked" /> and its opposite.
-    /// </summary>
-    public static PopoverSide SideOf(Rect placed, Rect anchor, PopoverSide asked)
-    {
-        var other = Opposite(asked);
-        var there = other switch
-        {
-            PopoverSide.Top => placed.yMax <= anchor.yMin,
-            PopoverSide.Bottom => placed.yMin >= anchor.yMax,
-            PopoverSide.Left => placed.xMax <= anchor.xMin,
-            _ => placed.xMin >= anchor.xMax
-        };
-        return there ? other : asked;
     }
 
     /// <summary>
