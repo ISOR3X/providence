@@ -3,7 +3,7 @@ using Verse;
 namespace Providence;
 
 /// <summary>What a pawn wears, wields and carries.</summary>
-public class PawnTab_Gear() : TabWorker<Pawn>("gear", "Gear", 40)
+public class PawnTab_Gear() : TabWorker<Pawn>("gear", "Gear", 30)
 {
     protected override void Describe(LayoutContainer b)
     {

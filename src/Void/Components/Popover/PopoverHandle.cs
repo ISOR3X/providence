@@ -10,7 +10,7 @@ namespace Void;
 public sealed class PopoverHandle
 {
     internal PopoverAlign Align;
-    internal bool AtLeastTriggerWidth;
+    internal bool MatchTriggerWidth;
 
     /// <summary>Whether it was opened with the keyboard, for content that then starts on something.</summary>
     internal bool ByKeyboard;

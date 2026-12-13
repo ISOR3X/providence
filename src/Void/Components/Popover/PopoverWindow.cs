@@ -16,12 +16,11 @@ internal sealed class PopoverWindow : Window
     /// <summary>As large as the area, so the panel shrinks to the room there is and scrolls.</summary>
     private static readonly Style RootStyle = Column().ItemsStart().SizeFull().Freeze();
 
-    /// <summary>The panel by its width and least width; 0 is none, for one as wide as its content.</summary>
-    private static readonly StyleCache<(float width, float minWidth)> PanelStyles = new(k =>
+    /// <summary>The panel by its width; 0 is as wide as the content.</summary>
+    private static readonly StyleCache<float> PanelStyles = new(width =>
     {
         var style = Column(GenUI.GapTiny).P(8f).OverflowYAuto();
-        if (k.width > 0f) style.W(k.width);
-        if (k.minWidth > 0f) style.MinW(k.minWidth);
+        if (width > 0f) style.W(width);
         return style;
     });
 
@@ -104,18 +103,12 @@ internal sealed class PopoverWindow : Window
 
     private void Build()
     {
-        var (width, minWidth) = (_handle.Width ?? 0f, 0f);
-        if (_handle.AtLeastTriggerWidth)
-        {
-            var trigger = Mathf.Round(_handle.Anchor.width);
-            if (width > 0f) width = Mathf.Max(width, trigger);
-            else minWidth = trigger;
-        }
+        var width = _handle.MatchTriggerWidth ? Mathf.Round(_handle.Anchor.width) : _handle.Width ?? 0f;
 
         _tree.Build(
             root => _panel = root.Div(panel => _handle.Content(panel, _handle),
                 r => ProfilerGui.Bordered(r, ProfilerGui.WindowBackground, ProfilerGui.SurfaceBorder),
-                style: PanelStyles.Get((width, minWidth)), id: "panel").Key,
+                style: PanelStyles.Get(width), id: "panel").Key,
             RootStyle, _handle.Context);
     }
 

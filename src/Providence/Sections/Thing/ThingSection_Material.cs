@@ -15,8 +15,8 @@ public class ThingSection_Material() : ThingSection("Material")
     protected override void DrawSectionContents(UIBranch b, Thing t, IEditorContext ctx)
     {
         b.FormField("Material", b2 => b2.SelectMenu(
-            GenStuff.AllowedStuffsFor(t.def).OrderBy(s => CrumbInfo.Label(s)), t.Stuff,
-            s => CrumbInfo.Label(s), s => SetStuff(t, s),
+            GenStuff.AllowedStuffsFor(t.def).OrderBy(CrumbInfo.Label), t.Stuff,
+            CrumbInfo.Label, s => SetStuff(t, s),
             icon: s => Widgets.GetIconFor(s), iconColor: s => s.uiIconColor, placeholder: "None",
             style: Box().W(180f)));
     }

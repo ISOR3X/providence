@@ -84,7 +84,7 @@ internal static class SelectMenuTests
         var state = popover.State<SelectMenuState<string>>("select")!;
         Expect(state.Highlight == 500, $"it opened on {state.Highlight}, not on the selected item");
         Expect(popover.NodeCount < 150, $"{popover.NodeCount} nodes for 1000 items, so rows out of view are built");
-        Expect(popover.windowRect.width == 220f, $"it is {popover.windowRect.width} wide, not the least, 220");
+        Expect(popover.windowRect.width == 180f, $"it is {popover.windowRect.width} wide, not its button's 180");
         var focused = GUI.GetNameOfFocusedControl();
         Expect(focused.StartsWith("VoidInput"), $"the search box does not have the keyboard, but '{focused}'");
 

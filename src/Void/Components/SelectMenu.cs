@@ -10,7 +10,6 @@ namespace Void.Components;
 
 public static partial class Components
 {
-    private const float SelectMenuMinWidth = 220f;
     private const int SelectMenuRows = 10;
 
     // The button fills the popover's anchor, which is what a caller's style sizes.
@@ -44,6 +43,9 @@ public static partial class Components
         /// </param>
         /// <param name="disabledReason">Why an item cannot be picked, shown on it; null if it can.</param>
         /// <param name="style">Sizes the component; the button fills its width.</param>
+        /// <param name="menuWidth">
+        ///     How wide the menu is; null makes it as wide as the button. Labels too long for it are cut off.
+        /// </param>
         public UINode SelectMenu<T>(
             IEnumerable<T> items,
             T? selected,
@@ -58,6 +60,7 @@ public static partial class Components
             ComponentSize size = ComponentSize.Default,
             ComponentVariant variant = ComponentVariant.Soft,
             Style? style = null,
+            float? menuWidth = null,
             string? id = null,
             [CallerFilePath] string? file = null,
             [CallerLineNumber] int line = 0)
@@ -66,14 +69,15 @@ public static partial class Components
             var menu = new SelectMenuParts<T>(items, selected, label, onSelect, icon, iconColor, tooltip,
                 disabledReason);
 
-            // A width of its own, as only the rows in view are built and could be measured.
+            // Always a set width: only the rows in view are built, so one taken from the content would change on
+            // scrolling.
             return branch.Popover(
                 (t, popover) => t.Button(selected is null ? placeholder : label(selected),
                     selected is null ? null : icon?.Invoke(selected),
                     selected is null ? null : iconColor?.Invoke(selected),
                     _ => popover.Toggle(), disabled: disabled, size: size, variant: variant,
                     style: SelectTriggerStyle, id: "trigger"),
-                menu.Draw, width: SelectMenuMinWidth, atLeastTriggerWidth: true, style: style, id: key);
+                menu.Draw, width: menuWidth, matchTriggerWidth: menuWidth == null, style: style, id: key);
         }
     }
 
