@@ -17,7 +17,6 @@ using static Void.Styles;
 public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Pawn>(label)
     where T : StyleItemDef
 {
-    private const float RowHeight = 30f;
     private const int RowsVisible = 10;
 
     // A fixed size, so the table does not change height as the search narrows its rows.
@@ -74,13 +73,13 @@ public abstract class PawnSection_StyleItem<T>(string label) : SectionWorker<Paw
 
         b.Div(b2 =>
         {
-            b2.Table(_filter.Get(items, _query), GetColumns(t), RowHeight, def => def.defName,
-                (r, def) =>
+            b2.Table(_filter.Get(items, _query), GetColumns(t), rowKey: def => def.defName,
+                drawRow: (r, def) =>
                 {
                     if (Current(t) == def) Widgets.DrawHighlightSelected(r);
                 },
-                def => Set(def, t),
-                (r, def) => UIUtility.DefIconPreview(r, def, IconColor(t)),
+                onRowClick: def => Set(def, t),
+                onRowHover: (r, def) => UIUtility.DefIconPreview(r, def, IconColor(t)),
                 style: TableStyle);
 
             b2.Div(b3 =>

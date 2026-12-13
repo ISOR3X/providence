@@ -14,7 +14,6 @@ using static Void.Styles;
 /// </summary>
 public class FactionSection_Relations() : SectionWorker<Faction>("Relations")
 {
-    private const float RowHeight = 28f;
 
     public override bool ShowFor(object obj)
     {
@@ -30,9 +29,9 @@ public class FactionSection_Relations() : SectionWorker<Faction>("Relations")
             return;
         }
 
-        b.Table(others, GetColumns(t, ctx), RowHeight, f => f.GetUniqueLoadID(),
+        b.Table(others, GetColumns(t, ctx), rowKey: f => f.GetUniqueLoadID(),
             rowTooltip: other => FactionTooltip(other),
-            style: TableMaxRows(10, RowHeight));
+            style: TableMaxRows(10));
     }
 
     private static IReadOnlyList<TableColumn<Faction>> GetColumns(Faction self, IEditorContext ctx)

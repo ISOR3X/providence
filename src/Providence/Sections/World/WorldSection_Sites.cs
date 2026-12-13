@@ -19,7 +19,6 @@ namespace Providence;
 /// </summary>
 public class WorldSection_Sites() : SectionWorker<World>("Settlements and sites")
 {
-    private const float RowHeight = 28f;
     private const int RowsVisible = 10;
     private const int RefreshFrames = 120;
     private readonly TextFilter<WorldObject> _filter = new(CrumbInfo.Label);
@@ -43,9 +42,9 @@ public class WorldSection_Sites() : SectionWorker<World>("Settlements and sites"
 
         b.Div(b2 =>
         {
-            b2.Table(_filter.Get(_sites, _query), GetColumns(ctx), RowHeight, o => o.GetUniqueLoadID(),
+            b2.Table(_filter.Get(_sites, _query), GetColumns(ctx), rowKey: o => o.GetUniqueLoadID(),
                 rowTooltip: Tooltip,
-                style: TableMaxRows(RowsVisible, RowHeight));
+                style: TableMaxRows(RowsVisible));
 
             b2.Div(row =>
             {

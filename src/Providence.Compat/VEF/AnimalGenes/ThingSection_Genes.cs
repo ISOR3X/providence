@@ -21,7 +21,6 @@ namespace Providence.Compat.VEF.AnimalGenes;
 [RequiresMod("OskarPotocki.VanillaFactionsExpanded.Core")]
 public class ThingSection_Genes() : SlottedSectionWorker<Thing>("Animal genes")
 {
-    private const float RowHeight = 28f;
     private const int RowsVisible = 10;
 
     // Looked up once, and again only if the game reloads its content; ContentFinder searches every mod on each call.
@@ -60,9 +59,9 @@ public class ThingSection_Genes() : SlottedSectionWorker<Thing>("Animal genes")
         if (genes.Count == 0)
             b.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
         else
-            b.Table(genes, Columns(comp), RowHeight, g => g.defName,
+            b.Table(genes, Columns(comp), rowKey: g => g.defName,
                 rowTooltip: g => g.DescriptionFull,
-                style: TableMaxRows(RowsVisible, RowHeight));
+                style: TableMaxRows(RowsVisible));
 
         // Under the table even when it is empty, which is when a gene is most wanted.
         b.Div(b2 =>

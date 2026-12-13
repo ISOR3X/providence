@@ -15,7 +15,6 @@ namespace Providence;
 /// </summary>
 public class MapSection_Resources() : SectionWorker<Map>("Resources")
 {
-    private const float RowHeight = 28f;
     private const int RowsVisible = 10;
     private const int RefreshFrames = 120;
 
@@ -44,9 +43,9 @@ public class MapSection_Resources() : SectionWorker<Map>("Resources")
         {
             if (_resources.Count == 0) b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
             else
-                b2.Table(_resources, GetColumns(map), RowHeight, def => def.defName,
+                b2.Table(_resources, GetColumns(map), rowKey: def => def.defName,
                     rowTooltip: def => def.description,
-                    style: TableMaxRows(RowsVisible, RowHeight));
+                    style: TableMaxRows(RowsVisible));
 
             b2.Button("Add resource", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                 onClick: _ => OpenAdd(map, ctx), style: Box().SelfStart());

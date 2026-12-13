@@ -15,7 +15,6 @@ namespace Providence;
 /// </summary>
 public class WorldSection_Factions() : SectionWorker<World>("Factions")
 {
-    private const float RowHeight = 28f;
 
     protected override void DrawSectionContents(UIBranch b, World w, IEditorContext ctx)
     {
@@ -26,9 +25,9 @@ public class WorldSection_Factions() : SectionWorker<World>("Factions")
             return;
         }
 
-        b.Table(factions, GetColumns(ctx), RowHeight, f => f.GetUniqueLoadID(),
+        b.Table(factions, GetColumns(ctx), rowKey: f => f.GetUniqueLoadID(),
             rowTooltip: f => Tooltip(f),
-            style: TableMaxRows(10, RowHeight));
+            style: TableMaxRows(10));
     }
 
     private static IReadOnlyList<TableColumn<Faction>> GetColumns(IEditorContext ctx)

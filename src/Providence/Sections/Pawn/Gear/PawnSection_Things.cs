@@ -14,7 +14,6 @@ using static Void.Styles;
 public abstract class PawnSection_Things(string label, string addLabel)
     : SectionWorker<Pawn>(label)
 {
-    private const float RowHeight = 28f;
     private const int RowsVisible = 8;
 
     // The selected thing is only remembered (weakly), and counts as nothing selected once it is not in the pawn's list.
@@ -43,14 +42,14 @@ public abstract class PawnSection_Things(string label, string addLabel)
         {
             if (things.Count == 0) b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
             else
-                b2.Table(things, GetColumns(t, ctx), RowHeight, thing => thing.ThingID,
-                    (r, thing) =>
+                b2.Table(things, GetColumns(t, ctx), rowKey: thing => thing.ThingID,
+                    drawRow: (r, thing) =>
                     {
                         if (thing == selected) Widgets.DrawHighlightSelected(r);
                     },
-                    thing => _selected = thing == selected ? null : new System.WeakReference<Thing>(thing),
-                    (r, thing) => TooltipHandler.TipRegion(r, thing.GetTooltip()),
-                    style: TableMaxRows(RowsVisible, RowHeight));
+                    onRowClick: thing => _selected = thing == selected ? null : new System.WeakReference<Thing>(thing),
+                    onRowHover: (r, thing) => TooltipHandler.TipRegion(r, thing.GetTooltip()),
+                    style: TableMaxRows(RowsVisible));
 
             b2.Div(b3 =>
             {

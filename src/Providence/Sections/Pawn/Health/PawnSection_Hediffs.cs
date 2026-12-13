@@ -19,7 +19,6 @@ using static Void.Styles;
 /// </summary>
 public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
 {
-    private const float RowHeight = 28f;
     private const int RowsVisible = 10;
 
     // Keyed on the color: styles are never freed, so one per color seen, not one per row and frame.
@@ -47,14 +46,14 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
         {
             if (hediffs.Count == 0) b2.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
             else
-                b2.Table(hediffs, GetColumns(t, ctx), RowHeight, h => h.loadID.ToString(),
-                    (r, h) =>
+                b2.Table(hediffs, GetColumns(t, ctx), rowKey: h => h.loadID.ToString(),
+                    drawRow: (r, h) =>
                     {
                         if (h == selected) Widgets.DrawHighlightSelected(r);
                     },
-                    h => _selected = h == selected ? null : new System.WeakReference<Hediff>(h),
+                    onRowClick: h => _selected = h == selected ? null : new System.WeakReference<Hediff>(h),
                     rowTooltip: h => h.GetTooltip(t, false),
-                    style: TableMaxRows(RowsVisible, RowHeight));
+                    style: TableMaxRows(RowsVisible));
 
             b2.Div(b3 =>
             {

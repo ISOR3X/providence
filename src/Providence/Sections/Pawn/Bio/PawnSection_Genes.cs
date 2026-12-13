@@ -16,7 +16,6 @@ using static Void.Styles;
 /// </summary>
 public class PawnSection_Genes() : SectionWorker<Pawn>("Genes")
 {
-    private const float RowHeight = 28f;
     private const int RowsVisible = 10;
     private const float IconSize = 24f;
 
@@ -45,9 +44,9 @@ public class PawnSection_Genes() : SectionWorker<Pawn>("Genes")
         if (genes.Count == 0)
             b.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
         else
-            b.Table(genes, Columns(t), RowHeight, g => (t.genes.IsXenogene(g) ? "x" : "e") + g.def.defName,
+            b.Table(genes, Columns(t), rowKey: g => (t.genes.IsXenogene(g) ? "x" : "e") + g.def.defName,
                 rowTooltip: g => RowTip(g),
-                style: TableMaxRows(RowsVisible, RowHeight));
+                style: TableMaxRows(RowsVisible));
 
         // Under the table even when it is empty, which is when a gene is most wanted.
         b.Div(b2 =>

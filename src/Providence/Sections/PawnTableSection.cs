@@ -21,7 +21,6 @@ namespace Providence;
 public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label)
     where T : class
 {
-    private const float RowHeight = 28f;
     private const int RowsVisible = 10;
     private const int RefreshFrames = 120;
     private readonly TextFilter<Pawn> _filter = new(p => p.LabelShortCap);
@@ -55,9 +54,9 @@ public abstract class PawnTableSection<T>(string label) : SectionWorker<T>(label
 
         b.Div(b2 =>
         {
-            b2.Table(_filter.Get(_pawns, _query), GetColumns(t, ctx), RowHeight, p => p.ThingID,
+            b2.Table(_filter.Get(_pawns, _query), GetColumns(t, ctx), rowKey: p => p.ThingID,
                 onRowHover: (r, p) => TooltipHandler.TipRegion(r, p.GetTooltip()),
-                style: TableMaxRows(RowsVisible, RowHeight));
+                style: TableMaxRows(RowsVisible));
 
             b2.Div(row =>
             {

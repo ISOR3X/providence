@@ -15,7 +15,6 @@ namespace Providence.Compat.VFEE;
 [RequiresMod("OskarPotocki.VFE.Empire")]
 public class PawnSection_Vassals() : SectionWorker<Pawn>("Vassals")
 {
-    private const float RowHeight = 30f;
     private const int RowsVisible = 6;
 
     public override bool ShowFor(object obj)
@@ -32,7 +31,7 @@ public class PawnSection_Vassals() : SectionWorker<Pawn>("Vassals")
         if (vassals.Count == 0)
             b.Text("None", Box().TextColor(ColoredText.SubtleGrayColor));
         else
-            b.Table(vassals, Columns(), RowHeight, v => v.Settlement.ID.ToString(), rowTooltip: v =>
+            b.Table(vassals, Columns(), rowKey: v => v.Settlement.ID.ToString(), rowTooltip: v =>
                 {
                     var text = v.Type.description;
                     var amount = v.Type.Worker.AmountProducedRange(v);
