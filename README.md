@@ -8,6 +8,10 @@ Providence is a development tool first, and therefore requires Development mode 
 ## Installation
 Current recommended way of installing is to pick the latest GitHub release and unzip it into your RimWorld mod folder.
 
+## Features
+- Editor that supports editing of many items (focus on Things and Pawns).
+- Cheat hediff for Pawns that allows setting specific stat offsets.
+
 ## Compatibility
 ### Supported mods
 Providence has support for the following mods:
@@ -20,3 +24,5 @@ Providence has support for the following mods:
 
 ### Adding support for your mod
 Subclass either `SlottedSectionWorker`, or `SectionWorker` and add it to a `TabWorker`. For reference check out [the Compat package](src/Providence.Compat/)
+
+Providence uses a custom UI framework called [Void](src/Void). It includes a flexible layout engine build on [Taffy](https://github.com/DioxusLabs/taffy). It also includes a component framework.
