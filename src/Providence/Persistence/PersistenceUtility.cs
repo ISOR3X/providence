@@ -14,6 +14,9 @@ public static class PersistenceUtility
 {
     private const string RootNode = "pawnPreset";
 
+    /// <summary>The layout of a preset file. Raise it when a change means older files have to be read differently.</summary>
+    public const int FormatVersion = 1;
+
     public static string PresetFolder => Path.Combine(GenFilePaths.SaveDataFolderPath, "Providence", "Presets");
 
     public static string[] GetPresetFiles(string? folder = null)
@@ -35,6 +38,10 @@ public static class PersistenceUtility
             var summary = PawnSummary.From(pawn);
             var identity = PawnIdentity.From(pawn);
             Scribe.saver.InitSaving(temp, RootNode);
+            // The game's own header: its version and the active mods, as in a save file.
+            ScribeMetaHeaderUtility.WriteMetaHeader();
+            var formatVersion = FormatVersion;
+            Scribe_Values.Look(ref formatVersion, "formatVersion");
             // The summary first, so a list of presets can stop reading after it.
             Scribe_Deep.Look(ref summary, "summary");
             Scribe_Deep.Look(ref identity, "identity");
@@ -106,6 +113,8 @@ public static class PersistenceUtility
         try
         {
             Scribe.loader.InitLoading(filePath);
+            // Tells the game's compatibility converters which version wrote what they are about to read.
+            ScribeMetaHeaderUtility.LoadGameDataHeader(ScribeMetaHeaderUtility.ScribeHeaderMode.None, false);
             PresetSanitizer.Sanitize(Scribe.loader.curXmlParent);
             // Without a game there is nothing live to be mistaken for.
             if (Current.Game?.uniqueIDsManager is { } ids)

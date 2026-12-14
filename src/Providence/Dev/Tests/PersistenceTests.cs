@@ -12,6 +12,8 @@ internal static class PersistenceTests
     public static IEnumerable<TestCase> Cases()
     {
         yield return new TestCase("persistence", "round trip", () => RoundTrip(Colonist, Dir));
+        yield return new TestCase("persistence", "file names the game and format version",
+            () => Header(Colonist, Dir));
         yield return new TestCase("persistence", "fresh ids", () => FreshIds(Colonist, Dir));
         yield return new TestCase("persistence", "other faction wins over the saved load id",
             () => OtherFaction(Colonist, Dir));
@@ -44,6 +46,21 @@ internal static class PersistenceTests
             Expect(loaded.ideo.Ideo == loaded.Faction.ideos.PrimaryIdeo, $"ideo is {loaded.ideo.Ideo}");
         Expect(Current.ProgramState == ProgramState.Playing, "program state not restored");
         Expect(Scribe.mode == LoadSaveMode.Inactive, "scribe left running");
+    }
+
+    private static void Header(Pawn colonist, string dir)
+    {
+        var path = PersistenceUtility.SavePawn(colonist, "header", dir) ??
+                   throw new InvalidOperationException("save failed");
+        var file = new XmlDocument();
+        file.Load(path);
+        var root = file.DocumentElement!;
+        Expect(root["meta"]?["gameVersion"]?.InnerText == VersionControl.CurrentVersionStringWithRev,
+            "no game version");
+        Expect(root["meta"]?["modIds"]?.HasChildNodes == true, "no mod list");
+        Expect(root["formatVersion"]?.InnerText == PersistenceUtility.FormatVersion.ToString(), "no format version");
+        Expect(PresetLibrary.List(dir).Any(e => e.Path == path && e.Summary.Name != null),
+            "the summary is not found behind the header");
     }
 
     private static void FreshIds(Pawn colonist, string dir)

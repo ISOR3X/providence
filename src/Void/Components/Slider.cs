@@ -5,6 +5,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
+[StaticConstructorOnStartup]
 public static class SliderComponent
 {
     // Cached base styles; they are shared, so they must not be modified.

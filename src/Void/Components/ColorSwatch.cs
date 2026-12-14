@@ -7,6 +7,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
+[StaticConstructorOnStartup]
 public static class ColorSwatchComponent
 {
     private const float Size = 24f;
@@ -51,12 +52,12 @@ public static class ColorSwatchComponent
     private static Texture2D MakeLowerRightTriangle()
     {
         var texture = new Texture2D(TriangleResolution, TriangleResolution, TextureFormat.RGBA32, false)
-            { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
         var pixels = new Color32[TriangleResolution * TriangleResolution];
         // Row 0 is the bottom.
         for (var y = 0; y < TriangleResolution; y++)
-        for (var x = 0; x < TriangleResolution; x++)
-            pixels[y * TriangleResolution + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(x - y + 0.5f));
+            for (var x = 0; x < TriangleResolution; x++)
+                pixels[y * TriangleResolution + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(x - y + 0.5f));
         texture.SetPixels32(pixels);
         texture.Apply();
         return texture;

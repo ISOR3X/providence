@@ -46,6 +46,7 @@ dist/
 
 # void-native build output
 native/void-native/target/
+native/void-native/license.html
 lib/win-x64/void_native.dll
 
 # Mod assemblies fetched by scripts/fetch_compat_refs.py; read, never committed

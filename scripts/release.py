@@ -11,8 +11,9 @@ native/void-native as is checked out, so push a change to it and let the workflo
 --allow-dirty   Packages uncommitted changes too. Not with --publish.
 --windows-only  Builds void_native here instead of fetching it, for a package to try out without CI. Not with --publish.
 
-Needs the .NET SDK, and the GitHub CLI (gh), signed in, unless --windows-only. The mods the compat projects are built
-against are fetched by fetch_compat_refs.py.
+Needs the .NET SDK and cargo-about (cargo install cargo-about), and the GitHub CLI (gh), signed in, unless
+--windows-only. The mods the compat projects are built against are fetched by fetch_compat_refs.py. The notices for
+the crates in void_native are generated into license.html, from about.toml and about.hbs in native/void-native.
 
 Only the standard library is used.
 """
@@ -122,6 +123,17 @@ def build(windows_only: bool) -> None:
         shutil.rmtree(MOD / "Native", ignore_errors=True)
 
 
+def write_notices() -> None:
+    """The licenses of the crates in void_native, which have to come with the library."""
+    cargo = shutil.which("cargo") or str(Path.home() / ".cargo/bin/cargo")
+    target = MOD / "license.html"
+    run(cargo, "about", "generate", "--locked", "--fail", "--config", f"{CRATE}/about.toml",
+        "--manifest-path", f"{CRATE}/Cargo.toml", "--output-file", str(target), f"{CRATE}/about.hbs")
+    # What cargo about writes when it finds no license file for a crate: the license without its copyright line.
+    if "&lt;copyright holders&gt;" in target.read_text(encoding="utf-8"):
+        raise ReleaseError(f"a license in {target} names no copyright holder; add a clarification to {CRATE}/about.toml")
+
+
 def check_package(windows_only: bool) -> None:
     """Fails on a missing or unexpected binary, such as a mod's or Harmony's assembly."""
     expected = {"1.7/Assemblies/Providence.dll", "1.7/Assemblies/Void.dll"}
@@ -172,6 +184,7 @@ def main() -> int:
         run(sys.executable, str(ROOT / "scripts/fetch_compat_refs.py"))
         build(args.windows_only)
         fetch_natives(artifacts)
+        write_notices()
         check_package(args.windows_only)
         package = zip_package(version)
         print(f"\nPackaged {version}: {package}")

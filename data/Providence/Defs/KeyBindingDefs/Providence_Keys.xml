@@ -6,7 +6,6 @@
         <defName>Providence_ToggleEditor</defName>
         <label>toggle Providence editor</label>
         <defaultKeyCodeA>Equals</defaultKeyCodeA>
-        <defaultKeyCodeB>KeypadPlus</defaultKeyCodeB>
         <devModeOnly>true</devModeOnly>
     </KeyBindingDef>
 
