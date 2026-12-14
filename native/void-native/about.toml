@@ -1,0 +1,22 @@
+# Configuration for cargo about, which release.py runs to write license.html. A dependency under a license
+# that is not listed here fails the release: check what that license asks for before adding it.
+accepted = ["MIT", "Apache-2.0", "Zlib"]
+
+# The platforms the mod ships.
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "x86_64-apple-darwin", "aarch64-apple-darwin"]
+
+# Only what ends up in the library.
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+
+# void-native itself (publish = false), which is under the mod's own license.
+private = { ignore = true }
+
+# taffy's published crate has no license file, so its copyright line would be left blank. Taken from its repository at
+# the commit the crate was published from; an update of taffy that changes the file needs a new checksum.
+[taffy.clarify]
+license = "MIT"
+
+[[taffy.clarify.git]]
+path = "LICENSE"
+checksum = "f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a"
