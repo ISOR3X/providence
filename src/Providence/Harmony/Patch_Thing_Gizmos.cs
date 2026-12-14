@@ -12,12 +12,12 @@ internal static class Patch_Thing_Gizmos
     {
         foreach (var g in __result) yield return g;
 
-        // if (!DebugSettings.ShowDevGizmos) yield break;
+        if (!DebugSettings.ShowDevGizmos) yield break;
 
         yield return new Command_Action
         {
             defaultLabel = "DEV: Edit",
-            defaultDesc = "Open the editor on this " + (__instance is Pawn ? "pawn." : "thing."),
+            defaultDesc = "Open the editor",
             action = () =>
             {
                 Find.WindowStack.TryRemove(typeof(Window_Editor));
