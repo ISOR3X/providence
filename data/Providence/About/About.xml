@@ -24,8 +24,13 @@
         <li>Ludeon.RimWorld.Anomaly</li>
         <li>Ludeon.RimWorld.Odyssey</li>
         <li>brrainz.harmony</li>
-        <!-- Its compat assembly derives from the mod's types, which have to be loaded first. -->
+        <!-- The mods with a compat assembly, whose types have to be loaded before it is (see loadFolders.xml). -->
         <li>Nals.FacialAnimation</li>
+        <li>OskarPotocki.VanillaFactionsExpanded.Core</li>
+        <li>OskarPotocki.VFE.Empire</li>
+        <li>OskarPotocki.VFE.Pirates</li>
+        <li>vanillaexpanded.skills</li>
+        <li>vanillaquestsexpanded.ancients</li>
     </loadAfter>
     <description>A generic editor for multiple objects in the game; Pawns, maps, faction and more.</description>
 </ModMetaData>
