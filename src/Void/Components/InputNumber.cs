@@ -30,7 +30,7 @@ public static class InputNumberComponent
             return false;
         }
 
-        if (hold.Tick(over && UnityEngine.Input.GetMouseButton(0))) return true;
+        if (hold.Tick(over && Input.GetMouseButton(0))) return true;
 
         if (!Widgets.ButtonInvisible(rect)) return false;
         var wasRepeating = hold.Repeated;
@@ -68,6 +68,18 @@ public static class InputNumberComponent
         }
 
         return sb.ToString();
+    }
+
+    /// <summary>
+    ///     Plays <paramref name="sound" /> for a step, or <c>ClickReject</c> when the step was refused at min/max.
+    ///     Rapid steps (hold-repeat, scrolling) share one throttle, the same one vanilla uses for slider drags.
+    /// </summary>
+    private static void PlayStepSound(bool changed, SoundDef sound, bool throttle)
+    {
+        var now = Time.realtimeSinceStartup;
+        if (throttle && now <= _lastStepSound + 0.075f) return;
+        _lastStepSound = now;
+        (changed ? sound : SoundDefOf.ClickReject).PlayOneShotOnCamera();
     }
 
     extension(UIBranch branch)
@@ -178,7 +190,8 @@ public static class InputNumberComponent
             }, style: mergedStyle, id: key);
 
             controlName = node.ControlName("VoidInputNumber");
-            state = node.UpsertState("input", () => new InputNumberState { Seen = value, Buffer = FormatNumber(value, decimals) });
+            state = node.UpsertState("input",
+                () => new InputNumberState { Seen = value, Buffer = FormatNumber(value, decimals) });
 
             // Follow the value when it changed from outside. Comparing it to the buffer instead would wipe whatever is
             // being typed at the next build, since a typed number is only committed on blur.
@@ -205,18 +218,6 @@ public static class InputNumberComponent
                 return true;
             }
         }
-    }
-
-    /// <summary>
-    ///     Plays <paramref name="sound" /> for a step, or <c>ClickReject</c> when the step was refused at min/max.
-    ///     Rapid steps (hold-repeat, scrolling) share one throttle, the same one vanilla uses for slider drags.
-    /// </summary>
-    private static void PlayStepSound(bool changed, SoundDef sound, bool throttle)
-    {
-        var now = Time.realtimeSinceStartup;
-        if (throttle && now <= _lastStepSound + 0.075f) return;
-        _lastStepSound = now;
-        (changed ? sound : SoundDefOf.ClickReject).PlayOneShotOnCamera();
     }
 
     /// <summary>

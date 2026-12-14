@@ -100,10 +100,7 @@ public static class SelectMenuComponent
             panel.Div(menu =>
             {
                 menu.Input(state.Query, state.Search, placeholder: "Search", autoFocus: true, style: Box().WFull());
-                menu.Div().H(1f).MY(4f).Paint(r =>
-                {
-                    Widgets.DrawBoxSolid(r, ProfilerGui.SurfaceBorder);
-                });
+                menu.Div().H(1f).MY(4f).Paint(r => { Widgets.DrawBoxSolid(r, ProfilerGui.SurfaceBorder); });
                 menu.List(state.Shown, (row, index) => DrawRow(row, state.Items[index], state.Labels[index]),
                     rowNode: (node, index, at) => Wire(node, state, popover, index, at),
                     emptyText: "No results", style: Box().GapY(0f).Merge(ListComponent.ListMaxItems(SelectMenuRows)),
@@ -160,7 +157,7 @@ public static class SelectMenuComponent
 
             // The click of a float menu's option, in place of the sound of dismissing it.
             SoundDefOf.Click.PlayOneShotOnCamera();
-            popover.Close(silent: true);
+            popover.Close(true);
             onSelect(item);
         }
     }
@@ -169,10 +166,11 @@ public static class SelectMenuComponent
 /// <summary>What an open select menu remembers: what was typed, what that leaves and which of it is highlighted.</summary>
 internal sealed class SelectMenuState<T> : HighlightState
 {
+    public readonly T[] Items;
+
     /// <summary>The label of each item, without rich text tags.</summary>
     public readonly string[] Labels;
 
-    public readonly T[] Items;
     public readonly ListComponent.ListHandle List = new();
 
     /// <summary>The indices into <see cref="Items" /> of those the search leaves.</summary>

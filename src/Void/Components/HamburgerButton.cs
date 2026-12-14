@@ -19,6 +19,21 @@ public static class HamburgerButtonComponent
 
     private static readonly Style HamburgerStyle = Box().Size(HamburgerWidth, HamburgerHeight).FlexNone();
 
+    private static void DrawHamburgerGlyph(Rect cell)
+    {
+        var height = HamburgerBarSpacing * 2f + 1f;
+        var bars = new Rect(0f, 0f, HamburgerBarWidth, height).CenteredOnXIn(cell).CenteredOnYIn(cell);
+
+        // Whole pixels, or the one pixel bars come out blurred. Rounded down, like the window glyph of PanelToggle ends
+        // up (Mathf.Round takes a half to the even number, which is down there): the two share a toolbar and a line.
+        bars.x = Mathf.Floor(bars.x);
+        bars.y = Mathf.Floor(bars.y);
+
+        var color = Mouse.IsOver(cell) ? ProfilerGui.TextMain : ProfilerGui.TextDim;
+        for (var i = 0; i < 3; i++)
+            Widgets.DrawBoxSolid(new Rect(bars.x, bars.y + i * HamburgerBarSpacing, HamburgerBarWidth, 1f), color);
+    }
+
     extension(UIBranch branch)
     {
         /// <summary>
@@ -45,20 +60,5 @@ public static class HamburgerButtonComponent
             });
             return node;
         }
-    }
-
-    private static void DrawHamburgerGlyph(Rect cell)
-    {
-        var height = HamburgerBarSpacing * 2f + 1f;
-        var bars = new Rect(0f, 0f, HamburgerBarWidth, height).CenteredOnXIn(cell).CenteredOnYIn(cell);
-
-        // Whole pixels, or the one pixel bars come out blurred. Rounded down, like the window glyph of PanelToggle ends
-        // up (Mathf.Round takes a half to the even number, which is down there): the two share a toolbar and a line.
-        bars.x = Mathf.Floor(bars.x);
-        bars.y = Mathf.Floor(bars.y);
-
-        var color = Mouse.IsOver(cell) ? ProfilerGui.TextMain : ProfilerGui.TextDim;
-        for (var i = 0; i < 3; i++)
-            Widgets.DrawBoxSolid(new Rect(bars.x, bars.y + i * HamburgerBarSpacing, HamburgerBarWidth, 1f), color);
     }
 }

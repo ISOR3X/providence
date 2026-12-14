@@ -43,6 +43,13 @@ public sealed record MenuItem(string Label, Action? OnSelect = null)
     /// <summary>A line between groups of items.</summary>
     public static MenuItem Separator { get; } = new("") { Kind = MenuItemKind.Separator };
 
+    internal bool Enabled => DisabledReason == null && Kind switch
+    {
+        MenuItemKind.Action => OnSelect != null || Children != null,
+        MenuItemKind.Checkbox => true,
+        _ => false
+    };
+
     /// <summary>A title over a group of items.</summary>
     public static MenuItem Header(string label)
     {
@@ -57,13 +64,6 @@ public sealed record MenuItem(string Label, Action? OnSelect = null)
     {
         return new MenuItem(label) { Kind = MenuItemKind.Checkbox, IsOn = isOn, Set = set };
     }
-
-    internal bool Enabled => DisabledReason == null && Kind switch
-    {
-        MenuItemKind.Action => OnSelect != null || Children != null,
-        MenuItemKind.Checkbox => true,
-        _ => false
-    };
 }
 
 public static class DropdownMenuComponent
@@ -146,7 +146,7 @@ public static class DropdownMenuComponent
                         id: id);
                     return;
                 case MenuItemKind.Header:
-                    menu.Text(item.Label, MenuHeaderStyle, id: id);
+                    menu.Text(item.Label, MenuHeaderStyle, id);
                     return;
             }
 

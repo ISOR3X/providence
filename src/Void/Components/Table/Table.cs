@@ -128,80 +128,6 @@ public static partial class TableComponent
         return TableMaxRowsStyles.Get((rows, rowHeight));
     }
 
-    extension(UIBranch branch)
-    {
-        /// <summary>
-        ///     Table: a header above a <see cref="List{T}" /> of rows, painted the standard way: zebra stripes and
-        ///     hover. For its own style, pass <paramref name="style" />: what it reads to size itself is not seen when
-        ///     set on the returned node. Like in HTML, a row is a node of its own that the cells are nested in. Every row is a
-        ///     flex row whose
-        ///     cells take their width from <see cref="TableColumn{TRow}.Width" />, so header and rows line up.
-        ///     Rows have a fixed <paramref name="rowHeight" /> and are virtualized by the list: only those in view exist,
-        ///     and they are destroyed when scrolled out, so cells should not carry state that
-        ///     <paramref name="rowKey" /> does not identify.
-        ///     The headers of columns that can sort (see <see cref="TableColumn{TRow}.SortKey" />) can be clicked, and the
-        ///     table keeps the sorting itself. The sorted rows are remembered while <paramref name="rows" /> is the same
-        ///     list; to change the rows, pass a new list. To own the sorting, use the overload with
-        ///     <see cref="TableOptions{TRow}" />.
-        ///     Filtering and selection are the caller's: pass the rows that should show (<see cref="TextFilter{T}" />
-        ///     remembers a filtered list), and mark selected rows in <paramref name="drawRow" />, which paints over the
-        ///     stripe and under the cells, for a mark of your own (the current value, say).
-        ///     <paramref name="onRowClick" /> fires when a row is clicked, <paramref name="onRowHover" /> on every repaint
-        ///     while the mouse is over one, and <paramref name="rowTooltip" /> gives a row its tooltip.
-        ///     The table takes its size from <paramref name="style" />, like any other component. By default it is as tall
-        ///     as its rows. Give it <see cref="TableMaxRows" /> to cap that at a number of rows, a <c>Height</c> for a
-        ///     fixed size, or <c>Flex1().MinHeight(0f)</c> to take the space a parent has left: the header then takes
-        ///     what it needs and the list scrolls in the rest, whatever the number of rows, so it does not change size
-        ///     while rows are filtered. A table of very many rows without any of these is as tall as all of them, and
-        ///     builds all of them.
-        ///     Columns may be built again every frame, to capture what is on screen.
-        /// </summary>
-        public UINode Table<TRow>(
-            IReadOnlyList<TRow> rows,
-            IReadOnlyList<TableColumn<TRow>> columns,
-            float rowHeight = UIUtility.ButtonHeight,
-            Func<TRow, string>? rowKey = null,
-            Action<Rect, TRow>? drawRow = null,
-            Action<TRow>? onRowClick = null,
-            Action<Rect, TRow>? onRowHover = null,
-            string? emptyText = null,
-            Func<TRow, string?>? rowTooltip = null,
-            Style? style = null,
-            string? id = null,
-            [CallerFilePath] string? file = null,
-            [CallerLineNumber] int line = 0)
-        {
-            var key = UIBranch.ResolveKey(id, file, line);
-
-            return DrawTable(branch, key, rows, columns, new TableOptions<TRow>
-            {
-                RowHeight = rowHeight,
-                RowKey = rowKey,
-                DrawRow = drawRow == null ? null : (r, row, _) => drawRow(r, row),
-                OnRowClick = onRowClick,
-                OnRowHover = onRowHover,
-                RowTooltip = rowTooltip,
-                EmptyText = emptyText
-            }, style);
-        }
-
-        /// <summary>
-        ///     A table with everything in <paramref name="options" />, for what the simple overload has no argument for.
-        ///     Otherwise the same.
-        /// </summary>
-        public UINode Table<TRow>(
-            IReadOnlyList<TRow> rows,
-            IReadOnlyList<TableColumn<TRow>> columns,
-            TableOptions<TRow> options,
-            Style? style = null,
-            string? id = null,
-            [CallerFilePath] string? file = null,
-            [CallerLineNumber] int line = 0)
-        {
-            return DrawTable(branch, UIBranch.ResolveKey(id, file, line), rows, columns, options, style);
-        }
-    }
-
     // A table keeps its own sorting when one of its columns can sort.
     private static bool AnySortable<TRow>(IReadOnlyList<TableColumn<TRow>> columns)
     {
@@ -284,6 +210,80 @@ public static partial class TableComponent
                 // TODO: Use OverflowAuto?
                 fills ? TableListFillStyle : scrolls ? null : TableListFitsStyle);
         }, style: style == null ? TableRootStyle : style.Merge(TableRootStyle), id: key);
+    }
+
+    extension(UIBranch branch)
+    {
+        /// <summary>
+        ///     Table: a header above a <see cref="List{T}" /> of rows, painted the standard way: zebra stripes and
+        ///     hover. For its own style, pass <paramref name="style" />: what it reads to size itself is not seen when
+        ///     set on the returned node. Like in HTML, a row is a node of its own that the cells are nested in. Every row is a
+        ///     flex row whose
+        ///     cells take their width from <see cref="TableColumn{TRow}.Width" />, so header and rows line up.
+        ///     Rows have a fixed <paramref name="rowHeight" /> and are virtualized by the list: only those in view exist,
+        ///     and they are destroyed when scrolled out, so cells should not carry state that
+        ///     <paramref name="rowKey" /> does not identify.
+        ///     The headers of columns that can sort (see <see cref="TableColumn{TRow}.SortKey" />) can be clicked, and the
+        ///     table keeps the sorting itself. The sorted rows are remembered while <paramref name="rows" /> is the same
+        ///     list; to change the rows, pass a new list. To own the sorting, use the overload with
+        ///     <see cref="TableOptions{TRow}" />.
+        ///     Filtering and selection are the caller's: pass the rows that should show (<see cref="TextFilter{T}" />
+        ///     remembers a filtered list), and mark selected rows in <paramref name="drawRow" />, which paints over the
+        ///     stripe and under the cells, for a mark of your own (the current value, say).
+        ///     <paramref name="onRowClick" /> fires when a row is clicked, <paramref name="onRowHover" /> on every repaint
+        ///     while the mouse is over one, and <paramref name="rowTooltip" /> gives a row its tooltip.
+        ///     The table takes its size from <paramref name="style" />, like any other component. By default it is as tall
+        ///     as its rows. Give it <see cref="TableMaxRows" /> to cap that at a number of rows, a <c>Height</c> for a
+        ///     fixed size, or <c>Flex1().MinHeight(0f)</c> to take the space a parent has left: the header then takes
+        ///     what it needs and the list scrolls in the rest, whatever the number of rows, so it does not change size
+        ///     while rows are filtered. A table of very many rows without any of these is as tall as all of them, and
+        ///     builds all of them.
+        ///     Columns may be built again every frame, to capture what is on screen.
+        /// </summary>
+        public UINode Table<TRow>(
+            IReadOnlyList<TRow> rows,
+            IReadOnlyList<TableColumn<TRow>> columns,
+            float rowHeight = UIUtility.ButtonHeight,
+            Func<TRow, string>? rowKey = null,
+            Action<Rect, TRow>? drawRow = null,
+            Action<TRow>? onRowClick = null,
+            Action<Rect, TRow>? onRowHover = null,
+            string? emptyText = null,
+            Func<TRow, string?>? rowTooltip = null,
+            Style? style = null,
+            string? id = null,
+            [CallerFilePath] string? file = null,
+            [CallerLineNumber] int line = 0)
+        {
+            var key = UIBranch.ResolveKey(id, file, line);
+
+            return DrawTable(branch, key, rows, columns, new TableOptions<TRow>
+            {
+                RowHeight = rowHeight,
+                RowKey = rowKey,
+                DrawRow = drawRow == null ? null : (r, row, _) => drawRow(r, row),
+                OnRowClick = onRowClick,
+                OnRowHover = onRowHover,
+                RowTooltip = rowTooltip,
+                EmptyText = emptyText
+            }, style);
+        }
+
+        /// <summary>
+        ///     A table with everything in <paramref name="options" />, for what the simple overload has no argument for.
+        ///     Otherwise the same.
+        /// </summary>
+        public UINode Table<TRow>(
+            IReadOnlyList<TRow> rows,
+            IReadOnlyList<TableColumn<TRow>> columns,
+            TableOptions<TRow> options,
+            Style? style = null,
+            string? id = null,
+            [CallerFilePath] string? file = null,
+            [CallerLineNumber] int line = 0)
+        {
+            return DrawTable(branch, UIBranch.ResolveKey(id, file, line), rows, columns, options, style);
+        }
     }
 
     /// <summary>

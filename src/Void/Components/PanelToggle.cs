@@ -28,6 +28,29 @@ public static class PanelToggleComponent
 
     private static readonly Style PanelToggleStyle = Box().Size(PanelToggleWidth, PanelToggleHeight).FlexNone();
 
+    private static void DrawPanelGlyph(Rect cell, PanelSide side, bool open)
+    {
+        var color = open ? ProfilerGui.TextMain : ProfilerGui.TextDim;
+        var frame = new Rect(0f, 0f, GlyphWidth, GlyphHeight).CenteredOnXIn(cell).CenteredOnYIn(cell);
+
+        // Whole pixels, or the one pixel lines come out blurred.
+        frame.x = Mathf.Round(frame.x);
+        frame.y = Mathf.Round(frame.y);
+
+        var panel = side switch
+        {
+            PanelSide.Left => frame.LeftPartPixels(GlyphPanel),
+            PanelSide.Right => frame.RightPartPixels(GlyphPanel),
+            _ => frame.BottomPartPixels(GlyphPanel - 1f)
+        };
+
+        using (new GUIColor(color))
+        {
+            if (open) Widgets.DrawBoxSolid(panel, color with { a = 0.8f });
+            Widgets.DrawBox(frame);
+        }
+    }
+
     extension(UIBranch branch)
     {
         /// <summary>
@@ -53,29 +76,6 @@ public static class PanelToggleComponent
                 onToggle(!open);
             });
             return node;
-        }
-    }
-
-    private static void DrawPanelGlyph(Rect cell, PanelSide side, bool open)
-    {
-        var color = open ? ProfilerGui.TextMain : ProfilerGui.TextDim;
-        var frame = new Rect(0f, 0f, GlyphWidth, GlyphHeight).CenteredOnXIn(cell).CenteredOnYIn(cell);
-
-        // Whole pixels, or the one pixel lines come out blurred.
-        frame.x = Mathf.Round(frame.x);
-        frame.y = Mathf.Round(frame.y);
-
-        var panel = side switch
-        {
-            PanelSide.Left => frame.LeftPartPixels(GlyphPanel),
-            PanelSide.Right => frame.RightPartPixels(GlyphPanel),
-            _ => frame.BottomPartPixels(GlyphPanel - 1f)
-        };
-
-        using (new GUIColor(color))
-        {
-            if (open) Widgets.DrawBoxSolid(panel, color with { a = 0.8f });
-            Widgets.DrawBox(frame);
         }
     }
 }

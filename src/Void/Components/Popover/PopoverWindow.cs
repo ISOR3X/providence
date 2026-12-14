@@ -70,6 +70,9 @@ internal sealed class PopoverWindow : Window
     /// </summary>
     internal bool Closing { get; private set; }
 
+    /// <summary>How many nodes the content built, for tests.</summary>
+    internal int NodeCount => _tree.NodeCount;
+
     public override void SetInitialSizeAndPosition()
     {
         // Placed from the content's size once that is known, in WindowOnGUI.
@@ -111,9 +114,6 @@ internal sealed class PopoverWindow : Window
                 style: PanelStyles.Get(width), id: "panel").Key,
             RootStyle, _handle.Context);
     }
-
-    /// <summary>How many nodes the content built, for tests.</summary>
-    internal int NodeCount => _tree.NodeCount;
 
     /// <summary>State the content keeps on the panel, for tests.</summary>
     internal T? State<T>(string key) where T : class

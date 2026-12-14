@@ -108,11 +108,11 @@ internal class Window_ComponentShowcase : Window
     private string _plain = "Some text";
     private bool _popover;
     private string _popoverName = "Randy";
-    private string? _selectedItem;
-    private Color _selectedColor = Swatches[1];
     private bool _rightOpen;
     private int _scale = 64;
     private string _section = Sections[0];
+    private Color _selectedColor = Swatches[1];
+    private string? _selectedItem;
     private string _small = "Small";
     private int _stepped = 50;
     private Color _swatch = Swatches[3];
@@ -502,7 +502,7 @@ internal class Window_ComponentShowcase : Window
             "Ghost is a plain row of buttons, for sections. Soft sits in a sunken track like the frame profiler's segments, for modes.",
             r =>
             {
-                r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Ghost, id: "ghost");
+                r.Tabs(Sections, _section, s => s, s => _section = s, id: "ghost");
                 r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Soft, id: "soft");
             });
         Section(page, "Solid", "The game's own tabs, opening into a menu section below them.", r =>
@@ -518,8 +518,7 @@ internal class Window_ComponentShowcase : Window
         {
             r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Soft,
                 ComponentSize.Small, id: "soft-small");
-            r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Soft,
-                ComponentSize.Default, id: "soft-default");
+            r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Soft, id: "soft-default");
             r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Soft,
                 ComponentSize.Large, id: "soft-large");
             r.Tabs(Sections, _section, s => s, s => _section = s, ComponentVariant.Ghost,
@@ -629,10 +628,10 @@ internal class Window_ComponentShowcase : Window
                                 {
                                     var picked = $"row {index}, option {option}";
                                     p.Button($"Option {option}", variant: ComponentVariant.Ghost, onClick: _ =>
-                                    {
-                                        Click(picked);
-                                        popover.Close();
-                                    }, id: $"option{option}");
+                                        {
+                                            Click(picked);
+                                            popover.Close();
+                                        }, id: $"option{option}");
                                 }
                             }, PopoverSide.Right, width: 160f, id: $"popoverRow{index}");
                     }
@@ -682,7 +681,7 @@ internal class Window_ComponentShowcase : Window
             });
         Section(page, "Icons and disabled items", "A disabled item says why on hover.", r =>
             r.SelectMenu(Swatches, _selectedColor, color => $"#{ColorUtility.ToHtmlStringRGB(color)}",
-                color => _selectedColor = color, icon: _ => BaseContent.WhiteTex, iconColor: color => color,
+                color => _selectedColor = color, _ => BaseContent.WhiteTex, color => color,
                 disabledReason: color => color == Swatches[2] ? "Out of paint" : null, style: Box().W(220f)));
         Section(page, "Disabled", "", r =>
             r.SelectMenu(_listItems, _listItems[0], item => item, _ => { }, disabled: true, style: Box().W(220f)));

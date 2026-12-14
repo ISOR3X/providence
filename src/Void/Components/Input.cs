@@ -33,9 +33,9 @@ public static class InputComponent
 
     internal static GUIStyle ResolvePlaceholderStyle()
     {
-        var font = Verse.Text.Font;
+        var font = Text.Font;
         if (PlaceholderStyles.TryGetValue(font, out var style)) return style;
-        style = new GUIStyle(Verse.Text.CurTextFieldStyle);
+        style = new GUIStyle(Text.CurTextFieldStyle);
         style.normal.background = null;
         style.focused.background = null;
         style.hover.background = null;
@@ -70,12 +70,12 @@ public static class InputComponent
 
     internal static GUIStyle ResolveTextFieldStyle(ComponentVariant variant, bool focused)
     {
-        var font = Verse.Text.Font;
+        var font = Text.Font;
 
         if (variant == ComponentVariant.Ghost)
         {
             if (GhostTextFields.TryGetValue(font, out var ghost)) return ghost;
-            ghost = new GUIStyle(Verse.Text.CurTextFieldStyle);
+            ghost = new GUIStyle(Text.CurTextFieldStyle);
             ghost.normal.background = null;
             ghost.focused.background = null;
             ghost.hover.background = null;
@@ -84,10 +84,10 @@ public static class InputComponent
             return GhostTextFields[font] = ghost;
         }
 
-        if (focused) return Verse.Text.CurTextFieldStyle;
+        if (focused) return Text.CurTextFieldStyle;
 
         if (LockedTextFields.TryGetValue(font, out var locked)) return locked;
-        locked = new GUIStyle(Verse.Text.CurTextFieldStyle);
+        locked = new GUIStyle(Text.CurTextFieldStyle);
         locked.focused = new GUIStyleState
             { background = locked.normal.background, textColor = locked.normal.textColor };
         locked.hover = new GUIStyleState { background = locked.normal.background, textColor = locked.normal.textColor };

@@ -13,6 +13,31 @@ public static class CollapsibleComponent
 
     private static readonly Style CollapsibleBaseStyle = Column();
 
+    private static void CollapsibleParts(UIBranch b, bool open, Action<bool> onToggle, string title,
+        Action<UIBranch> content, bool disabled)
+    {
+        var header = b.Div(inner =>
+            {
+                inner.Text(title, Box().Font(GameFont.Tiny));
+                inner.Text(open ? "▼" : "◀");
+            }, disabled
+                ? null
+                : r =>
+                {
+                    Widgets.DrawHighlightIfMouseover(r);
+                    MouseoverSounds.DoRegion(r);
+                },
+            style: CollapsibleHeaderStyle);
+        if (!disabled)
+            header.OnClick(_ =>
+            {
+                var sound = open ? SoundDefOf.Tick_High : SoundDefOf.Tick_Low;
+                sound.PlayOneShotOnCamera();
+                onToggle(!open);
+            });
+        if (open) content(b);
+    }
+
     extension(UIBranch branch)
     {
         /// <summary>
@@ -59,31 +84,6 @@ public static class CollapsibleComponent
                 CollapsibleParts(b, state.Open, f => state.Open = f, title, content, disabled);
             }, style: resolvedStyle, id: key);
         }
-    }
-
-    private static void CollapsibleParts(UIBranch b, bool open, Action<bool> onToggle, string title,
-        Action<UIBranch> content, bool disabled)
-    {
-        var header = b.Div(inner =>
-            {
-                inner.Text(title, Box().Font(GameFont.Tiny));
-                inner.Text(open ? "▼" : "◀");
-            }, disabled
-                ? null
-                : r =>
-                {
-                    Widgets.DrawHighlightIfMouseover(r);
-                    MouseoverSounds.DoRegion(r);
-                },
-            style: CollapsibleHeaderStyle);
-        if (!disabled)
-            header.OnClick(_ =>
-            {
-                var sound = open ? SoundDefOf.Tick_High : SoundDefOf.Tick_Low;
-                sound.PlayOneShotOnCamera();
-                onToggle(!open);
-            });
-        if (open) content(b);
     }
 
     private sealed class CollapsibleState

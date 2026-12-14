@@ -10,13 +10,12 @@ namespace Void;
 public sealed class PopoverHandle
 {
     internal PopoverAlign Align;
-    internal bool MatchTriggerWidth;
-
-    /// <summary>Whether it was opened with the keyboard, for content that then starts on something.</summary>
-    internal bool ByKeyboard;
 
     /// <summary>The trigger on screen, as of <see cref="SeenFrame" />.</summary>
     internal Rect Anchor;
+
+    /// <summary>Whether it was opened with the keyboard, for content that then starts on something.</summary>
+    internal bool ByKeyboard;
 
     internal Action<UIBranch, PopoverHandle> Content = null!;
     internal RenderContext Context = RenderContext.Empty;
@@ -26,6 +25,8 @@ public sealed class PopoverHandle
     ///     content sets it, if it wants them.
     /// </summary>
     internal Func<KeyCode, bool>? KeyPressed;
+
+    internal bool MatchTriggerWidth;
 
     /// <summary>The window the trigger was last drawn in.</summary>
     internal Window? Owner;
