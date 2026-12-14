@@ -17,7 +17,7 @@ public class ThingSection_Material() : ThingSection("Material")
         b.FormField("Material", b2 => b2.SelectMenu(
             GenStuff.AllowedStuffsFor(t.def).OrderBy(CrumbInfo.Label), t.Stuff,
             CrumbInfo.Label, s => SetStuff(t, s),
-            icon: s => Widgets.GetIconFor(s), iconColor: s => s.uiIconColor, placeholder: "None",
+            s => Widgets.GetIconFor(s), s => s.uiIconColor, placeholder: "None",
             style: Box().W(180f)));
     }
 

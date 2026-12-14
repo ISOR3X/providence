@@ -71,21 +71,6 @@ public abstract class AppearanceTab<T>(string label, int order) : IAppearanceTab
     {
     }
 
-    /// <summary>What the pawn could have; they are the tiles, in this order.</summary>
-    protected abstract IEnumerable<T> Options(Pawn pawn);
-
-    protected abstract T? Current(Pawn pawn);
-
-    protected abstract void Set(Pawn pawn, T option);
-
-    protected abstract void DrawTile(Rect tile, Pawn pawn, T option);
-
-    /// <summary>What is said over a tile; the label of the def by default.</summary>
-    protected virtual string Tooltip(T option)
-    {
-        return option.label.NullOrEmpty() ? option.ReadableDefName() : option.LabelCap.ToString();
-    }
-
     IEnumerable<Def> IAppearanceTab.Options(Pawn pawn)
     {
         return Options(pawn);
@@ -109,5 +94,20 @@ public abstract class AppearanceTab<T>(string label, int order) : IAppearanceTab
     string IAppearanceTab.Tooltip(Def option)
     {
         return Tooltip((T)option);
+    }
+
+    /// <summary>What the pawn could have; they are the tiles, in this order.</summary>
+    protected abstract IEnumerable<T> Options(Pawn pawn);
+
+    protected abstract T? Current(Pawn pawn);
+
+    protected abstract void Set(Pawn pawn, T option);
+
+    protected abstract void DrawTile(Rect tile, Pawn pawn, T option);
+
+    /// <summary>What is said over a tile; the label of the def by default.</summary>
+    protected virtual string Tooltip(T option)
+    {
+        return option.label.NullOrEmpty() ? option.ReadableDefName() : option.LabelCap.ToString();
     }
 }

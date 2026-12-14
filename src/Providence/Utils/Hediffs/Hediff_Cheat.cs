@@ -91,9 +91,13 @@ public class Hediff_Cheat : Hediff
         return new HediffStage
         {
             statOffsets =
-                [.. _stats.Where(t => t.offset != 0f).Select(t => new StatModifier { stat = t.stat, value = t.offset })],
+            [
+                .. _stats.Where(t => t.offset != 0f).Select(t => new StatModifier { stat = t.stat, value = t.offset })
+            ],
             statFactors =
-                [.. _stats.Where(t => t.factor != 1f).Select(t => new StatModifier { stat = t.stat, value = t.factor })],
+            [
+                .. _stats.Where(t => t.factor != 1f).Select(t => new StatModifier { stat = t.stat, value = t.factor })
+            ],
             capMods =
             [
                 .. _capacities.Select(t => new PawnCapacityModifier

@@ -3,7 +3,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class ComponentTable
+public static partial class TableComponent
 {
     /// <summary>
     ///     Where a column's content sits in its cell, and its header label above it.

@@ -66,7 +66,7 @@ public sealed record MenuItem(string Label, Action? OnSelect = null)
     };
 }
 
-public static partial class Components
+public static class DropdownMenuComponent
 {
     private const float MenuMinWidth = 180f;
 

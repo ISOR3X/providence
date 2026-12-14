@@ -7,7 +7,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class FormFieldComponent
 {
     private static readonly Style FormFieldStyle = Row(GenUI.GapTiny).ItemsCenter();
 
@@ -95,7 +95,7 @@ public static partial class Components
         {
             // As wide as the label and widget of other fields together, less the checkbox itself.
             var width = labelWidth ?? Dimension.Px(StandardComponentSize.LabelSpacing_Default +
-                StandardComponentSize.ButtonWidth_Default - CheckboxSide(ComponentSize.Default));
+                StandardComponentSize.ButtonWidth_Default - CheckboxComponent.CheckboxSide(ComponentSize.Default));
 
             return branch.FormField(label, field => field.Checkbox(value, Set, disabled),
                 () => Set(!value), width, disabled,

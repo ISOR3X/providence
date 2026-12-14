@@ -5,7 +5,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class IconComponent
 {
     private static readonly StyleCache<ComponentSize> IconStyles = new(size =>
     {

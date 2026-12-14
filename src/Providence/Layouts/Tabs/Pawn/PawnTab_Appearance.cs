@@ -1,9 +1,11 @@
 using Verse;
-using Void;
 
 namespace Providence;
 
-/// <summary>What a pawn looks like: its styling (the shape of body and head, hair, tattoos, whatever a mod adds) and colors.</summary>
+/// <summary>
+///     What a pawn looks like: its styling (the shape of body and head, hair, tattoos, whatever a mod adds) and
+///     colors.
+/// </summary>
 public class PawnTab_Appearance() : TabWorker<Pawn>("appearance", "Appearance", 20)
 {
     /// <summary>Next to the color pickers, for a mod that adds a color of its own (eyes, say).</summary>
@@ -19,7 +21,7 @@ public class PawnTab_Appearance() : TabWorker<Pawn>("appearance", "Appearance", 
             b2.Section<PawnSection_HairColor>();
             b2.Slot(Colors);
         }, LayoutStyles.AutoFit(240f));
-        
+
         /*
          b.Region(b2 =>
         {

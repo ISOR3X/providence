@@ -10,12 +10,6 @@ public class VoidMod : Mod
     public static string ModName = "Void";
     public static VoidSettings Settings = new();
 
-    /// <summary>
-    ///     Whether the native library loaded, matches this build and was set up. Until it is, no native call is made:
-    ///     a <see cref="UITree" /> then draws a notice instead of its view.
-    /// </summary>
-    public static bool NativeReady { get; private set; }
-
     public VoidMod(ModContentPack content) : base(content)
     {
         ModName = content.Name;
@@ -25,15 +19,27 @@ public class VoidMod : Mod
         if (TestRunner.Requested) TestRunner.Install();
     }
 
+    /// <summary>
+    ///     Whether the native library loaded, matches this build and was set up. Until it is, no native call is made:
+    ///     a <see cref="UITree" /> then draws a notice instead of its view.
+    /// </summary>
+    public static bool NativeReady { get; private set; }
+
     private static bool LoadNativeLibrary(string modRoot, string name)
     {
         string path;
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
             path = Path.Combine(modRoot, "Native", "win-x64", $"{name}.dll");
+        }
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
             path = Path.Combine(modRoot, "Native", "linux-x64", $"lib{name}.so");
+        }
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+        {
             path = Path.Combine(modRoot, "Native", "osx-arm64", $"lib{name}.dylib");
+        }
         else
         {
             Log.Error($"[{ModName}] Unknown OS: {name} native library not loaded.");

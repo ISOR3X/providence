@@ -164,27 +164,6 @@ internal static class PopoverTests
         }
     }
 
-    // A window around the mouse, filled by a node that counts how often it is hovered.
-    private sealed class Hovered : TreeWindow
-    {
-        public int Hovers;
-
-        public Hovered() : base(100f, 100f)
-        {
-            onlyOneOfTypeAllowed = false;
-        }
-
-        public override void SetInitialSizeAndPosition()
-        {
-            windowRect = new Rect(UI.MousePositionOnUIInverted - new Vector2(50f, 50f), InitialSize);
-        }
-
-        protected override void Build(UIBranch b)
-        {
-            b.Div().Size(100f, 100f).OnHover(_ => Hovers++);
-        }
-    }
-
     private static IEnumerator LongContent(Host window, PopoverHandle handle)
     {
         handle.Open();
@@ -231,16 +210,37 @@ internal static class PopoverTests
         Expect(!parent.IsOpen && !child.IsOpen, "closing all from the inner one left a popover open");
     }
 
+    // A window around the mouse, filled by a node that counts how often it is hovered.
+    private sealed class Hovered : TreeWindow
+    {
+        public int Hovers;
+
+        public Hovered() : base(100f, 100f)
+        {
+            onlyOneOfTypeAllowed = false;
+        }
+
+        public override void SetInitialSizeAndPosition()
+        {
+            windowRect = new Rect(UI.MousePositionOnUIInverted - new Vector2(50f, 50f), InitialSize);
+        }
+
+        protected override void Build(UIBranch b)
+        {
+            b.Div().Size(100f, 100f).OnHover(_ => Hovers++);
+        }
+    }
+
     // A popover 10 down a scroll view of 200 by 60, with a text field and a popover of its own.
     private sealed class Host() : TreeWindow(200f, 60f)
     {
         private ulong _view;
-
-        public PopoverHandle? Handle;
         public PopoverHandle? Child;
 
         /// <summary>The height of an extra block in the popover.</summary>
         public float ContentHeight;
+
+        public PopoverHandle? Handle;
 
         public void ScrollTo(float y)
         {

@@ -6,7 +6,7 @@ using Verse;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.ComponentTable;
+using static Void.Components.TableComponent;
 using static Void.Styles;
 
 /// <summary>
@@ -75,7 +75,8 @@ public class PawnSection_Hediffs() : SectionWorker<Pawn>("Hediffs")
                                 "if that is on a map; one without a corpse stays a world pawn.",
                                 () => ResurrectionUtility.TryResurrect(t, new ResurrectionParams { noLord = true }),
                                 true)), id: "resurrect")
-                        .Tooltip(() => "Brings the pawn back to life, without the side effects of a resurrector serum.");
+                        .Tooltip(() =>
+                            "Brings the pawn back to life, without the side effects of a resurrector serum.");
                 b3.DropdownMenu(
                     (t2, menu) => t2.Button("Table options", variant: ComponentVariant.Soft, size: ComponentSize.Small,
                         onClick: _ => menu.Toggle()),

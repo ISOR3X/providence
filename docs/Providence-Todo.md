@@ -19,10 +19,7 @@ For picking traits and items without having to go back and forth between windows
 1. Signature synchronization and same argument order for components (Table: rowNode similar to lists)
 2. Node styling instead of style argument refactor
 3. Color, variant and size component pass
-4. Mod Layouts instead of Sections
-5. Set max honor possible for empire title (make slider instead?).
-6. Stashed work?
+4. Set max honor possible for empire title (make slider instead?).
+5. Stashed work?
 ### 10. Sections
 1. PawnSection_Permits
-### 11. SelectMenu with search
-Replaces FloatMenu when there are many items

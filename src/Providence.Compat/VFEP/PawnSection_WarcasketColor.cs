@@ -1,4 +1,3 @@
-using Providence.Components;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -15,7 +14,7 @@ namespace Providence.Compat.VFEP;
 [RequiresMod("OskarPotocki.VFE.Pirates")]
 public class PawnSection_WarcasketColor() : SlottedSectionWorker<Pawn>("Warcasket color")
 {
-    protected override Providence.Slot AttachTo => TabWorker.Of<PawnTab_Gear>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<PawnTab_Gear>().Bottom;
 
     // Right after the warcasket section.
     public override int Order => 101;
@@ -38,14 +37,14 @@ public class PawnSection_WarcasketColor() : SlottedSectionWorker<Pawn>("Warcaske
     {
         var options = new List<FloatMenuOption>
         {
-            new("Pick color (all parts)", () => Pick(pawn, worn, ctx, "Warcasket color", all: true, null))
+            new("Pick color (all parts)", () => Pick(pawn, worn, ctx, "Warcasket color", true, null))
         };
         for (var i = 0; i < worn.Count; i++)
         {
             if (worn[i] is not { } piece) continue;
             var part = WarcasketPart.All[i];
             options.Add(new FloatMenuOption($"Pick color ({part.Label.ToLower()})",
-                () => Pick(pawn, worn, ctx, part.Label, all: false, piece)));
+                () => Pick(pawn, worn, ctx, part.Label, false, piece)));
         }
 
         for (var i = 0; i < worn.Count; i++)

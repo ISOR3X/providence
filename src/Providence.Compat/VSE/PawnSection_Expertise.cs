@@ -8,7 +8,7 @@ using Void.Native;
 using VSE;
 using VSE.Expertise;
 using VSE.Passions;
-using static Void.Components.ComponentTable;
+using static Void.Components.TableComponent;
 using static Void.Styles;
 
 namespace Providence.Compat.VSE;

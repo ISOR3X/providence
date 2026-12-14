@@ -3,8 +3,7 @@ using RimWorld;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.ComponentTable;
-using static Void.Styles;
+using static Void.Components.TableComponent;
 
 namespace Providence;
 
@@ -33,7 +32,8 @@ public class ThingSection_Bills() : SlottedSectionWorker<Thing>("Bills")
         b.Table(bills,
             [
                 TableColumn<Bill>.Text("Bill", bill => bill.LabelCap, TableColumnWidth.Fill(2f)),
-                TableColumn<Bill>.Text("Ingredients", Ingredients, TableColumnWidth.Fill(3f), ColoredText.SubtleGrayColor),
+                TableColumn<Bill>.Text("Ingredients", Ingredients, TableColumnWidth.Fill(3f),
+                    ColoredText.SubtleGrayColor),
                 new TableColumn<Bill>("", (cell, bill) => cell.Button("Drop items", variant: ComponentVariant.Soft,
                     size: ComponentSize.Small, onClick: _ => Drop(t, bill, ctx), id: "drop"))
                 {

@@ -11,13 +11,13 @@ namespace Providence;
 /// </summary>
 /// <param name="rows">Everything that can be picked, before filtering.</param>
 /// <param name="columns">
-///     The columns. A column with a <see cref="ComponentTable.TableColumn{TRow}.Sort" /> can be sorted by clicking its
+///     The columns. A column with a <see cref="TableComponent.TableColumn{TRow}.Sort" /> can be sorted by clicking its
 ///     header.
 /// </param>
 /// <inheritdoc cref="Window_Picker{T}" path="/param" />
 public class Window_Table<T>(
     IReadOnlyList<T> rows,
-    IReadOnlyList<ComponentTable.TableColumn<T>> columns,
+    IReadOnlyList<TableComponent.TableColumn<T>> columns,
     Window owner,
     string title = "Table",
     IReadOnlyList<RowFilter<T>>? filters = null,

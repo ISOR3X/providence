@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class TextComponent
 {
     extension(UIBranch branch)
     {

@@ -3,7 +3,6 @@ using Providence.Components;
 using UnityEngine;
 using Verse;
 using Void;
-using Void.Components;
 
 namespace Providence.Compat.FA;
 

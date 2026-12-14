@@ -1,6 +1,6 @@
 using Verse;
 using Void;
-using static Void.Components.Components;
+using Void.Components;
 using static Void.Styles;
 
 namespace Providence;

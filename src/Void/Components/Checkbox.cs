@@ -7,7 +7,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class CheckboxComponent
 {
     // Cached base styles; they are shared, so they must not be modified.
     private static readonly StyleCache<ComponentSize> CheckboxStyles = new(size =>
@@ -16,7 +16,7 @@ public static partial class Components
         return Box().W(side).H(side).FlexNone();
     });
 
-    private static float CheckboxSide(ComponentSize size)
+    public static float CheckboxSide(ComponentSize size)
     {
         return size switch
         {

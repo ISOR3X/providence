@@ -4,7 +4,6 @@ using Verse;
 using Verse.Sound;
 using Void;
 using Void.Components;
-using static Void.Components.Components;
 using static Void.Styles;
 
 namespace Providence.Components;
@@ -73,7 +72,7 @@ public static class ComponentCarousel
 
         return b.Div(row =>
         {
-            var handle = row.UpsertState("handle", () => new HorizontalListHandle());
+            var handle = row.UpsertState("handle", () => new HorizontalListComponent.HorizontalListHandle());
             var count = items.Count;
 
             var selecting = onSelect != null && selected is >= 0 && selected < count;

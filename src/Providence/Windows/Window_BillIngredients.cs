@@ -4,7 +4,7 @@ using Verse;
 using Void;
 using Void.Components;
 using Void.Native;
-using static Void.Components.ComponentTable;
+using static Void.Components.TableComponent;
 using static Void.Styles;
 
 namespace Providence;
@@ -54,11 +54,11 @@ public class Window_BillIngredients : OwnedWindow
     {
         return
         [
-            TableColumn<int>.Text("Ingredient", i => _slots[i].Label, TableColumnWidth.Fill(1f)),
+            TableColumn<int>.Text("Ingredient", i => _slots[i].Label, TableColumnWidth.Fill()),
             TableColumn<int>.Text("Amount",
                 i => _picks[i] is { } def ? BillIngredients.Count(_bill, _slots[i], def).ToString() : "-",
                 TableColumnWidth.Fixed(70f)),
-            new TableColumn<int>("Item", DrawItem) { Width = TableColumnWidth.Fixed(160f), }
+            new TableColumn<int>("Item", DrawItem) { Width = TableColumnWidth.Fixed(160f) }
         ];
     }
 
@@ -66,17 +66,21 @@ public class Window_BillIngredients : OwnedWindow
     {
         var options = _slots[i].Options;
         if (_picks[i] is not { } picked)
+        {
             cell.Text("Nothing allowed", Box().TextColor(ColorLibrary.RedReadable));
+        }
         else if (options.Count == 1)
         {
             cell.Icon(picked.uiIcon, picked.uiIconColor, ComponentSize.Small);
             cell.Text(picked.LabelCap);
         }
         else
+        {
             cell.Button(picked.LabelCap, picked.uiIcon, picked.uiIconColor, size: ComponentSize.Small,
                 onClick: _ => Find.WindowStack.Add(new FloatMenu([
                     .. options.Select(d => new FloatMenuOption(d.LabelCap, () => _picks[i] = d, d))
                 ])), style: Box().Flex1(), id: "item");
+        }
     }
 
     private void Drop()

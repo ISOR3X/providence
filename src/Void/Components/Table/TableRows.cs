@@ -4,7 +4,7 @@ using Verse.Sound;
 
 namespace Void.Components;
 
-public static partial class ComponentTable
+public static partial class TableComponent
 {
     /// <summary>
     ///     The standard way a row is painted, in pieces for a <see cref="TableOptions{TRow}.DrawRow" /> that wants some

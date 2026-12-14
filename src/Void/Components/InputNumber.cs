@@ -8,7 +8,7 @@ using Verse.Sound;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class InputNumberComponent
 {
     private static float _lastStepSound = -1f;
 
@@ -92,7 +92,7 @@ public static partial class Components
             var controlName = "";
             InputNumberState state = null!;
 
-            var baseStyle = InputStyles.Get(size);
+            var baseStyle = InputComponent.InputStyles.Get(size);
             var mergedStyle = style == null ? baseStyle : style.Merge(baseStyle);
             // The spinner keeps its own color: a style color (an aptitude tint, say) is for the number only.
             var color = Color.white;
@@ -104,8 +104,8 @@ public static partial class Components
                 var spinner = r.RightPartPixels(r.height / 2f);
                 spinner.x -= GenUI.GapTiny;
 
-                var (isFocused, effectivelyFocused) = GetFocusState(controlName, r);
-                UnfocusOnTab(isFocused);
+                var (isFocused, effectivelyFocused) = InputComponent.GetFocusState(controlName, r);
+                InputComponent.UnfocusOnTab(isFocused);
 
                 // The wheel counts in steps of one, so what it moved by is the number of steps.
                 var scrolled = disabled
@@ -134,13 +134,13 @@ public static partial class Components
                     buttonFired = true;
                 }
 
-                using (new TextBlock(InputMetrics(size)))
+                using (new TextBlock(InputComponent.InputMetrics(size)))
                 using (new GUIColor(textColor))
                 {
                     // When genuinely focused use the original style, so its focused.background (the
                     // white border) renders naturally. Otherwise the locked style keeps a stray
                     // focus transfer from flashing.
-                    var inputStyle = ResolveTextFieldStyle(variant, effectivelyFocused);
+                    var inputStyle = InputComponent.ResolveTextFieldStyle(variant, effectivelyFocused);
                     if (disabled)
                     {
                         // A real text field with GUI.enabled off keeps its background and border (a Label drops them),
@@ -160,7 +160,7 @@ public static partial class Components
                 // A button or the scroll wheel already committed this frame; letting the stale
                 // buffer through below would immediately overwrite it.
                 if (buttonFired || scrollFired || disabled) return;
-                if (isFocused && !effectivelyFocused) Unfocus();
+                if (isFocused && !effectivelyFocused) InputComponent.Unfocus();
 
                 var buf = FilterNumeric(state.Buffer, min < 0, decimals > 0);
                 if (effectivelyFocused)

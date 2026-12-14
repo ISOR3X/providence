@@ -9,11 +9,11 @@ public class ScrollState
 {
     internal int ControlId;
     internal ScrollView.Axis Dragged;
+    public Vector2 pos;
     internal Vector2 StartMouse;
     internal Vector2 StartPos;
 
     public Rect VisibleRect;
-    public Vector2 pos;
 }
 
 /// <summary>

@@ -28,7 +28,7 @@ public class PawnSection_Warcasket() : SlottedSectionWorker<Pawn>("Warcasket")
     // The label, so the tab stays when the pawn changes.
     private string _tab = WarcasketPart.All[0].Label;
 
-    protected override Providence.Slot AttachTo => TabWorker.Of<PawnTab_Gear>().Bottom;
+    protected override Slot AttachTo => TabWorker.Of<PawnTab_Gear>().Bottom;
 
     public override int Order => 100;
 

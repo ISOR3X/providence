@@ -3,7 +3,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class PopoverComponent
 {
     // Only there to keep the popover's state: what the popover is placed against is the trigger in it.
     private static readonly Style PopoverWrapperStyle = Box().Flex().Shrink(0f);

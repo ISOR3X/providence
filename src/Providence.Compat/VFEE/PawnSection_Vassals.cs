@@ -3,7 +3,7 @@ using Verse;
 using VFEEmpire;
 using Void;
 using Void.Components;
-using static Void.Components.ComponentTable;
+using static Void.Components.TableComponent;
 using static Void.Styles;
 
 namespace Providence.Compat.VFEE;
@@ -75,7 +75,7 @@ public class PawnSection_Vassals() : SectionWorker<Pawn>("Vassals")
                 Width = TableColumnWidth.Fixed(36f),
                 Align = TableCellAlign.Center
             },
-            TableColumn<TitheInfo>.Text("Label", v => v.Settlement.Name, TableColumnWidth.Fill(1f), sortable: true),
+            TableColumn<TitheInfo>.Text("Label", v => v.Settlement.Name, TableColumnWidth.Fill(), sortable: true),
             TableColumn<TitheInfo>.Text("Type", v => v.Type.LabelCap.ToString().Colorize(ColoredText.SubtleGrayColor),
                 TableColumnWidth.Fixed(120f),
                 sortable: true),

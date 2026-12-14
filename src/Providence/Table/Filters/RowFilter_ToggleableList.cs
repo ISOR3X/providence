@@ -98,7 +98,7 @@ public abstract class RowFilter_ToggleableList<T, K> : RowFilter<T> where K : cl
             // The checkboxes are drawn by the rows themselves, so the rows have no content.
             var optionHeight = Text.LineHeightOf(GameFont.Tiny);
             col.List(entries, DrawOption, optionHeight,
-                style: Void.Components.Components.ListMaxItems(8, optionHeight), id: _title + "_list");
+                style: ListComponent.ListMaxItems(8, optionHeight), id: _title + "_list");
         }, id: _title).GapX(0f).GapY(GenUI.GapTiny).PX(0f);
     }
 

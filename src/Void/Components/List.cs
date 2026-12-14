@@ -6,13 +6,13 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class ListComponent
 {
     // How many rows the list guesses are in view before it has been drawn once and measured, when its style says
     // nothing about its height.
     private const int ListFirstFrameRows = 20;
 
-    private static readonly Style EmptyListStyle =
+    public static readonly Style EmptyListStyle =
         Box().TextColor(ColoredText.SubtleGrayColor).Anchor(TextAnchor.MiddleLeft).NoWrap().H(UIUtility.ButtonHeight);
 
     private static readonly StyleCache<(float itemHeight, float topMargin)> ListRowStyles = new(k =>
@@ -48,7 +48,7 @@ public static partial class Components
     }
 
     // The length of a dimension in pixels, or null when it is automatic, a percentage or not set.
-    internal static float? Pixels(TaffyDimension? dimension)
+    public static float? Pixels(TaffyDimension? dimension)
     {
         return dimension is { } d && d.Unit == TaffyUnit.Length ? d.value : null;
     }

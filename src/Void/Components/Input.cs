@@ -6,7 +6,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class InputComponent
 {
     private const float DefaultInputWidth = 128f;
 
@@ -27,11 +27,11 @@ public static partial class Components
     /// </summary>
     private static readonly Dictionary<GameFont, GUIStyle> PlaceholderStyles = [];
 
-    private static readonly StyleCache<ComponentSize> InputStyles = new(size =>
+    internal static readonly StyleCache<ComponentSize> InputStyles = new(size =>
         Box().W(DefaultInputWidth).H(size == ComponentSize.Small ? 20f : UIUtility.ButtonHeight).Shrink(0f)
             .Font(InputMetrics(size)));
 
-    private static GUIStyle ResolvePlaceholderStyle()
+    internal static GUIStyle ResolvePlaceholderStyle()
     {
         var font = Verse.Text.Font;
         if (PlaceholderStyles.TryGetValue(font, out var style)) return style;
@@ -45,7 +45,7 @@ public static partial class Components
     }
 
     /// <summary>Clears keyboard focus. Can be called from any draw callback.</summary>
-    private static void Unfocus()
+    internal static void Unfocus()
     {
         GUIUtility.keyboardControl = 0;
     }
@@ -54,21 +54,21 @@ public static partial class Components
     ///     Tab leaves the focused field instead of doing nothing. It does not move on to the next field. Call it before
     ///     the field is drawn, which would otherwise take the key.
     /// </summary>
-    private static void UnfocusOnTab(bool isFocused)
+    internal static void UnfocusOnTab(bool isFocused)
     {
         if (!isFocused || Event.current.type != EventType.KeyDown || Event.current.keyCode != KeyCode.Tab) return;
         Event.current.Use();
         Unfocus();
     }
 
-    private static (bool isFocused, bool effectivelyFocused) GetFocusState(string controlName, Rect r)
+    internal static (bool isFocused, bool effectivelyFocused) GetFocusState(string controlName, Rect r)
     {
         var isFocused = GUI.GetNameOfFocusedControl() == controlName;
         var clickedOutside = Event.current.type == EventType.MouseDown && !Mouse.IsOver(r);
         return (isFocused, isFocused && !clickedOutside);
     }
 
-    private static GUIStyle ResolveTextFieldStyle(ComponentVariant variant, bool focused)
+    internal static GUIStyle ResolveTextFieldStyle(ComponentVariant variant, bool focused)
     {
         var font = Verse.Text.Font;
 
@@ -96,7 +96,7 @@ public static partial class Components
         return LockedTextFields[font] = locked;
     }
 
-    private static GameFont InputMetrics(ComponentSize size)
+    internal static GameFont InputMetrics(ComponentSize size)
     {
         return size switch
         {

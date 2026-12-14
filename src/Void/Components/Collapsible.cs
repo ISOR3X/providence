@@ -6,7 +6,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class CollapsibleComponent
 {
     private static readonly Style CollapsibleHeaderStyle =
         Box().JustifyBetween().Gap(GenUI.GapSmall).ItemsCenter();

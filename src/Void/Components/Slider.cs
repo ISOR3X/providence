@@ -5,7 +5,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class SliderComponent
 {
     // Cached base styles; they are shared, so they must not be modified.
     private static readonly StyleCache<ComponentSize> SliderStyles = new(size => Box().W(150f)

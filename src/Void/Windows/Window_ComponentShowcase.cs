@@ -5,7 +5,6 @@ using Verse;
 using Verse.ProfilerUI;
 using Void.Components;
 using Void.Native;
-using static Void.Components.Components;
 using static Void.Styles;
 
 namespace Void;
@@ -39,16 +38,16 @@ internal class Window_ComponentShowcase : Window
     private static readonly Style WideInputStyle = Box().W(320f);
     private static readonly Style ListBoxStyle = Box().W(320f);
 
-    private static readonly ComponentTable.TableColumn<Person>[] Columns =
+    private static readonly TableComponent.TableColumn<Person>[] Columns =
     [
-        ComponentTable.TableColumn<Person>.Text("Name", p => p.Name, ComponentTable.TableColumnWidth.Fill(2f),
+        TableComponent.TableColumn<Person>.Text("Name", p => p.Name, TableComponent.TableColumnWidth.Fill(2f),
             sortable: true),
         new("Age", (cell, p) => cell.Text(p.Age.ToString(), NoWrapStyle))
         {
-            Width = ComponentTable.TableColumnWidth.Fixed(60f),
+            Width = TableComponent.TableColumnWidth.Fixed(60f),
             SortKey = p => p.Age
         },
-        ComponentTable.TableColumn<Person>.Text("Job", p => p.Job, sortable: true)
+        TableComponent.TableColumn<Person>.Text("Job", p => p.Job, sortable: true)
     ];
 
     private static readonly Tab[] AllTabs = (Tab[])Enum.GetValues(typeof(Tab));
@@ -78,7 +77,7 @@ internal class Window_ComponentShowcase : Window
     ];
 
     private readonly HashSet<Person> _selected = [];
-    private readonly ComponentTable.TableSortState<Person> _sort = new();
+    private readonly TableComponent.TableSortState<Person> _sort = new();
 
     private readonly UITree _tree = new();
     private bool _bottomOpen;
@@ -408,7 +407,7 @@ internal class Window_ComponentShowcase : Window
             {
                 row.Text(item, ItemTextStyle);
                 row.Button("Pick", size: ComponentSize.Small, onClick: _ => _lastPicked = _listItems.IndexOf(item));
-            }, 24f, item => item, style: ListBoxStyle.Merge(ListMaxItems(8, 24f)), id: "list");
+            }, 24f, item => item, style: ListBoxStyle.Merge(ListComponent.ListMaxItems(8, 24f)), id: "list");
             r.Text($"Picked: {(_lastPicked < 0 ? "none" : _listItems[_lastPicked])}");
         });
         Section(page, "Empty", "", r => r.List(Array.Empty<string>(), (row, item) => row.Text(item), id: "empty"));
@@ -434,17 +433,17 @@ internal class Window_ComponentShowcase : Window
             "Click a header to cycle ascending, descending, off. Click rows to select them. " +
             "Uses the overload with options, with the standard row painting off to mark the selection.", r =>
             {
-                r.Table(_people, Columns, new ComponentTable.TableOptions<Person>
+                r.Table(_people, Columns, new TableComponent.TableOptions<Person>
                 {
                     RowKey = p => p.Name,
                     Sort = _sort,
                     PaintRows = false,
-                    DrawRow = (rect, p, index) => ComponentTable.TableRows.Paint(rect, index, _selected.Contains(p)),
+                    DrawRow = (rect, p, index) => TableComponent.TableRows.Paint(rect, index, _selected.Contains(p)),
                     OnRowClick = p =>
                     {
                         if (!_selected.Remove(p)) _selected.Add(p);
                     }
-                }, ComponentTable.TableMaxRows(8), "table");
+                }, TableComponent.TableMaxRows(8), "table");
                 r.Text($"Selected: {string.Join(", ", _selected.Select(p => p.Name).DefaultIfEmpty("none"))}",
                     HintStyle);
             });

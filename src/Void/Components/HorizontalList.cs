@@ -4,7 +4,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class HorizontalListComponent
 {
     private static readonly StyleCache<(float itemWidth, float leftMargin)> HorizontalListItemStyles = new(k =>
         Box().HFull().W(k.itemWidth).Shrink(0f).ML(k.leftMargin));
@@ -92,7 +92,7 @@ public static partial class Components
                 {
                     if (count == 0)
                     {
-                        content.Text("No results available.", EmptyListStyle);
+                        content.Text("No results available.", ListComponent.EmptyListStyle);
                         return;
                     }
 

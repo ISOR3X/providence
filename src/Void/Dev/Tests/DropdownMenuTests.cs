@@ -3,7 +3,6 @@ using UnityEngine;
 using Verse;
 using Void.Components;
 using static Void.Dev.Tests.TestAssert;
-using static Void.Styles;
 
 namespace Void.Dev.Tests;
 

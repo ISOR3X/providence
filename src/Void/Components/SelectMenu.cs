@@ -8,7 +8,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class SelectMenuComponent
 {
     private const int SelectMenuRows = 10;
 
@@ -106,7 +106,7 @@ public static partial class Components
                 });
                 menu.List(state.Shown, (row, index) => DrawRow(row, state.Items[index], state.Labels[index]),
                     rowNode: (node, index, at) => Wire(node, state, popover, index, at),
-                    emptyText: "No results", style: Box().GapY(0f).Merge(ListMaxItems(SelectMenuRows)),
+                    emptyText: "No results", style: Box().GapY(0f).Merge(ListComponent.ListMaxItems(SelectMenuRows)),
                     handle: state.List);
             }, style: SelectMenuStyle);
         }
@@ -173,7 +173,7 @@ internal sealed class SelectMenuState<T> : HighlightState
     public readonly string[] Labels;
 
     public readonly T[] Items;
-    public readonly Components.ListHandle List = new();
+    public readonly ListComponent.ListHandle List = new();
 
     /// <summary>The indices into <see cref="Items" /> of those the search leaves.</summary>
     public readonly List<int> Shown = [];

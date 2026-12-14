@@ -8,7 +8,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class HamburgerButtonComponent
 {
     private const float HamburgerWidth = 26f;
     private const float HamburgerHeight = 20f;

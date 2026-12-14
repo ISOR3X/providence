@@ -1,6 +1,5 @@
 using RimWorld;
 using Verse;
-using static Providence.Tests.TestFixture;
 
 namespace Providence.Tests;
 

@@ -7,7 +7,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class TabComponent
 {
     private const float VanillaTabMaxWidth = 200f;
 

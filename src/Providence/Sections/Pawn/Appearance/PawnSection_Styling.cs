@@ -20,11 +20,11 @@ public class PawnSection_Styling() : SectionWorker<Pawn>("Styling")
 
     private static List<IAppearanceTab>? _tabs;
 
-    // The label rather than the tab, which stays when a pawn does not have it and another is shown meanwhile.
-    private string _tab = "";
-
     // Which way the preview faces. The tiles stay facing us.
     private Rot4 _rotation = Rot4.South;
+
+    // The label rather than the tab, which stays when a pawn does not have it and another is shown meanwhile.
+    private string _tab = "";
 
     private static List<IAppearanceTab> AllTabs => _tabs ??=
     [

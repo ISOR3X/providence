@@ -7,7 +7,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class ButtonComponent
 {
     // Cache base styles to that they are not created newly on every button call.
     // Note that these return mutable values and should therefore not be modified.

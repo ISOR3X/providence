@@ -5,7 +5,7 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.ComponentTable;
+using static Void.Components.TableComponent;
 using static Void.Styles;
 
 /// <summary>
@@ -14,7 +14,6 @@ using static Void.Styles;
 /// </summary>
 public class FactionSection_Relations() : SectionWorker<Faction>("Relations")
 {
-
     public override bool ShowFor(object obj)
     {
         return obj is Faction;

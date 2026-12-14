@@ -26,5 +26,5 @@
         <!-- Its compat assembly derives from the mod's types, which have to be loaded first. -->
         <li>Nals.FacialAnimation</li>
     </loadAfter>
-    <description>Development build of the Providence UI library. Debug actions menu: Void > Open component showcase.</description>
+    <description>A generic editor for multiple objects in the game; Pawns, maps, faction and more.</description>
 </ModMetaData>

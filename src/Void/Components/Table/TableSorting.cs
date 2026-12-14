@@ -1,6 +1,6 @@
 namespace Void.Components;
 
-public static partial class ComponentTable
+public static partial class TableComponent
 {
     public enum TableSortDirection
     {

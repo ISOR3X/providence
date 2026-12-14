@@ -4,7 +4,7 @@ using RimWorld.Planet;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.ComponentTable;
+using static Void.Components.TableComponent;
 using static Void.Styles;
 
 namespace Providence;
@@ -15,7 +15,6 @@ namespace Providence;
 /// </summary>
 public class WorldSection_Factions() : SectionWorker<World>("Factions")
 {
-
     protected override void DrawSectionContents(UIBranch b, World w, IEditorContext ctx)
     {
         var factions = w.factionManager.AllFactionsListForReading;

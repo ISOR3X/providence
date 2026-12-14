@@ -1,5 +1,6 @@
 using UnityEngine;
 using Verse;
+using Object = UnityEngine.Object;
 
 namespace Providence.Components;
 
@@ -42,7 +43,7 @@ public static class BakedMaterials
         foreach (var baked in Cache.Values)
         {
             baked.Release();
-            UnityEngine.Object.Destroy(baked);
+            Object.Destroy(baked);
         }
 
         Cache.Clear();

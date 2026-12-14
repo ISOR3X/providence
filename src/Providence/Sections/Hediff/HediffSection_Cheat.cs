@@ -4,7 +4,7 @@ using UnityEngine;
 using Verse;
 using Void;
 using Void.Components;
-using static Void.Components.ComponentTable;
+using static Void.Components.TableComponent;
 using static Void.Styles;
 
 namespace Providence;

@@ -1,5 +1,5 @@
-using VFEPirates;
 using Verse;
+using VFEPirates;
 
 namespace Providence.Compat.VFEP;
 

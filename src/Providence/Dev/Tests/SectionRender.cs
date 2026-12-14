@@ -42,7 +42,8 @@ internal static class SectionRender
         {
             var target = SectionTests.Targets().FirstOrDefault(section.ShowFor);
             if (target == null) continue;
-            foreach (var setting in GameHarness.Arg("VoidRenderSet", "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+            foreach (var setting in GameHarness.Arg("VoidRenderSet", "")
+                         .Split(';', StringSplitOptions.RemoveEmptyEntries))
                 Set(section, setting);
             Draw(section, target);
             drawn++;

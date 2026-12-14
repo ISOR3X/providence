@@ -16,7 +16,7 @@ public enum PanelSide
     Bottom
 }
 
-public static partial class Components
+public static class PanelToggleComponent
 {
     private const float PanelToggleWidth = 26f;
     private const float PanelToggleHeight = 20f;

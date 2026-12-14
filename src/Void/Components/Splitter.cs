@@ -6,7 +6,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class Components
+public static class SplitterComponent
 {
     private const float SplitterWidth = 6f;
 
@@ -50,7 +50,7 @@ public static partial class Components
             var divider = new Rect(r.center.x, r.y, 1f, r.height);
             ProfilerGui.Fill(divider, ProfilerGui.Divider);
             // The release may have been outside the window, which then got no event for it.
-            if (dragging && e.type == EventType.Repaint && !UnityEngine.Input.GetMouseButton(0))
+            if (dragging && e.type == EventType.Repaint && !Input.GetMouseButton(0))
             {
                 GUIUtility.hotControl = 0;
                 dragging = false;

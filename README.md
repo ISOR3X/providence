@@ -1,17 +1,17 @@
+![preview](data/Providence/About/Preview.png)
+
 # Providence - A RimWorld editor for pawns, things and more
 
-A RimWorld editor for many things in RimWorld. Open the menu by selecting a suitable object and clicking the gizmo, or pressing the hotkey (`+` by default).
+A generic editor for multiple objects in the game; Pawns, maps, faction and more. Open the menu by selecting a suitable object and clicking the gizmo, or pressing the hotkey (`+` by default).
 
 ## Compatibility
-Providence has support for the following mods.
-### 1. Vanilla Skills Expanded
-- Cycle through the new additional passion levels
-- CRUD for pawn expertises
-### 2. Vanilla Ranching Expanded
-- CRUD for animal genes
-### 3. Vanilla Factions Expanded: Pirates
-- Edit and add Warcaskets
-### 4. Vanilla Factions Expanded: Empire
-- Edit Honors and Vassals
-### 5. Facial Animations
-- CRUD for facial animations
+### Supported mods
+Providence has support for the following mods:
+1. Vanilla Skills Expanded
+2. Vanilla Ranching Expanded
+3. Vanilla Factions Expanded: Pirates
+4. Vanilla Factions Expanded: Empire
+5. Facial Animations
+
+### Adding support for your mod
+Subclass either `SlottedSectionWorker`, or `SectionWorker` and add it to a `TabWorker`. For reference check out [the Compat package](src/Providence.Compat/)

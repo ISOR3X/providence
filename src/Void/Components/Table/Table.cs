@@ -7,7 +7,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static partial class ComponentTable
+public static partial class TableComponent
 {
     private const float TableHeaderHeight = UIUtility.ButtonHeight;
 
@@ -115,7 +115,7 @@ public static partial class ComponentTable
     /// </summary>
     public static float TableHeight(int rows, float rowHeight = UIUtility.ButtonHeight)
     {
-        return TableHeaderHeight + Components.ListHeight(rows, rowHeight);
+        return TableHeaderHeight + ListComponent.ListHeight(rows, rowHeight);
     }
 
     /// <summary>
@@ -223,7 +223,7 @@ public static partial class ComponentTable
         // A table the caller gives a size (a height, or a flex grow) keeps it: the header takes what it needs and
         // the list the rest. One with only a max height is as tall as its rows, up to that.
         var fills = IsDefinite(style?.height) || style is { flexGrow: > 0f };
-        var maxHeight = Components.Pixels(style?.maxHeight);
+        var maxHeight = ListComponent.Pixels(style?.maxHeight);
 
         return branch.Div(table =>
         {
@@ -233,7 +233,7 @@ public static partial class ComponentTable
 
             // A table that fills a space does not know how many rows fit, so it can always scroll.
             var scrolls = fills ||
-                          (maxHeight is { } max && Components.ListHeight(view.Count, options.RowHeight) >
+                          (maxHeight is { } max && ListComponent.ListHeight(view.Count, options.RowHeight) >
                               max - TableHeaderHeight);
 
             var cellStyles = GetTableCellStyles(columns);

@@ -7,7 +7,7 @@ using static Void.Styles;
 
 namespace Void.Components;
 
-public static class ComponentColorSwatch
+public static class ColorSwatchComponent
 {
     private const float Size = 24f;
 

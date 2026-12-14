@@ -26,9 +26,6 @@ public unsafe class UITree : IDisposable
     /// <summary>A rect that holds everything, for where nothing cuts a node off.</summary>
     private static readonly Rect Everywhere = new(-100000f, -100000f, 200000f, 200000f);
 
-    internal readonly FrameBuffer Frame = new();
-    internal readonly NodeTable Nodes = new();
-
     /// <summary>Scratch list of <see cref="HitTest" />: the same nodes before they are ordered and the hidden dropped.</summary>
     private readonly List<Candidate> _candidates = [];
 
@@ -37,14 +34,14 @@ public unsafe class UITree : IDisposable
 
     private readonly List<Rect> _hitRects = [];
 
-    /// <summary>Scratch stack of <see cref="HitTest" />, one entry per open ancestor.</summary>
-    private readonly List<HitScope> _hitStack = [];
-
     /// <summary>
     ///     The nodes with something to do with the mouse that the mouse is over, topmost first, and where they are on
     ///     screen. See <see cref="HitTest" />.
     /// </summary>
     private readonly List<int> _hits = [];
+
+    /// <summary>Scratch stack of <see cref="HitTest" />, one entry per open ancestor.</summary>
+    private readonly List<HitScope> _hitStack = [];
 
     /// <summary>
     ///     The overlays still to draw, found while drawing what is below them: the node, and where it is in the window
@@ -59,6 +56,9 @@ public unsafe class UITree : IDisposable
 
     /// <summary>Scratch stack of <see cref="Resolve" />: where each open ancestor's subtree ends, and its text style.</summary>
     private readonly List<(int end, TextStyle text)> _textStack = [];
+
+    internal readonly FrameBuffer Frame = new();
+    internal readonly NodeTable Nodes = new();
 
     /// <summary>How many times the tree was built, so a rebuild within a frame is not mistaken for the same build.</summary>
     private int _buildCount;

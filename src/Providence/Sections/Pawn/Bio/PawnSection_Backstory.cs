@@ -3,8 +3,8 @@ using Providence.Components;
 using RimWorld;
 using Verse;
 using Void;
-using static Void.Components.Components;
-using static Void.Components.ComponentTable;
+using Void.Components;
+using static Void.Components.TableComponent;
 using static Void.Styles;
 
 public class PawnSection_Backstory() : SectionWorker<Pawn>("Backstory")
